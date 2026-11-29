@@ -92,6 +92,19 @@ npm start
 ```
 Express serves the React SPA at `/` and the API at `/api/*` — one process, one port, one dyno.
 
+### Google Ad Manager (optional)
+
+The explain overlay can show a **GAM** slot that **refreshes when the user opens another node** (targeting keys: `rh_topic`, `rh_root`, `rh_session`, `rh_node`).
+
+1. Create an [Ad Manager](https://admanager.google.com/) account and an **ad unit** (e.g. `rh_explain_bottom`, sizes 300×250 / 320×50 / fluid).
+2. Add **key-values** in GAM matching the app: `rh_topic`, `rh_root`, `rh_session`, `rh_node` (for line-item rules later).
+3. For testing, create a **line item** with **Google AdSense** or house creatives backfill.
+4. Copy `client/public/ads.txt.example` → `client/public/ads.txt` with your `pub-…` id.
+5. In `client/.env`: `VITE_GAM_AD_UNIT=/YOUR_NETWORK_CODE/rh_explain_bottom` (path from GAM → Inventory).
+6. `npm run build` and deploy. CSP in `server/index.js` already allows GPT domains.
+
+Until `VITE_GAM_AD_UNIT` is set, no ad code runs. Optional: `VITE_GAM_MIN_REFRESH_MS` (default 2000) limits rapid node hopping.
+
 ## How to Use
 
 - **Enter a topic** on the landing screen (e.g. "Quantum Mechanics", "The Roman Empire")

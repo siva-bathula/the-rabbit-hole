@@ -57,12 +57,12 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   // Firebase GA4 (gtag) + Cloudflare Web Analytics beacon (injected at the edge).
-  "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com",
+  "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com https://securepubads.g.doubleclick.net https://www.googletagservices.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com",
-  'frame-src https://challenges.cloudflare.com',
+  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.g.doubleclick.net",
+  'frame-src https://challenges.cloudflare.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://tpc.googlesyndication.com',
   ...(IS_DEV ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
