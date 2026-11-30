@@ -261,7 +261,7 @@ export default function SearchBar({
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto w-full"
+      className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto overflow-x-hidden w-full max-w-[100vw]"
       style={{ background: '#07070f' }}
     >
       {/* Background radial glow */}
@@ -282,7 +282,7 @@ export default function SearchBar({
         }}
       />
 
-      <div className="relative z-10 w-full max-w-xl text-center flex-1 flex flex-col justify-center py-16 min-h-0">
+      <div className="relative z-10 w-full max-w-xl min-w-0 text-center flex-1 flex flex-col justify-center py-16 min-h-0">
         {isLoading ? (
           /* ── Loading state ── */
           <div className="flex flex-col items-center gap-6 py-8">
@@ -425,19 +425,19 @@ export default function SearchBar({
             )}
 
             {/* Shared maps growth loop */}
-            <div className="mt-6 text-left max-w-md mx-auto">
+            <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left overflow-hidden">
               <p className="text-white/25 text-xs uppercase tracking-widest text-center mb-2">
                 Shared explorations
               </p>
-              <p className="text-white/30 text-xs text-center mb-3 leading-relaxed">
+              <p className="text-white/30 text-xs text-center mb-3 leading-relaxed px-1">
                 Finish a map, tap Share in the graph — anyone with the link picks up your explored nodes.
               </p>
               {sharedSessions.length > 0 && (
-                <div className="flex flex-col gap-2 mb-3">
+                <div className="flex flex-col gap-2 mb-3 w-full min-w-0">
                   {sharedSessions.slice(0, 3).map((s) => (
                     <div
                       key={s.id}
-                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-left"
+                      className="flex flex-col sm:flex-row sm:items-center gap-2 w-full min-w-0 max-w-full px-3 py-2 rounded-xl text-left"
                       style={{
                         background: 'rgba(255,255,255,0.04)',
                         border: '1px solid rgba(255,255,255,0.08)',
@@ -446,18 +446,18 @@ export default function SearchBar({
                       <button
                         type="button"
                         onClick={() => onOpenSharedGraph?.(s.shareId)}
-                        className="flex-1 min-w-0 text-left"
+                        className="w-full sm:flex-1 min-w-0 max-w-full text-left"
                       >
-                        <span className="text-xs font-semibold text-white/80 truncate block">
+                        <span className="text-xs font-semibold text-white/80 truncate block max-w-full">
                           {sessionListTitle(s)}
                         </span>
-                        <span className="text-[10px] text-white/35">Open shared map</span>
+                        <span className="text-[10px] text-white/35 truncate block">Open shared map</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => copyShareUrl(s.shareId)}
-                        className="shrink-0 text-[10px] font-medium px-2 py-1 rounded-lg text-purple-200
-                          border border-purple-500/30 hover:bg-purple-500/10"
+                        className="w-full sm:w-auto shrink-0 text-[10px] font-medium px-2 py-1.5 rounded-lg text-purple-200
+                          border border-purple-500/30 hover:bg-purple-500/10 text-center sm:text-left"
                       >
                         Copy link
                       </button>
@@ -465,7 +465,7 @@ export default function SearchBar({
                   ))}
                 </div>
               )}
-              <form onSubmit={handleOpenShareLink} className="flex gap-2">
+              <form onSubmit={handleOpenShareLink} className="flex flex-col sm:flex-row gap-2 w-full min-w-0">
                 <input
                   type="text"
                   value={shareLinkInput}
@@ -508,7 +508,7 @@ export default function SearchBar({
                     Showing 2 most recent — open Sessions for all {sortedSessions.length}.
                   </p>
                 )}
-                <div className="flex gap-2 overflow-x-auto pb-1 justify-center flex-wrap items-stretch">
+                <div className="flex gap-2 pb-1 justify-center flex-wrap items-stretch w-full min-w-0 max-w-full">
                   {sortedSessions.slice(0, 2).map((s) => {
                     const isActive = s.id === activeSessionId;
                     return (
@@ -516,13 +516,12 @@ export default function SearchBar({
                         key={s.id}
                         type="button"
                         onClick={() => onSwitchSession?.(s.id)}
-                        className="flex-shrink-0 flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all"
+                        className="flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem]"
                         style={{
                           background: isActive ? 'rgba(168,85,247,0.15)' : 'rgba(255,255,255,0.05)',
                           border: isActive
                             ? '1px solid rgba(168,85,247,0.4)'
                             : '1px solid rgba(255,255,255,0.1)',
-                          maxWidth: '160px',
                         }}
                       >
                         <span className="text-xs font-semibold text-white/80 truncate w-full">
@@ -537,8 +536,8 @@ export default function SearchBar({
                   <button
                     type="button"
                     onClick={() => onOpenSessions?.()}
-                    className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
-                      border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
+                      border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch w-full sm:w-auto min-w-0"
                     style={{ background: 'rgba(168,85,247,0.08)' }}
                   >
                     <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
