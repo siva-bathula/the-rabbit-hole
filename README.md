@@ -105,6 +105,18 @@ The explain overlay can show a **GAM** slot that **refreshes when the user opens
 
 Until `VITE_GAM_AD_UNIT` is set, no ad code runs. Optional: `VITE_GAM_MIN_REFRESH_MS` (default 2000) limits rapid node hopping.
 
+### Policy pages (AdSense / trust)
+
+Static pages ship in the build and are linked from the home footer:
+
+| URL | Purpose |
+|-----|---------|
+| `/about.html` | What the site is, AI disclosure, contact |
+| `/privacy.html` | Privacy, cookies, Google ads, analytics, LLM processing |
+| `/terms.html` | Terms of use, AI disclaimer, acceptable use |
+
+Use `https://rabbitholeorg.org/privacy.html` (or your domain) in the AdSense application. Have a lawyer review before relying on these in production.
+
 ## How to Use
 
 - **Enter a topic** on the landing screen (e.g. "Quantum Mechanics", "The Roman Empire")

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import RequestNotice from './RequestNotice.jsx';
 import LandingGraphDemo from './LandingGraphDemo.jsx';
 import HomeFooterAd from './HomeFooterAd.jsx';
+import SiteLegalLinks from './SiteLegalLinks.jsx';
 
 export function getRandomN(arr, n) {
   // Handle cases where n is greater than the array length
@@ -702,6 +703,7 @@ export default function SearchBar({
           <p className="text-white/12 text-xs text-center px-2">
             AI-generated content · may be inaccurate · not professional advice
           </p>
+          <SiteLegalLinks className="pt-1" />
         </footer>
       )}
     </div>

@@ -1,0 +1,100 @@
+/* Shared styles for static legal pages (AdSense / policy review). */
+:root {
+  color-scheme: dark;
+  --bg: #07070f;
+  --text: rgba(255, 255, 255, 0.88);
+  --muted: rgba(255, 255, 255, 0.55);
+  --accent: #a855f7;
+  --border: rgba(255, 255, 255, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  font-size: 16px;
+}
+
+.wrap {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+  color: #fff;
+}
+
+.updated {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  margin: 2rem 0 0.75rem;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+p,
+li {
+  color: var(--text);
+}
+
+p {
+  margin: 0.75rem 0;
+}
+
+ul {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.35rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: #c4b5fd;
+}
+
+nav.legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.home-link:hover {
+  color: #fff;
+}
+
+strong {
+  color: #fff;
+}
