@@ -57,7 +57,7 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   // Firebase GA4 (gtag) + Cloudflare Web Analytics beacon (injected at the edge).
-  "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com https://securepubads.g.doubleclick.net https://www.googletagservices.com",
+  "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com https://securepubads.g.doubleclick.net https://www.googletagservices.com https://pagead2.googlesyndication.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",

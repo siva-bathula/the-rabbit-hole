@@ -956,7 +956,7 @@ export async function explainNode(
     ? `- "code": a working, well-commented code example string demonstrating "${nodeLabel}" (use the language implied by the context, default to JavaScript). Include only the code ??? no markdown fences.`
     : '';
 
-  const learnMoreField = `- "learnMore" (optional): an object with "title" (string) and "url" (string, must be https) pointing to ONE specific reputable page ??? for example MDN Web Docs for web APIs, official documentation for frameworks/languages, Investopedia for finance terms, Khan Academy for educational topics, or another authoritative site you know is real. Omit this entire key if you are not certain the URL is correct and currently live. Do NOT invent or approximate URLs.`;
+  const learnMoreField = `- "learnMore" (optional): ONLY if you know an exact https URL on a major site (MDN, Khan Academy, Wikipedia, official .gov/.edu docs, etc.) that is specifically about "${nodeLabel}". Object: "title" + "url". If unsure, omit entirely — wrong links are worse than none. Never invent URLs.`;
 
   const toneInstruction =
     mode === 'eli5'

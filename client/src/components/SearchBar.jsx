@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import RequestNotice from './RequestNotice.jsx';
 import LandingGraphDemo from './LandingGraphDemo.jsx';
+import HomeFooterAd from './HomeFooterAd.jsx';
 
 export function getRandomN(arr, n) {
   // Handle cases where n is greater than the array length
@@ -259,7 +260,7 @@ export default function SearchBar({
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto"
+      className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto w-full"
       style={{ background: '#07070f' }}
     >
       {/* Background radial glow */}
@@ -280,7 +281,7 @@ export default function SearchBar({
         }}
       />
 
-      <div className="relative z-10 w-full max-w-xl text-center my-auto py-16">
+      <div className="relative z-10 w-full max-w-xl text-center flex-1 flex flex-col justify-center py-16 min-h-0">
         {isLoading ? (
           /* ── Loading state ── */
           <div className="flex flex-col items-center gap-6 py-8">
@@ -690,18 +691,18 @@ export default function SearchBar({
         )}
       </div>
 
-      {/* Bottom hint + disclaimer */}
       {!isLoading && (
-        <div className="absolute bottom-4 flex flex-col items-center gap-1">
-          <p className="text-white/15 text-xs">
+        <footer className="relative z-10 w-full max-w-xl mx-auto flex flex-col items-center gap-3 pb-6 pt-4 mt-auto flex-shrink-0">
+          <HomeFooterAd />
+          <p className="text-white/15 text-xs text-center px-2">
             {mode === 'slow'
               ? 'Guided reading · one concept at a time · go as deep as you want'
               : 'Click a node to read · "Add subtopics" grows the map · "Read more" lengthens the article'}
           </p>
-          <p className="text-white/12 text-xs">
+          <p className="text-white/12 text-xs text-center px-2">
             AI-generated content · may be inaccurate · not professional advice
           </p>
-        </div>
+        </footer>
       )}
     </div>
   );

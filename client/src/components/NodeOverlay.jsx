@@ -3,7 +3,7 @@ import { isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
 import { errorKindFromPayload } from '../lib/apiErrors.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
-import ExplainGamAd from './ExplainGamAd.jsx';
+import ExplainPanelAd from './ExplainPanelAd.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
 
@@ -531,6 +531,14 @@ export default function NodeOverlay({
                     </div>
                   )}
 
+                  <ExplainPanelAd
+                    active
+                    nodeId={node.id}
+                    nodeLabel={node.label}
+                    rootTopic={rootTopic}
+                    sessionTopic={sessionTopic}
+                  />
+
                   {/* Key Takeaway card */}
                   {explanation.keyTakeaway && (
                     <div
@@ -548,14 +556,6 @@ export default function NodeOverlay({
                       </p>
                     </div>
                   )}
-
-                  <ExplainGamAd
-                    active
-                    nodeId={node.id}
-                    nodeLabel={node.label}
-                    rootTopic={rootTopic}
-                    sessionTopic={sessionTopic}
-                  />
 
                   {/* Quiz Me */}
                   {onQuizMe && explanation && (
