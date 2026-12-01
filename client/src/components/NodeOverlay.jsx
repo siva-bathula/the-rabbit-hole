@@ -4,8 +4,10 @@ import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/tu
 import { errorKindFromPayload } from '../lib/apiErrors.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
 import ExplainPanelAd from './ExplainPanelAd.jsx';
+import AffiliateOfferLinks from './AffiliateOfferLinks.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
+import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 
 function modeCacheKey(nodeId, mode) {
   return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
@@ -80,12 +82,28 @@ export default function NodeOverlay({
     // Serve from per-mode cache if available
     const cached = explanationCache?.current?.get(cacheKey);
     if (cached) {
-      setExplanation(cached.explanation ?? cached);
+      const base = cached.explanation ?? cached;
       setDeeperContent(cached.deeper ?? null);
       setError(null);
       setErrorKind('error');
       setIsLoading(false);
-      return;
+      setExplanation(base);
+      let cancelledCache = false;
+      enrichExplanationWithAffiliate(base, {
+        nodeLabel: node.label,
+        parentContext: rootTopic || node.label,
+        rootTopic: rootTopic || '',
+        sessionTopic: sessionTopic || '',
+      }).then((merged) => {
+        if (cancelledCache) return;
+        setExplanation(merged);
+        if (merged !== base) {
+          explanationCache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
+        }
+      });
+      return () => {
+        cancelledCache = true;
+      };
     }
 
     let cancelled = false;
@@ -437,7 +455,9 @@ export default function NodeOverlay({
                   )}
 
                   {/* External Resources */}
-                  {(explanation.wikipedia || explanation.learnMore?.url) && (
+                  {(explanation.wikipedia ||
+                    explanation.learnMore?.url ||
+                    explanation.affiliateOffers?.length > 0) && (
                     <div>
                       <h3 className="text-xs font-semibold uppercase tracking-widest text-sky-400 mb-3">
                         Resources
@@ -485,6 +505,7 @@ export default function NodeOverlay({
                             </svg>
                           </a>
                         )}
+                        <AffiliateOfferLinks offers={explanation.affiliateOffers} />
                       </div>
                     </div>
                   )}

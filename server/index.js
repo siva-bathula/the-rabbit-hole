@@ -15,6 +15,7 @@ import shareRouter from './routes/share.js';
 import searchLogRouter from './routes/searchLog.js';
 import compareRouter from './routes/compare.js';
 import { followupPostHandler } from './routes/followup.js';
+import { affiliateOffersHandler } from './routes/affiliateOffers.js';
 import { startTrendingRefresh } from './services/trending.js';
 import { probeGeminiFlashGraphOnStartup } from './services/deepseek.js';
 import { startLlmMetrics } from './lib/llmMetrics.js';
@@ -260,6 +261,7 @@ app.use('/api/share', shareRouter);
 app.use('/api/search-log', searchLogRouter);
 app.use('/api/compare', requireTurnstile, compareRouter);
 app.post('/api/followup', requireTurnstile, followupPostHandler);
+app.get('/api/affiliate-offers', affiliateOffersHandler);
 app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
 
 // Block well-known vulnerability scanner paths before they hit the SPA fallback.

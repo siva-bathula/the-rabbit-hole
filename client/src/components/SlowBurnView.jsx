@@ -7,6 +7,8 @@ import { errorKindFromPayload } from '../lib/apiErrors.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
+import AffiliateOfferLinks from './AffiliateOfferLinks.jsx';
+import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 
 function modeCacheKey(nodeId, mode) {
   return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
@@ -43,12 +45,28 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     // Serve from per-mode cache if available
     const cached = cache?.current?.get(cacheKey);
     if (cached) {
-      setExplanation(cached.explanation ?? cached);
+      const base = cached.explanation ?? cached;
+      setExplanation(base);
       setDeeperContent(cached.deeper ?? null);
       setError(null);
       setErrorKind('error');
       setIsLoading(false);
-      return;
+      let cancelledCache = false;
+      enrichExplanationWithAffiliate(base, {
+        nodeLabel: node.label,
+        parentContext: parentContext || node.label,
+        rootTopic: rootLabel || '',
+        sessionTopic: sessionTopic || '',
+      }).then((merged) => {
+        if (cancelledCache) return;
+        setExplanation(merged);
+        if (merged !== base) {
+          cache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
+        }
+      });
+      return () => {
+        cancelledCache = true;
+      };
     }
 
     let cancelled = false;
@@ -269,7 +287,9 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
           )}
 
           {/* Resources */}
-          {(explanation.wikipedia || explanation.learnMore?.url) && (
+          {(explanation.wikipedia ||
+            explanation.learnMore?.url ||
+            explanation.affiliateOffers?.length > 0) && (
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-widest text-sky-400 mb-3">
                 Resources
@@ -311,6 +331,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                     </svg>
                   </a>
                 )}
+                <AffiliateOfferLinks offers={explanation.affiliateOffers} />
               </div>
             </div>
           )}

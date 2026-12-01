@@ -117,6 +117,10 @@ Static pages ship in the build and are linked from the home footer:
 
 Use `https://rabbitholeorg.org/privacy.html` (or your domain) in the AdSense application. Have a lawyer review before relying on these in production.
 
+### Affiliate links (optional)
+
+Explain responses can include **automated search deeplinks** (Amazon, Flipkart, Udemy, etc.) from the node label + visitor country. Configure in `server/.env` — see `server/.env.example` (`AMAZON_IN_ASSOC_TAG`, …). Links appear under **Resources → Explore & shop** when at least one partner id is set. Local dev: `AFFILIATE_DEV_COUNTRY=IN`.
+
 ## How to Use
 
 - **Enter a topic** on the landing screen (e.g. "Quantum Mechanics", "The Roman Empire")

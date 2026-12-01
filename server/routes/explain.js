@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { explainNode } from '../services/deepseek.js';
 import { sendRouteError } from '../lib/contentSafety.js';
 import { findWikipediaArticleForContext } from '../lib/wikipediaMatch.js';
+import { buildAffiliateOffers, clientCountryFromRequest } from '../lib/affiliateOffers.js';
 
 const router = Router();
 
@@ -105,9 +106,19 @@ router.post('/', async (req, res) => {
     }
 
     const learnMore = sanitizeLearnMore(data.learnMore, nodeLabel);
+    const country = clientCountryFromRequest(req);
+    const affiliateOffers = buildAffiliateOffers({
+      nodeLabel,
+      parentContext: parent,
+      rootTopic: root,
+      sessionTopic: session,
+      countryCode: country,
+    });
+
     const payload = { ...data, wikipedia: wikipedia ?? null };
     if (learnMore) payload.learnMore = learnMore;
     else delete payload.learnMore;
+    if (affiliateOffers.length > 0) payload.affiliateOffers = affiliateOffers;
 
     res.json(payload);
   } catch (err) {
