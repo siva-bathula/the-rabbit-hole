@@ -295,27 +295,18 @@ export default function SearchBar({
             </div>
 
             <div className="space-y-2">
-              <p className="text-white font-bold text-xl tracking-tight">
+              <p className="rh-text-heading font-bold text-xl tracking-tight">
                 Going down the rabbit hole…
               </p>
               {submittedTopic && (
-                <p
-                  className="text-sm font-medium px-4 py-1.5 rounded-full mx-auto inline-block"
-                  style={{
-                    background: 'rgba(168,85,247,0.15)',
-                    border: '1px solid rgba(168,85,247,0.3)',
-                    color: 'rgba(216,180,254,0.9)',
-                  }}
-                >
-                  {submittedTopic}
-                </p>
+                <p className="rh-loading-topic mx-auto mt-1">{submittedTopic}</p>
               )}
-              <p className="text-white/35 text-sm animate-pulse mt-2">
+              <p className="rh-text-muted text-sm animate-pulse mt-2">
                 Mapping the knowledge graph…
               </p>
               {loadingSlow && (
                 <div className="mt-4 space-y-3">
-                  <p className="text-amber-200/75 text-sm">
+                  <p className="rh-loading-warn">
                     Still working… or verification may have failed silently.
                   </p>
                   <button
