@@ -9,6 +9,11 @@ const TRAVEL_RE =
   /\b(travel|tourism|flight|flights|hotel|hotels|trip|vacation|holiday|itinerary|airport|destination|visa|backpack)\b/i;
 const ELECTRONICS_RE =
   /\b(phone|smartphone|laptop|computer|gadget|electronics|iphone|android|tablet|gpu|cpu)\b/i;
+/** Topics where a “… book” search is usually relevant. */
+const BOOKISH_RE =
+  /\b(history|science|physics|chemistry|biology|mathematics|maths|economics|psychology|philosophy|literature|sociology|anthropology|archaeology|astronomy|geology|ecology|genetics|neuroscience|political|constitution|law|ethics|theology|mythology|biography|memoir|textbook|handbook|encyclopedia|guide to|introduction to|basics of|fundamentals|upsc|jee|neet|exam|revision|curriculum|ancient|medieval|renaissance|revolution|empire|civilization|democracy|capitalism|quantum|relativity|evolution)\b/i;
+const LEARN_COURSE_RE =
+  /\b(course|tutorial|programming|python|javascript|typescript|react|machine learning|data science|web development|certification|udemy|skill|learn|coding|aws|devops)\b/i;
 
 function envFlag(name) {
   return String(process.env[name] ?? '').trim();
@@ -41,12 +46,18 @@ function searchQuery(nodeLabel, rootTopic, sessionTopic) {
   return root.slice(0, 80) || 'learning';
 }
 
+function contextHay(nodeLabel, parentContext, rootTopic, sessionTopic) {
+  return `${nodeLabel} ${parentContext} ${rootTopic} ${sessionTopic}`;
+}
+
 function classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic) {
-  const hay = `${nodeLabel} ${parentContext} ${rootTopic} ${sessionTopic}`;
+  const hay = contextHay(nodeLabel, parentContext, rootTopic, sessionTopic);
   return {
     fashion: FASHION_RE.test(hay),
     travel: TRAVEL_RE.test(hay),
     electronics: ELECTRONICS_RE.test(hay),
+    bookish: BOOKISH_RE.test(hay),
+    learnCourse: LEARN_COURSE_RE.test(hay),
   };
 }
 
@@ -59,8 +70,7 @@ function amazonSearchUrl(domain, tag, query) {
 function flipkartSearchUrl(query, affiliateId) {
   const q = encodeURIComponent(query);
   let url = `https://www.flipkart.com/search?q=${q}`;
-  const aff = encodeURIComponent(affiliateId);
-  if (affiliateId) url += `&affid=${aff}`;
+  if (affiliateId) url += `&affid=${encodeURIComponent(affiliateId)}`;
   return url;
 }
 
@@ -68,8 +78,7 @@ function udemySearchUrl(query, affiliateId) {
   const q = encodeURIComponent(query);
   const base = `https://www.udemy.com/courses/search/?q=${q}`;
   if (!affiliateId) return base;
-  const ref = encodeURIComponent(affiliateId);
-  return `${base}&referralCode=${ref}`;
+  return `${base}&referralCode=${encodeURIComponent(affiliateId)}`;
 }
 
 function makemytripSearchUrl(query) {
@@ -94,6 +103,7 @@ export function buildAffiliateOffers({
   const treatAsUS = country === 'US' || country === 'CA' || country === 'GB' || country === 'AU';
 
   const query = searchQuery(nodeLabel, rootTopic, sessionTopic);
+  const label = String(nodeLabel || '').trim() || query;
   const hints = classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic);
   const offers = [];
   const seen = new Set();
@@ -109,41 +119,22 @@ export function buildAffiliateOffers({
   const flipkartAff = envFlag('FLIPKART_AFFILIATE_ID');
   const udemyAff = envFlag('UDEMY_AFFILIATE_ID');
 
-  if (treatAsIndia && amazonInTag) {
+  if (treatAsIndia && hints.fashion && amazonInTag) {
     push({
-      id: 'amazon_in_books',
-      title: `Books on Amazon: “${query}”`,
+      id: 'amazon_in_fashion',
+      title: `Fashion on Amazon: “${label}”`,
       subtitle: 'Search results (affiliate)',
-      url: amazonSearchUrl('amazon.in', amazonInTag, `${query} book`),
+      url: amazonSearchUrl('amazon.in', amazonInTag, label),
       partner: 'amazon_in',
-    });
-    if (hints.fashion) {
-      push({
-        id: 'amazon_in_fashion',
-        title: `Fashion on Amazon: “${nodeLabel}”`,
-        subtitle: 'Search results (affiliate)',
-        url: amazonSearchUrl('amazon.in', amazonInTag, nodeLabel || query),
-        partner: 'amazon_in',
-      });
-    }
-  }
-
-  if (treatAsUS && amazonUsTag) {
-    push({
-      id: 'amazon_us_books',
-      title: `Books on Amazon: “${query}”`,
-      subtitle: 'Search results (affiliate)',
-      url: amazonSearchUrl('amazon.com', amazonUsTag, `${query} book`),
-      partner: 'amazon_us',
     });
   }
 
   if (treatAsIndia && flipkartAff && (hints.fashion || hints.electronics)) {
     push({
       id: 'flipkart_search',
-      title: `Search Flipkart: “${nodeLabel || query}”`,
+      title: `Search Flipkart: “${label}”`,
       subtitle: 'Search results (affiliate)',
-      url: flipkartSearchUrl(nodeLabel || query, flipkartAff),
+      url: flipkartSearchUrl(label, flipkartAff),
       partner: 'flipkart',
     });
   }
@@ -151,14 +142,58 @@ export function buildAffiliateOffers({
   if (treatAsIndia && hints.travel) {
     push({
       id: 'makemytrip_search',
-      title: `Explore travel: “${nodeLabel || query}”`,
+      title: `Explore travel: “${label}”`,
       subtitle: 'Search on MakeMyTrip',
-      url: makemytripSearchUrl(nodeLabel || query),
+      url: makemytripSearchUrl(label),
       partner: 'makemytrip',
     });
   }
 
-  if (udemyAff) {
+  if (hints.bookish) {
+    if (treatAsIndia && amazonInTag) {
+      push({
+        id: 'amazon_in_books',
+        title: `Books on Amazon: “${query}”`,
+        subtitle: 'Book search (affiliate)',
+        url: amazonSearchUrl('amazon.in', amazonInTag, `${query} book`),
+        partner: 'amazon_in',
+      });
+    }
+    if (treatAsUS && amazonUsTag) {
+      push({
+        id: 'amazon_us_books',
+        title: `Books on Amazon: “${query}”`,
+        subtitle: 'Book search (affiliate)',
+        url: amazonSearchUrl('amazon.com', amazonUsTag, `${query} book`),
+        partner: 'amazon_us',
+      });
+    }
+  }
+
+  const travelOnly =
+    hints.travel && !hints.bookish && !hints.fashion && !hints.electronics;
+
+  if (!hints.bookish && !hints.fashion && !travelOnly) {
+    if (treatAsIndia && amazonInTag) {
+      push({
+        id: 'amazon_in_search',
+        title: `Search Amazon: “${query}”`,
+        subtitle: 'Products & more (affiliate)',
+        url: amazonSearchUrl('amazon.in', amazonInTag, query),
+        partner: 'amazon_in',
+      });
+    } else if (treatAsUS && amazonUsTag) {
+      push({
+        id: 'amazon_us_search',
+        title: `Search Amazon: “${query}”`,
+        subtitle: 'Products & more (affiliate)',
+        url: amazonSearchUrl('amazon.com', amazonUsTag, query),
+        partner: 'amazon_us',
+      });
+    }
+  }
+
+  if (udemyAff && (hints.learnCourse || hints.bookish)) {
     push({
       id: 'udemy_courses',
       title: `Courses on Udemy: “${query}”`,
