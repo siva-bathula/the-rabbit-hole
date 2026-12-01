@@ -10,11 +10,7 @@ export default function ContactDeveloperButton({ className = '', compact = false
       href={developerMailtoHref()}
       onClick={() => onActivate?.()}
       title={compact ? 'Contact developer' : undefined}
-      className={`inline-flex items-center gap-1.5 rounded-xl text-sm font-medium transition-all
-        text-white/50 hover:text-white/85 hover:bg-white/10 border border-white/10 hover:border-white/20
-        ${compact ? 'px-2 py-1.5 flex-shrink-0' : 'px-4 py-2'}
-        ${className}`}
-      style={{ background: 'rgba(255,255,255,0.04)' }}
+      className={`rh-toolbar-contact ${compact ? 'px-2 py-1.5' : 'px-4 py-2'} ${className}`}
     >
       <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
         <path

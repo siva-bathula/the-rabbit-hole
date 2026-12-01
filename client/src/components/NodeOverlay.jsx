@@ -209,9 +209,8 @@ export default function NodeOverlay({
         <div className="fixed bottom-0 left-0 right-0 z-50 animate-slide-up">
           <div className="mx-auto max-w-2xl">
             <div
-              className="rounded-t-2xl border border-white/10 shadow-2xl flex flex-col"
+              className="rh-explain-panel rounded-t-2xl border shadow-2xl flex flex-col"
               style={{
-                background: 'linear-gradient(160deg, #0f0f1e 0%, #0a0a18 100%)',
                 backdropFilter: 'blur(20px)',
                 maxHeight: '85vh',
               }}
@@ -219,13 +218,13 @@ export default function NodeOverlay({
               <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
                 <div className="w-10 h-1 rounded-full bg-white/20" />
               </div>
-              <div className="px-6 pt-3 pb-2 border-b border-white/10 flex items-start justify-between flex-shrink-0 gap-3 min-w-0">
+              <div className="px-6 pt-3 pb-2 border-b border-[color:var(--rh-border-subtle)] flex items-start justify-between flex-shrink-0 gap-3 min-w-0">
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-medium uppercase tracking-widest text-fuchsia-400/90 mb-1 block">
                     Follow-up
                   </span>
                   <h2
-                    className="text-xl font-bold text-white leading-snug line-clamp-2 sm:line-clamp-3"
+                    className="text-xl font-bold rh-text-heading leading-snug line-clamp-2 sm:line-clamp-3"
                     title={node.followUpQuestion || node.label}
                   >
                     {node.followUpQuestion || node.label}
@@ -234,7 +233,7 @@ export default function NodeOverlay({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="mt-1 p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 flex-shrink-0"
+                  className="mt-1 p-1.5 rounded-lg rh-text-muted hover:text-[var(--rh-heading)] hover:bg-white/10 flex-shrink-0"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -242,12 +241,12 @@ export default function NodeOverlay({
                 </button>
               </div>
               <div className="px-6 py-5 overflow-y-auto flex-1 min-h-0">
-                <p className="text-white/35 text-xs leading-relaxed border-l-2 border-white/10 pl-3 mb-4" role="note">
+                <p className="rh-explain-disclaimer mb-4" role="note">
                   AI-generated follow-up answer. May be incomplete or imprecise.
                 </p>
-                <div className="text-white/85 leading-relaxed text-sm whitespace-pre-wrap">{node.followUpAnswer}</div>
+                <div className="rh-text-body leading-relaxed text-sm whitespace-pre-wrap">{node.followUpAnswer}</div>
               </div>
-              <div className="px-6 pt-4 pb-4 border-t border-white/10 flex flex-col gap-2 flex-shrink-0">
+              <div className="px-6 pt-4 pb-4 border-t border-[color:var(--rh-border-subtle)] flex flex-col gap-2 flex-shrink-0">
                 {onAskFollowUp && (
                   <button
                     type="button"
@@ -255,11 +254,7 @@ export default function NodeOverlay({
                       onAskFollowUp(node);
                       onClose();
                     }}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all text-purple-200/80 hover:text-white active:scale-95"
-                    style={{
-                      background: 'rgba(168,85,247,0.10)',
-                      border: '1px solid rgba(168,85,247,0.28)',
-                    }}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all rh-followup-cta active:scale-95"
                   >
                     Continue thread
                   </button>
@@ -267,7 +262,7 @@ export default function NodeOverlay({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2.5 rounded-xl text-sm font-medium text-white/50 hover:text-white hover:bg-white/10"
+                  className="w-full py-2.5 rounded-xl text-sm font-medium rh-text-muted hover:text-[var(--rh-heading)] hover:bg-white/10"
                 >
                   Close
                 </button>
@@ -291,9 +286,8 @@ export default function NodeOverlay({
       <div className="fixed bottom-0 left-0 right-0 z-50 animate-slide-up">
         <div className="mx-auto max-w-2xl">
           <div
-            className="rounded-t-2xl border border-white/10 shadow-2xl flex flex-col"
+            className="rh-explain-panel rounded-t-2xl border shadow-2xl flex flex-col"
             style={{
-              background: 'linear-gradient(160deg, #0f0f1e 0%, #0a0a18 100%)',
               backdropFilter: 'blur(20px)',
               maxHeight: '85vh',
             }}
@@ -311,14 +305,14 @@ export default function NodeOverlay({
             )}
 
             {/* Header */}
-            <div className="px-6 pt-3 pb-4 border-b border-white/10 flex-shrink-0">
+            <div className="px-6 pt-3 pb-4 border-b border-[color:var(--rh-border-subtle)] flex-shrink-0">
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-medium uppercase tracking-widest text-purple-400 mb-1 block">
                     Exploring
                   </span>
                   <h2
-                    className="text-xl sm:text-2xl font-bold text-white leading-snug line-clamp-2 sm:line-clamp-3 pr-1"
+                    className="text-xl sm:text-2xl font-bold rh-text-heading leading-snug line-clamp-2 sm:line-clamp-3 pr-1"
                     title={node.label}
                   >
                     {node.label}
@@ -326,7 +320,7 @@ export default function NodeOverlay({
                 </div>
                 <button
                   onClick={onClose}
-                  className="mt-1 p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+                  className="mt-1 p-1.5 rounded-lg rh-text-muted hover:text-[var(--rh-heading)] hover:bg-white/10 transition-colors flex-shrink-0"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -370,7 +364,7 @@ export default function NodeOverlay({
               {isLoading && (
                 <div className="flex flex-col items-center justify-center py-10 gap-3">
                   <div className="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin" />
-                  <p className="text-white/40 text-sm">Thinking...</p>
+                  <p className="rh-text-muted text-sm">Thinking...</p>
                 </div>
               )}
 
@@ -384,15 +378,12 @@ export default function NodeOverlay({
 
               {explanation && !isLoading && (
                 <div className="space-y-5">
-                  <p
-                    className="text-white/35 text-xs leading-relaxed border-l-2 border-white/10 pl-3"
-                    role="note"
-                  >
+                  <p className="rh-explain-disclaimer" role="note">
                     AI-generated from language models and optional sources (e.g. Wikipedia). May be incomplete,
                     imprecise, or out of date — verify important facts yourself.
                   </p>
                   {/* Summary */}
-                  <p className="text-white/80 leading-relaxed text-base">
+                  <p className="rh-text-body leading-relaxed text-base">
                     {explanation.summary}
                   </p>
 
@@ -405,8 +396,7 @@ export default function NodeOverlay({
                         </h3>
                         <button
                           onClick={() => handleCopy(explanation.code)}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors
-                            text-white/40 hover:text-white hover:bg-white/10"
+                          className="rh-ghost-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
                         >
                           {copied ? (
                             <>
@@ -426,10 +416,7 @@ export default function NodeOverlay({
                           )}
                         </button>
                       </div>
-                      <pre
-                        className="rounded-xl p-4 overflow-x-auto text-sm leading-relaxed text-green-300 font-mono"
-                        style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(74,222,128,0.15)' }}
-                      >
+                      <pre className="rh-code-pre">
                         <code>{explanation.code}</code>
                       </pre>
                     </div>
@@ -445,7 +432,7 @@ export default function NodeOverlay({
                         {explanation.details.map((insight, i) => (
                           <li key={i} className="flex gap-3">
                             <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                            <span className="text-white/70 text-sm leading-relaxed">
+                            <span className="rh-text-body text-sm leading-relaxed">
                               {insight}
                             </span>
                           </li>
@@ -468,17 +455,13 @@ export default function NodeOverlay({
                             href={explanation.wikipedia.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors
-                              bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/80 hover:text-white group"
+                            className="rh-explain-resource-link group"
                           >
-                            {/* Wikipedia "W" icon */}
-                            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white group-hover:bg-white/20">
-                              W
-                            </span>
+                            <span className="rh-explain-resource-icon">W</span>
                             <span className="flex-1 truncate">
                               Wikipedia — {explanation.wikipedia.title}
                             </span>
-                            <svg className="w-3.5 h-3.5 flex-shrink-0 text-white/30 group-hover:text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                             </svg>
                           </a>
@@ -488,11 +471,9 @@ export default function NodeOverlay({
                             href={explanation.learnMore.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors
-                              bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/80 hover:text-white group"
+                            className="rh-explain-resource-link group"
                           >
-                            {/* Link icon */}
-                            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-sky-500/20 flex items-center justify-center group-hover:bg-sky-500/30">
+                            <span className="rh-explain-resource-icon bg-sky-500/15">
                               <svg className="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                               </svg>
@@ -500,7 +481,7 @@ export default function NodeOverlay({
                             <span className="flex-1 truncate">
                               {explanation.learnMore.title}
                             </span>
-                            <svg className="w-3.5 h-3.5 flex-shrink-0 text-white/30 group-hover:text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                             </svg>
                           </a>
@@ -521,15 +502,13 @@ export default function NodeOverlay({
                           <button
                             key={i}
                             onClick={() => onExplore(rel)}
-                            className="px-3 py-1 rounded-full text-xs font-medium transition-colors
-                              bg-amber-500/10 border border-amber-500/20 text-amber-300
-                              hover:bg-amber-500/25 hover:border-amber-500/40 hover:text-amber-200"
+                            className="rh-explain-related-chip"
                           >
                             {rel}
                           </button>
                         ))}
                       </div>
-                      <p className="text-white/25 text-xs mt-2">Tap any concept to explore it</p>
+                      <p className="rh-text-muted text-xs mt-2">Tap any concept to explore it</p>
                     </div>
                   )}
 
@@ -540,7 +519,7 @@ export default function NodeOverlay({
                         onClick={() => onForkHole(node.label)}
                         className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl
                           text-xs font-medium transition-all border
-                          bg-white/3 border-white/8 text-white/35
+                          bg-white/3 border-[color:var(--rh-border-faint)] rh-text-muted
                           hover:bg-cyan-500/10 hover:border-cyan-500/25 hover:text-cyan-300/80"
                       >
                         <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -562,17 +541,11 @@ export default function NodeOverlay({
 
                   {/* Key Takeaway card */}
                   {explanation.keyTakeaway && (
-                    <div
-                      className="rounded-xl px-4 py-3.5"
-                      style={{
-                        background: 'rgba(168,85,247,0.07)',
-                        border: '1px solid rgba(168,85,247,0.18)',
-                      }}
-                    >
+                    <div className="rh-explain-takeaway">
                       <p className="text-xs font-semibold uppercase tracking-widest text-purple-400/70 mb-2 flex items-center gap-1.5">
                         <span>💡</span> Key Takeaway
                       </p>
-                      <p className="text-white/70 text-sm leading-relaxed italic">
+                      <p className="rh-text-body text-sm leading-relaxed italic">
                         {explanation.keyTakeaway}
                       </p>
                     </div>
@@ -582,12 +555,9 @@ export default function NodeOverlay({
                   {onQuizMe && explanation && (
                     <div className="pt-1">
                       <button
+                        type="button"
                         onClick={() => onQuizMe(node, explanation)}
-                        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
-                          text-sm font-medium transition-all border
-                          hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-200
-                          active:scale-95"
-                        style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)', color: 'rgba(253,230,138,0.8)' }}
+                        className="rh-quiz-cta active:scale-95"
                       >
                         <span>🧠</span>
                         Quiz Me on This
@@ -604,11 +574,7 @@ export default function NodeOverlay({
                         disabled={isPulling}
                         title={L.readMoreHint}
                         aria-label={L.readMore}
-                        className="w-full flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 rounded-xl
-                          text-sm font-medium transition-all border
-                          bg-white/3 border-white/8 text-white/40
-                          hover:bg-purple-500/10 hover:border-purple-500/25 hover:text-white/70
-                          disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {isPulling ? (
                           <span className="flex items-center gap-2">
@@ -618,7 +584,7 @@ export default function NodeOverlay({
                         ) : (
                           <>
                             <span>{L.readMore}</span>
-                            <span className="text-[10px] font-normal text-white/30">Same topic · no new map nodes</span>
+                            <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
                           </>
                         )}
                       </button>
@@ -634,7 +600,7 @@ export default function NodeOverlay({
 
                   {/* Deeper content sections */}
                   {deeperContent && (
-                    <div className="space-y-5 pt-2 border-t border-white/8">
+                    <div className="space-y-5 pt-2 border-t border-[color:var(--rh-border-faint)]">
                       <div className="flex items-center gap-2 pt-1">
                         <h3 className="text-xs font-semibold uppercase tracking-widest text-purple-400">
                           {L.extraDetailHeading}
@@ -646,7 +612,7 @@ export default function NodeOverlay({
                           {deeperContent.advancedInsights.map((insight, i) => (
                             <li key={i} className="flex gap-3">
                               <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-purple-400" />
-                              <span className="text-white/70 text-sm leading-relaxed">{insight}</span>
+                              <span className="rh-text-body text-sm leading-relaxed">{insight}</span>
                             </li>
                           ))}
                         </ul>
@@ -666,7 +632,7 @@ export default function NodeOverlay({
                                 });
                               }}
                               className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors
-                                text-white/40 hover:text-white hover:bg-white/10"
+                                rh-text-muted hover:text-[var(--rh-heading)] hover:bg-white/10"
                             >
                               {copiedDeeper ? <span className="text-green-400">Copied</span> : 'Copy'}
                             </button>
@@ -686,12 +652,12 @@ export default function NodeOverlay({
             </div>
 
             {/* AI disclaimer */}
-            <p className="px-6 pb-3 text-center text-white/20 text-xs leading-relaxed">
+            <p className="px-6 pb-3 text-center rh-text-muted text-xs leading-relaxed">
               AI-generated · may be inaccurate · not professional advice
             </p>
 
             {/* Footer actions */}
-            <div className="px-6 pt-4 pb-4 border-t border-white/10 flex flex-col gap-2.5 flex-shrink-0">
+            <div className="px-6 pt-4 pb-4 border-t border-[color:var(--rh-border-subtle)] flex flex-col gap-2.5 flex-shrink-0">
               {showAddRootLevel && isPrimaryGraphRoot(node.id) && onAddRootLevel && (
                 <div className="flex justify-center">
                   <button
@@ -718,13 +684,7 @@ export default function NodeOverlay({
               {onAskFollowUp && !isPrimaryGraphRoot(node.id) && (
                 <button
                   onClick={() => onAskFollowUp(node)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
-                    text-sm font-medium transition-all
-                    text-purple-200/80 hover:text-white active:scale-95"
-                  style={{
-                    background: 'rgba(168,85,247,0.10)',
-                    border: '1px solid rgba(168,85,247,0.28)',
-                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all rh-followup-cta active:scale-95"
                 >
                   <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -737,8 +697,7 @@ export default function NodeOverlay({
               {!isPrimaryGraphRoot(node.id) && (isExpanded ? (
                 <button
                   onClick={() => onCollapse(node)}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all
-                    bg-white/10 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white border border-white/10"
+                  className="rh-explain-outline-btn flex-1 active:scale-95 font-semibold"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -771,14 +730,14 @@ export default function NodeOverlay({
                         </svg>
                         {L.addSubtopics}
                       </span>
-                      <span className="text-[10px] font-normal text-white/75">New nodes on the map</span>
+                      <span className="text-[10px] font-normal rh-text-body">New nodes on the map</span>
                     </>
                   )}
                 </button>
               ))}
               <button
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl text-sm font-medium text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                className="rh-ghost-btn px-4 py-2.5 rounded-xl text-sm font-medium"
               >
                 Close
               </button>

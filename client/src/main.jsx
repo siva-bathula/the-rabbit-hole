@@ -4,7 +4,9 @@ import './index.css';
 import { initFirebaseAnalytics } from './firebase.js';
 import { prefetchRhTurnstileSession } from './lib/turnstileSession.js';
 import App from './App.jsx';
+import { loadAndApplyColorTheme } from './lib/theme.js';
 
+loadAndApplyColorTheme();
 initFirebaseAnalytics();
 prefetchRhTurnstileSession();
 

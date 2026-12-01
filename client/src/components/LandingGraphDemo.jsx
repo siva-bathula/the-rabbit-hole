@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
+import { getGraphCanvasPalette } from '../lib/graphTheme.js';
 
 /** Fixed mini-graph — loops a highlight along a path (~10s) to show the product above the fold. */
 const DEMO_GRAPH = {
@@ -32,10 +33,12 @@ const GROUP_COLORS = {
   related: '#06B6D4',
 };
 
-export default function LandingGraphDemo() {
+export default function LandingGraphDemo({ colorTheme = 'dark' }) {
   const fgRef = useRef(null);
   const [step, setStep] = useState(0);
   const activeId = LOOP_PATH[step % LOOP_PATH.length];
+  const palette = useMemo(() => getGraphCanvasPalette(colorTheme), [colorTheme]);
+  const isLight = colorTheme === 'light';
 
   const graphData = useMemo(
     () => ({
@@ -58,26 +61,18 @@ export default function LandingGraphDemo() {
   }, []);
 
   return (
-    <div
-      className="w-full max-w-md mx-auto mb-8 rounded-2xl overflow-hidden relative"
-      style={{
-        background: 'rgba(255,255,255,0.03)',
-        border: '1px solid rgba(168,85,247,0.22)',
-        boxShadow: '0 24px 48px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)',
-      }}
-    >
+    <div className="rh-landing-demo w-full max-w-md mx-auto mb-8 rounded-2xl overflow-hidden relative">
       <div
         className="pointer-events-none absolute top-2.5 left-3 right-3 flex items-center justify-between z-10"
         aria-hidden
       >
-        <span className="text-[10px] uppercase tracking-widest text-white/35 font-semibold">
-          Live knowledge map
-        </span>
-        <span className="text-[10px] text-purple-300/70 font-medium">Click nodes to explore</span>
+        <span className="rh-landing-demo-kicker">Live knowledge map</span>
+        <span className="rh-landing-demo-hint">Click nodes to explore</span>
       </div>
       <ForceGraph2D
         ref={fgRef}
         graphData={graphData}
+        backgroundColor={palette.background}
         width={Math.min(400, typeof window !== 'undefined' ? window.innerWidth - 48 : 360)}
         height={200}
         cooldownTicks={0}
@@ -86,7 +81,7 @@ export default function LandingGraphDemo() {
         enableZoomInteraction={false}
         minZoom={0.85}
         maxZoom={0.85}
-        linkColor={() => 'rgba(148,163,184,0.28)'}
+        linkColor={() => palette.link}
         linkWidth={1.2}
         nodeRelSize={5}
         nodeVal={(n) => (n.id === 'root' ? 12 : 7)}
@@ -99,16 +94,16 @@ export default function LandingGraphDemo() {
           if (isActive) {
             ctx.beginPath();
             ctx.arc(node.x, node.y, r + 7 / globalScale, 0, 2 * Math.PI);
-            ctx.fillStyle = 'rgba(168,85,247,0.22)';
+            ctx.fillStyle = isLight ? 'rgba(124,58,237,0.18)' : 'rgba(168,85,247,0.22)';
             ctx.fill();
           }
 
           ctx.beginPath();
           ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
-          ctx.fillStyle = isActive ? '#E9D5FF' : base;
+          ctx.fillStyle = isActive ? (isLight ? '#7c3aed' : '#E9D5FF') : base;
           ctx.fill();
           if (isActive) {
-            ctx.strokeStyle = 'rgba(196,181,253,0.9)';
+            ctx.strokeStyle = isLight ? 'rgba(109,40,217,0.85)' : 'rgba(196,181,253,0.9)';
             ctx.lineWidth = 2 / globalScale;
             ctx.stroke();
           }
@@ -118,7 +113,7 @@ export default function LandingGraphDemo() {
           ctx.font = `${isActive ? 600 : 500} ${fontSize}px system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
-          ctx.fillStyle = isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)';
+          ctx.fillStyle = isActive ? palette.labelSelected : palette.label;
           ctx.fillText(label, node.x, node.y + r + 3 / globalScale);
         }}
         nodePointerAreaPaint={(node, color, ctx) => {

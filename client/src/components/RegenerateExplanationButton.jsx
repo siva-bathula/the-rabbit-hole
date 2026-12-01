@@ -7,8 +7,7 @@ export default function RegenerateExplanationButton({ onClick, disabled = false,
       disabled={disabled}
       title="Regenerate explanation"
       aria-label="Regenerate explanation"
-      className={`flex items-center justify-center gap-1.5 min-w-[2rem] sm:min-w-0 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex-shrink-0
-        text-white/45 hover:text-white/80 hover:bg-white/10 border border-transparent hover:border-white/10
+      className={`rh-ghost-btn flex items-center justify-center gap-1.5 min-w-[2rem] sm:min-w-0 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium flex-shrink-0 border border-transparent hover:border-[var(--rh-border-subtle)]
         disabled:opacity-40 disabled:pointer-events-none ${className}`}
     >
       <svg

@@ -29,11 +29,7 @@ function TreeNode({ item, currentNodeId, visitedIds, pullingNodeId, onNodeClick 
     <div>
       <button
         onClick={() => onNodeClick(node.id)}
-        className={`w-full flex items-center gap-2 py-1.5 pr-3 rounded-lg transition-colors text-left
-          ${isCurrent
-            ? 'bg-purple-500/15 text-white'
-            : 'text-white/55 hover:text-white hover:bg-white/8'
-          }`}
+        className={`rh-tree-btn ${isCurrent ? 'is-current' : ''}`}
         style={{ paddingLeft: `${10 + depth * 14}px` }}
       >
         <span className="flex-shrink-0 w-3 h-3 flex items-center justify-center">
@@ -48,8 +44,8 @@ function TreeNode({ item, currentNodeId, visitedIds, pullingNodeId, onNodeClick 
                 isCurrent
                   ? 'text-purple-400'
                   : isVisited
-                  ? 'text-green-400/80'
-                  : 'text-white/30'
+                  ? 'text-green-500'
+                  : 'rh-tree-faint'
               }`}
             >
               {isCurrent ? '›' : isVisited ? '✓' : '·'}
@@ -57,7 +53,7 @@ function TreeNode({ item, currentNodeId, visitedIds, pullingNodeId, onNodeClick 
           )}
         </span>
         <span
-          className={`truncate text-xs leading-relaxed ${node.followUp ? 'text-fuchsia-200/85' : ''}`}
+          className={`truncate leading-relaxed ${node.followUp ? 'text-fuchsia-500' : ''}`}
           title={node.label}
         >
           {node.followUp ? '↳ ' : ''}
@@ -68,7 +64,7 @@ function TreeNode({ item, currentNodeId, visitedIds, pullingNodeId, onNodeClick 
       {children.length > 0 && (
         <div
           className="border-l ml-4"
-          style={{ borderColor: 'rgba(255,255,255,0.12)', paddingLeft: '4px' }}
+          style={{ borderColor: 'var(--rh-border-subtle)', paddingLeft: '4px' }}
         >
           {children.map((child) => (
             <TreeNode
@@ -102,7 +98,7 @@ export default function FolderTree({
   if (!rootNode || nodes.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
-        <p className="text-white/20 text-xs">Loading...</p>
+        <p className="rh-text-muted text-xs">Loading...</p>
       </div>
     );
   }
@@ -111,15 +107,14 @@ export default function FolderTree({
 
   return (
     <div className="h-full overflow-y-auto py-4 pl-4 pr-4 max-sm:pr-14">
-      {/* Root label — extra right padding on narrow viewports so text clears the purple sidebar tab + glow */}
       <div
         className="pb-3 mb-1 border-b min-w-0"
-        style={{ borderColor: 'rgba(255,255,255,0.08)' }}
+        style={{ borderColor: 'var(--rh-border-faint)' }}
       >
         <div className="flex items-start gap-2 min-w-0" style={{ paddingTop: '1rem' }}>
           <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0 mt-0.5" />
           <span
-            className="text-white/80 font-semibold text-xs leading-tight min-w-0 line-clamp-3 break-words"
+            className="rh-text-body font-semibold text-xs leading-tight min-w-0 line-clamp-3 break-words"
             title={rootLabel || rootNode.label}
           >
             {rootLabel || rootNode.label}
@@ -127,7 +122,6 @@ export default function FolderTree({
         </div>
       </div>
 
-      {/* Tree */}
       <div className="px-2">
         {tree.map((item) => (
           <TreeNode

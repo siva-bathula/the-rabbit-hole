@@ -42,32 +42,30 @@ function QuestionScreen({ question, index, total, onAnswer }) {
   const [selected, setSelected] = useState(null);
   const revealed = selected !== null;
 
-  const optionStyle = (i) => {
+  const optionClass = (i) => {
     if (!revealed) {
-      return selected === i
-        ? 'border-purple-500 bg-purple-500/20 text-white'
-        : 'border-white/10 bg-white/4 text-white/75 hover:border-white/30 hover:bg-white/8';
+      return `rh-quiz-option${selected === i ? ' is-selected' : ''}`;
     }
-    if (i === question.correct) return 'border-green-500 bg-green-500/20 text-green-200';
-    if (i === selected) return 'border-red-500 bg-red-500/20 text-red-200';
-    return 'border-white/6 bg-white/2 text-white/30';
+    if (i === question.correct) return 'rh-quiz-option is-correct';
+    if (i === selected) return 'rh-quiz-option is-wrong';
+    return 'rh-quiz-option is-dim';
   };
 
   return (
     <div className="px-6 pt-4 pb-6">
       {/* Progress bar */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div className="rh-quiz-progress-track flex-1 h-1.5 rounded-full overflow-hidden">
           <div
             className="h-full rounded-full bg-purple-500 transition-all"
             style={{ width: `${(index / total) * 100}%` }}
           />
         </div>
-        <span className="text-white/40 text-xs flex-shrink-0">{index + 1} / {total}</span>
+        <span className="rh-text-muted text-xs flex-shrink-0">{index + 1} / {total}</span>
       </div>
 
       {/* Question */}
-      <p className="text-white font-semibold text-base leading-snug mb-5">
+      <p className="rh-text-heading font-semibold text-base leading-snug mb-5">
         {question.question}
       </p>
 
@@ -78,7 +76,7 @@ function QuestionScreen({ question, index, total, onAnswer }) {
             key={i}
             onClick={() => { if (!revealed) setSelected(i); }}
             disabled={revealed}
-            className={`w-full text-left flex items-start gap-3 px-4 py-3 rounded-xl border text-sm transition-all ${optionStyle(i)}`}
+            className={`${optionClass(i)} transition-all`}
           >
             <span className="flex-shrink-0 w-6 h-6 rounded-full border border-current flex items-center justify-center text-xs font-bold mt-0.5">
               {OPTION_LABELS[i]}
@@ -97,14 +95,11 @@ function QuestionScreen({ question, index, total, onAnswer }) {
       {/* Explanation + Next — revealed after selecting */}
       {revealed && (
         <div className="mt-5 space-y-3">
-          <div
-            className="rounded-xl px-4 py-3 text-sm leading-relaxed"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
-          >
-            <span className="text-white/40 text-xs font-semibold uppercase tracking-widest block mb-1">
+          <div className="rh-quiz-explainer text-sm leading-relaxed">
+            <span className="rh-text-muted text-xs font-semibold uppercase tracking-widest block mb-1">
               Explanation
             </span>
-            <p className="text-white/70">{question.explanation}</p>
+            <p className="rh-text-body">{question.explanation}</p>
           </div>
           <button
             onClick={() => onAnswer(selected)}
@@ -133,38 +128,33 @@ function ResultsScreen({ score, total, onRecap, onRetake, onClose }) {
           background: `conic-gradient(#a855f7 0%, #a855f7 ${pct}%, rgba(255,255,255,0.08) ${pct}%)`,
         }}
       >
-        <div
-          className="w-20 h-20 rounded-full flex flex-col items-center justify-center"
-          style={{ background: '#0f0f1e' }}
-        >
-          <span className="text-white font-black text-xl leading-none">{score}</span>
-          <span className="text-white/40 text-xs">/{total}</span>
+        <div className="rh-quiz-score-inner w-20 h-20 rounded-full flex flex-col items-center justify-center">
+          <span className="rh-text-heading font-black text-xl leading-none">{score}</span>
+          <span className="rh-text-muted text-xs">/{total}</span>
         </div>
       </div>
 
       <div className="space-y-1">
         <p className={`font-bold text-lg ${color}`}>{text}</p>
-        <p className="text-white/40 text-sm">{pct}% correct</p>
+        <p className="rh-text-muted text-sm">{pct}% correct</p>
       </div>
 
       <div className="flex flex-col gap-3 w-full">
         <button
           onClick={onRecap}
-          className="w-full py-3 rounded-xl font-semibold text-sm border transition-all text-purple-300 hover:bg-purple-500/15 active:scale-95"
-          style={{ border: '1px solid rgba(168,85,247,0.35)' }}
+          className="rh-toolbar-purple w-full py-3 rounded-xl font-semibold text-sm border transition-all active:scale-95 rh-explain-outline-btn"
         >
           Review Answers
         </button>
         <button
           onClick={onRetake}
-          className="w-full py-3 rounded-xl font-semibold text-sm border transition-all text-amber-300 hover:bg-amber-500/15 active:scale-95"
-          style={{ border: '1px solid rgba(251,191,36,0.35)' }}
+          className="rh-quiz-cta w-full py-3 rounded-xl font-semibold text-sm border transition-all active:scale-95"
         >
           Retake Quiz
         </button>
         <button
           onClick={onClose}
-          className="w-full py-3 rounded-xl font-semibold text-sm text-white/50 hover:text-white hover:bg-white/10 transition-all"
+          className="rh-ghost-btn w-full py-3 rounded-xl font-semibold text-sm"
         >
           Close
         </button>
@@ -178,7 +168,7 @@ function ResultsScreen({ score, total, onRecap, onRetake, onClose }) {
 function RecapScreen({ questions, userAnswers, onClose }) {
   return (
     <div className="px-6 pb-6 pt-2">
-      <p className="text-white/40 text-xs uppercase tracking-widest mb-4">Review</p>
+      <p className="rh-home-label mb-4">Review</p>
 
       <div className="space-y-5">
         {questions.map((q, qi) => {
@@ -188,25 +178,25 @@ function RecapScreen({ questions, userAnswers, onClose }) {
           return (
             <div
               key={qi}
-              className="rounded-xl p-4 space-y-3"
+              className="rh-quiz-recap-card space-y-3"
               style={{
-                background: isRight ? 'rgba(34,197,94,0.07)' : 'rgba(239,68,68,0.07)',
-                border: `1px solid ${isRight ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`,
+                background: isRight ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)',
+                border: `1px solid ${isRight ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.22)'}`,
               }}
             >
               <div className="flex items-start gap-2">
                 <span className={`flex-shrink-0 mt-0.5 text-sm ${isRight ? 'text-green-400' : 'text-red-400'}`}>
                   {isRight ? '✓' : '✗'}
                 </span>
-                <p className="text-white text-sm font-medium leading-snug">{q.question}</p>
+                <p className="rh-text-heading text-sm font-medium leading-snug">{q.question}</p>
               </div>
               <div className="space-y-1.5 pl-5">
                 {q.options.map((opt, oi) => {
                   const isCorrect = oi === correct;
                   const isUser = oi === userAns;
-                  let style = 'text-white/30';
-                  if (isCorrect) style = 'text-green-300 font-medium';
-                  else if (isUser && !isCorrect) style = 'text-red-300 line-through';
+                  let style = 'rh-text-muted';
+                  if (isCorrect) style = 'text-green-500 font-medium';
+                  else if (isUser && !isCorrect) style = 'text-red-500 line-through';
                   return (
                     <p key={oi} className={`text-xs ${style}`}>
                       {OPTION_LABELS[oi]}. {opt}{isCorrect && ' ✓'}
@@ -214,7 +204,7 @@ function RecapScreen({ questions, userAnswers, onClose }) {
                   );
                 })}
               </div>
-              <p className="pl-5 text-white/45 text-xs italic leading-relaxed">{q.explanation}</p>
+              <p className="pl-5 rh-text-muted text-xs italic leading-relaxed">{q.explanation}</p>
             </div>
           );
         })}
@@ -222,7 +212,7 @@ function RecapScreen({ questions, userAnswers, onClose }) {
 
       <button
         onClick={onClose}
-        className="mt-6 w-full py-3 rounded-xl font-semibold text-sm text-white/60 hover:text-white hover:bg-white/10 transition-all"
+        className="rh-ghost-btn mt-6 w-full py-3 rounded-xl font-semibold text-sm"
       >
         Close
       </button>
@@ -334,35 +324,32 @@ export default function QuizOverlay({ node, explanation, rootTopic, onClose }) {
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-50" onClick={onClose} style={{ background: 'rgba(0,0,0,0.5)' }} />
+      <div className="rh-overlay-backdrop fixed inset-0 z-50" onClick={onClose} />
 
       {/* Panel — slides up from bottom */}
       <div className="fixed bottom-0 left-0 right-0 z-50 animate-slide-up">
         <div className="mx-auto max-w-2xl">
           <div
-            className="rounded-t-2xl border border-white/10 shadow-2xl flex flex-col"
-            style={{
-              background: 'linear-gradient(160deg, #100d20 0%, #0a0a18 100%)',
-              backdropFilter: 'blur(20px)',
-              maxHeight: '88vh',
-            }}
+            className="rh-overlay-panel rounded-t-2xl shadow-2xl flex flex-col"
+            style={{ maxHeight: '88vh' }}
           >
             {/* Drag handle */}
             <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
+              <div className="rh-overlay-handle" />
             </div>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-6 pt-3 pb-3 border-b border-white/10 flex-shrink-0">
+            <div className="flex items-center justify-between px-6 pt-3 pb-3 border-b rh-overlay-divider flex-shrink-0">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-0.5 block">
+                <span className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-0.5 block">
                   Quiz
                 </span>
-                <h2 className="text-white font-bold text-base leading-tight">{node.label}</h2>
+                <h2 className="rh-text-heading font-bold text-base leading-tight">{node.label}</h2>
               </div>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                className="rh-ghost-btn p-1.5 rounded-lg"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -375,7 +362,7 @@ export default function QuizOverlay({ node, explanation, rootTopic, onClose }) {
               {phase === 'loading' && (
                 <div className="flex flex-col items-center justify-center py-16 gap-4">
                   <div className="w-8 h-8 rounded-full border-2 border-amber-500/30 border-t-amber-400 animate-spin" />
-                  <p className="text-white/40 text-sm">Generating quiz questions…</p>
+                  <p className="rh-text-muted text-sm">Generating quiz questions…</p>
                 </div>
               )}
 
@@ -385,7 +372,7 @@ export default function QuizOverlay({ node, explanation, rootTopic, onClose }) {
                   <button
                     type="button"
                     onClick={onClose}
-                    className="block mx-auto text-white/50 hover:text-white text-sm underline"
+                    className="rh-text-muted hover:text-[var(--rh-heading)] block mx-auto text-sm underline"
                   >
                     Close
                   </button>

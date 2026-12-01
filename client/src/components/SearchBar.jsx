@@ -3,6 +3,7 @@ import RequestNotice from './RequestNotice.jsx';
 import LandingGraphDemo from './LandingGraphDemo.jsx';
 import HomeFooterAd from './HomeFooterAd.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 export function getRandomN(arr, n) {
   // Handle cases where n is greater than the array length
@@ -87,6 +88,8 @@ export default function SearchBar({
   requestNotice = null,
   onCancelExplore,
   onClearRequestNotice,
+  colorTheme = 'dark',
+  onColorThemeToggle,
 }) {
   const [topic, setTopic] = useState(prefillTopic);
   const [submittedTopic, setSubmittedTopic] = useState('');
@@ -260,26 +263,23 @@ export default function SearchBar({
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto overflow-x-hidden w-full max-w-[100vw]"
-      style={{ background: '#07070f' }}
-    >
+    <div className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto overflow-x-hidden w-full max-w-[100vw] rh-page-bg">
+      {onColorThemeToggle && (
+        <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
+          <ThemeToggle theme={colorTheme} onToggle={onColorThemeToggle} compact />
+        </div>
+      )}
       {/* Background radial glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(88,28,235,0.12) 0%, transparent 70%)',
+            'radial-gradient(ellipse 80% 60% at 50% 40%, var(--rh-glow) 0%, transparent 70%)',
         }}
       />
       {/* Subtle grid lines */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-30"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }}
+        className="absolute inset-0 pointer-events-none opacity-30 rh-home-grid"
       />
 
       <div className="relative z-10 w-full max-w-xl min-w-0 text-center flex-1 flex flex-col justify-center py-16 min-h-0">
@@ -335,7 +335,7 @@ export default function SearchBar({
         ) : (
           /* ── Default search state ── */
           <>
-            <LandingGraphDemo />
+            <LandingGraphDemo colorTheme={colorTheme} />
 
             <div className="mb-2 flex justify-center">
               <span className="inline-block w-10 h-10 rounded-full bg-purple-600/20 border border-purple-500/30 text-xl flex items-center justify-center">
@@ -343,10 +343,10 @@ export default function SearchBar({
               </span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl font-black text-white mb-2 tracking-tight">
+            <h1 className="text-4xl sm:text-5xl font-black rh-text-heading mb-2 tracking-tight">
               The Rabbit Hole
             </h1>
-            <p className="text-white/45 text-[0.9375rem] sm:text-base mb-8 leading-snug max-w-md mx-auto text-balance">
+            <p className="rh-text-muted text-[0.9375rem] sm:text-base mb-8 leading-snug max-w-md mx-auto text-balance">
               Not another answer box — an interactive map you click through, branch by branch.
             </p>
 
@@ -362,14 +362,11 @@ export default function SearchBar({
                 }}
                 placeholder="Ask a question or enter a topic…"
                 autoFocus
-                className="w-full px-5 py-4 pr-14 rounded-2xl text-white text-base font-medium
-                  placeholder-white/25 outline-none transition-all"
+                className="rh-search-input w-full px-5 py-4 pr-14 rounded-2xl text-base font-medium outline-none transition-all"
                 style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.12)',
                   boxShadow: topic
-                    ? '0 0 0 2px rgba(168,85,247,0.4), 0 20px 40px rgba(0,0,0,0.4)'
-                    : '0 20px 40px rgba(0,0,0,0.3)',
+                    ? '0 0 0 2px rgba(168,85,247,0.4), 0 20px 40px rgba(0,0,0,0.15)'
+                    : '0 12px 32px rgba(0,0,0,0.08)',
                 }}
                 onFocus={(e) => {
                   e.target.style.border = '1px solid rgba(168,85,247,0.5)';
@@ -406,16 +403,14 @@ export default function SearchBar({
 
             {searchHistory.length > 0 && (
               <div className="mt-5">
-                <p className="text-white/20 text-xs mb-2 uppercase tracking-widest">Recent searches</p>
+                <p className="rh-home-label mb-2 text-center">Recent searches</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {searchHistory.slice(0, 5).map((q) => (
                     <button
                       key={q}
                       type="button"
                       onClick={() => runSearch(q)}
-                      className="px-3 py-1.5 rounded-full text-xs font-medium transition-all
-                        bg-white/5 border border-white/10 text-white/55
-                        hover:bg-purple-500/15 hover:border-purple-500/30 hover:text-white/85"
+                      className="rh-home-chip"
                     >
                       {q}
                     </button>
@@ -426,10 +421,10 @@ export default function SearchBar({
 
             {/* Shared maps growth loop */}
             <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left overflow-hidden">
-              <p className="text-white/25 text-xs uppercase tracking-widest text-center mb-2">
+              <p className="rh-home-label text-center mb-2">
                 Shared explorations
               </p>
-              <p className="text-white/30 text-xs text-center mb-3 leading-relaxed px-1">
+              <p className="rh-home-hint text-center mb-3 px-1">
                 Finish a map, tap Share in the graph — anyone with the link picks up your explored nodes.
               </p>
               {sharedSessions.length > 0 && (
@@ -437,26 +432,22 @@ export default function SearchBar({
                   {sharedSessions.slice(0, 3).map((s) => (
                     <div
                       key={s.id}
-                      className="flex flex-col sm:flex-row sm:items-center gap-2 w-full min-w-0 max-w-full px-3 py-2 rounded-xl text-left"
-                      style={{
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
+                      className="rh-home-panel flex flex-col sm:flex-row sm:items-center gap-2 w-full min-w-0 max-w-full px-3 py-2 rounded-xl text-left"
                     >
                       <button
                         type="button"
                         onClick={() => onOpenSharedGraph?.(s.shareId)}
                         className="w-full sm:flex-1 min-w-0 max-w-full text-left"
                       >
-                        <span className="text-xs font-semibold text-white/80 truncate block max-w-full">
+                        <span className="text-xs font-semibold rh-text-body truncate block max-w-full">
                           {sessionListTitle(s)}
                         </span>
-                        <span className="text-[10px] text-white/35 truncate block">Open shared map</span>
+                        <span className="text-[10px] rh-text-muted truncate block">Open shared map</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => copyShareUrl(s.shareId)}
-                        className="w-full sm:w-auto shrink-0 text-[10px] font-medium px-2 py-1.5 rounded-lg text-purple-200
+                        className="rh-copy-link-btn w-full sm:w-auto shrink-0 text-[10px] font-medium px-2 py-1.5 rounded-lg text-purple-200
                           border border-purple-500/30 hover:bg-purple-500/10 text-center sm:text-left"
                       >
                         Copy link
@@ -474,11 +465,7 @@ export default function SearchBar({
                     setShareLinkError('');
                   }}
                   placeholder="Paste a friend’s ?share= link"
-                  className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs text-white placeholder-white/25 outline-none"
-                  style={{
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                  }}
+                  className="rh-home-inline-input flex-1 min-w-0 px-3 py-2 rounded-xl text-xs outline-none"
                 />
                 <button
                   type="submit"
@@ -496,7 +483,7 @@ export default function SearchBar({
             {/* Recent sessions (2) + Sessions drawer */}
             {sortedSessions.length > 0 && (
               <div className="mt-5">
-                <p className="text-white/20 text-xs mb-2 uppercase tracking-widest flex items-center justify-center gap-1.5">
+                <p className="rh-home-label mb-2 flex items-center justify-center gap-1.5">
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                       d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
@@ -504,7 +491,7 @@ export default function SearchBar({
                   Continue exploring
                 </p>
                 {sortedSessions.length > 2 && (
-                  <p className="text-white/25 text-xs text-center mb-2">
+                  <p className="rh-home-hint text-center mb-2">
                     Showing 2 most recent — open Sessions for all {sortedSessions.length}.
                   </p>
                 )}
@@ -516,18 +503,14 @@ export default function SearchBar({
                         key={s.id}
                         type="button"
                         onClick={() => onSwitchSession?.(s.id)}
-                        className="flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem]"
-                        style={{
-                          background: isActive ? 'rgba(168,85,247,0.15)' : 'rgba(255,255,255,0.05)',
-                          border: isActive
-                            ? '1px solid rgba(168,85,247,0.4)'
-                            : '1px solid rgba(255,255,255,0.1)',
-                        }}
+                        className={`flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem] ${
+                          isActive ? 'rh-home-panel rh-home-panel-active' : 'rh-home-panel'
+                        }`}
                       >
-                        <span className="text-xs font-semibold text-white/80 truncate w-full">
+                        <span className="text-xs font-semibold rh-text-body truncate w-full">
                           {sessionListTitle(s)}
                         </span>
-                        <span className="text-white/30 text-xs">
+                        <span className="rh-text-muted text-xs">
                           {s.nodeCount} nodes
                         </span>
                       </button>
@@ -536,9 +519,8 @@ export default function SearchBar({
                   <button
                     type="button"
                     onClick={() => onOpenSessions?.()}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
+                    className="rh-sessions-drawer-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
                       border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch w-full sm:w-auto min-w-0"
-                    style={{ background: 'rgba(168,85,247,0.08)' }}
                   >
                     <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -562,10 +544,10 @@ export default function SearchBar({
                 <>
                   {/* News explainer lane */}
                   <div>
-                    <p className="text-white/20 text-xs mb-1 uppercase tracking-widest flex items-center justify-center gap-1.5">
+                    <p className="rh-home-label mb-1 flex items-center justify-center gap-1.5">
                       <span>📰</span> Today&apos;s news — explained
                     </p>
-                    <p className="text-white/25 text-[10px] mb-2 text-center max-w-xs mx-auto leading-snug">
+                    <p className="rh-home-hint text-[10px] mb-2 text-center max-w-xs mx-auto">
                       Maps grounded in headlines. For evergreen topics, use Popular below.
                     </p>
                     <div className="flex flex-wrap justify-center gap-2">
@@ -590,13 +572,7 @@ export default function SearchBar({
                               })
                             }
                             title={headline}
-                            className="px-3 py-1.5 rounded-full text-xs font-medium transition-all
-                              text-orange-200/80 hover:text-white
-                              hover:bg-orange-500/20 hover:border-orange-400/40"
-                            style={{
-                              background: 'rgba(251,146,60,0.10)',
-                              border: '1px solid rgba(251,146,60,0.25)',
-                            }}
+                            className="rh-home-chip-trending"
                           >
                             {label}
                           </button>
@@ -607,16 +583,13 @@ export default function SearchBar({
 
                   {/* Static picks row */}
                   <div>
-                    <p className="text-white/20 text-xs mb-2 uppercase tracking-widest">Popular</p>
+                    <p className="rh-home-label mb-2 text-center">Popular</p>
                     <div className="flex flex-wrap justify-center gap-2">
                       {staticPicks.map((s) => (
                         <button
                           key={s}
                           onClick={() => handleSuggestionClick(s)}
-                          className="px-3 py-1.5 rounded-full text-xs font-medium
-                            bg-white/5 border border-white/10 text-white/50
-                            hover:bg-purple-500/15 hover:border-purple-500/30 hover:text-white/80
-                            transition-all"
+                          className="rh-home-chip"
                         >
                           {s}
                         </button>
@@ -627,16 +600,13 @@ export default function SearchBar({
               ) : (
                 /* Fallback: show static picks while trending cache is warming */
                 <div>
-                  <p className="text-white/20 text-xs mb-2 uppercase tracking-widest">Explore</p>
+                  <p className="rh-home-label mb-2 text-center">Explore</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {staticPicks.map((s) => (
                       <button
                         key={s}
                         onClick={() => handleSuggestionClick(s)}
-                        className="px-3 py-1.5 rounded-full text-xs font-medium
-                          bg-white/5 border border-white/10 text-white/50
-                          hover:bg-purple-500/15 hover:border-purple-500/30 hover:text-white/80
-                          transition-all"
+                        className="rh-home-chip"
                       >
                         {s}
                       </button>
@@ -649,11 +619,7 @@ export default function SearchBar({
             {/* Mode — two named options */}
             <div className="mt-8 flex flex-col items-center gap-2">
               <div
-                className="inline-flex p-1 rounded-2xl border gap-0.5"
-                style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  borderColor: 'rgba(255,255,255,0.1)',
-                }}
+                className="inline-flex p-1 rounded-2xl border gap-0.5 rh-mode-switcher"
                 role="group"
                 aria-label="Exploration mode"
               >
@@ -680,7 +646,7 @@ export default function SearchBar({
                   Slow Burn
                 </button>
               </div>
-              <p className="text-white/20 text-xs">
+              <p className="rh-text-muted text-xs opacity-80">
                 {mode === 'slow'
                   ? 'One concept at a time, guided reading'
                   : 'Full graph — explore freely'}
@@ -694,12 +660,12 @@ export default function SearchBar({
       {!isLoading && (
         <footer className="relative z-10 w-full max-w-xl mx-auto flex flex-col items-center gap-3 pb-6 pt-4 mt-auto flex-shrink-0">
           <HomeFooterAd />
-          <p className="text-white/15 text-xs text-center px-2">
+          <p className="rh-text-muted text-xs text-center px-2 opacity-80">
             {mode === 'slow'
               ? 'Guided reading · one concept at a time · go as deep as you want'
               : 'Click a node to read · "Add subtopics" grows the map · "Read more" lengthens the article'}
           </p>
-          <p className="text-white/12 text-xs text-center px-2">
+          <p className="rh-text-muted text-xs text-center px-2 opacity-70">
             AI-generated content · may be inaccurate · not professional advice
           </p>
           <SiteLegalLinks className="pt-1" />

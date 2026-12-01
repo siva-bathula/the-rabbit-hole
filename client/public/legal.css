@@ -1,11 +1,28 @@
-/* Shared styles for static legal pages (AdSense / policy review). */
-:root {
+/* Shared styles for static legal pages — follows app light/dark (see legal-theme.js). */
+
+:root,
+html[data-theme='dark'] {
   color-scheme: dark;
   --bg: #07070f;
+  --heading: #ffffff;
   --text: rgba(255, 255, 255, 0.88);
   --muted: rgba(255, 255, 255, 0.55);
   --accent: #a855f7;
+  --accent-hover: #c4b5fd;
   --border: rgba(255, 255, 255, 0.12);
+  --home-hover: #ffffff;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f2ee;
+  --heading: #101010;
+  --text: rgba(16, 16, 16, 0.88);
+  --muted: rgba(16, 16, 16, 0.55);
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --border: rgba(0, 0, 0, 0.12);
+  --home-hover: #101010;
 }
 
 * {
@@ -14,7 +31,7 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.65;
@@ -31,7 +48,7 @@ h1 {
   font-size: 1.75rem;
   font-weight: 700;
   margin: 0 0 0.5rem;
-  color: #fff;
+  color: var(--heading);
 }
 
 .updated {
@@ -44,7 +61,7 @@ h2 {
   font-size: 1.125rem;
   font-weight: 650;
   margin: 2rem 0 0.75rem;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--heading);
 }
 
 p,
@@ -68,7 +85,7 @@ a {
 }
 
 a:hover {
-  color: #c4b5fd;
+  color: var(--accent-hover);
 }
 
 nav.legal-nav {
@@ -92,9 +109,9 @@ nav.legal-nav {
 }
 
 .home-link:hover {
-  color: #fff;
+  color: var(--home-hover);
 }
 
 strong {
-  color: #fff;
+  color: var(--heading);
 }

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
+import { getGraphCanvasPalette } from '../lib/graphTheme.js';
 
 const NODE_COLORS = {
   root: '#F59E0B',
@@ -116,14 +117,14 @@ function getInitialMobileFocusNodeIds(graphData) {
   return [primaryRoot, ...unique];
 }
 
-function getNodeColor(node, selectedNode, expandedNodes, replay) {
+function getNodeColor(node, selectedNode, expandedNodes, replay, palette) {
   if (replay?.active) {
     const { pathSet, trailSet, currentId } = replay;
     if (!pathSet.has(node.id)) {
-      return 'rgba(55,65,81,0.45)';
+      return palette.replayOffPath;
     }
     if (!trailSet.has(node.id)) {
-      return 'rgba(75,85,99,0.42)';
+      return palette.replayDim;
     }
     if (node.id === currentId) return REPLAY_CURRENT;
     return REPLAY_TRAIL;
@@ -147,9 +148,12 @@ const Graph = forwardRef(function Graph(
     readNodeIds = [],
     widthOverride = null,
     heightOverride = null,
+    backgroundColor = '#07070f',
+    colorTheme = 'dark',
   },
   ref,
 ) {
+  const palette = useMemo(() => getGraphCanvasPalette(colorTheme), [colorTheme]);
   const fgRef = useRef(null);
   const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
   /** react-force-graph-2d ref does not expose graphData(); use React props via ref for lookups. */
@@ -449,7 +453,7 @@ const Graph = forwardRef(function Graph(
       if (!isFinite(node.x) || !isFinite(node.y)) return;
 
       const r = getNodeRadius(node);
-      const color = getNodeColor(node, selectedNode, expandedNodes, replayVisual);
+      const color = getNodeColor(node, selectedNode, expandedNodes, replayVisual, palette);
       const isExpanding = !replayVisual && node.id === expandingNodeId;
       const isSelected = !replayVisual && selectedNode?.id === node.id;
       const isReplayCurrent = replayVisual?.currentId === node.id;
@@ -505,9 +509,7 @@ const Graph = forwardRef(function Graph(
       ctx.fill();
 
       // Border ring
-      ctx.strokeStyle = isSelected
-        ? 'rgba(216,180,254,0.8)'
-        : 'rgba(255,255,255,0.25)';
+      ctx.strokeStyle = isSelected ? palette.nodeStrokeSelected : palette.nodeStroke;
       ctx.lineWidth = (isSelected ? 2.5 : 1.5) / globalScale;
       ctx.stroke();
 
@@ -526,7 +528,7 @@ const Graph = forwardRef(function Graph(
       const isLeaf = !expandedNodes.has(node.id) && !isPrimaryGraphRoot(node.id);
       if (isLeaf) {
         const plusSize = r * 0.45;
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.strokeStyle = palette.plusStroke;
         ctx.lineWidth = 1.2 / globalScale;
         ctx.beginPath();
         ctx.moveTo(node.x - plusSize, node.y);
@@ -541,9 +543,7 @@ const Graph = forwardRef(function Graph(
       ctx.font = `500 ${fontSize}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = isSelected
-        ? 'rgba(233,213,255,1)'
-        : 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = isSelected ? palette.labelSelected : palette.label;
       const labelAlpha = replayVisual && !replayVisual.pathSet.has(node.id) ? 0.35 : 1;
       ctx.save();
       ctx.globalAlpha = labelAlpha;
@@ -557,7 +557,7 @@ const Graph = forwardRef(function Graph(
       ctx.fillText(labelText, node.x, node.y + r + 4 / globalScale);
       ctx.restore();
     },
-    [selectedNode, expandedNodes, expandingNodeId, isMobile, replayVisual, readSet]
+    [selectedNode, expandedNodes, expandingNodeId, isMobile, replayVisual, readSet, palette]
   );
 
   const nodeById = useCallback(
@@ -659,19 +659,17 @@ const Graph = forwardRef(function Graph(
     <ForceGraph2D
       ref={fgRef}
       graphData={graphData}
-      backgroundColor="#07070f"
+      backgroundColor={backgroundColor}
       nodeCanvasObject={drawNode}
       nodeCanvasObjectMode={() => 'replace'}
       nodePointerAreaPaint={paintPointerArea}
       nodeLabel={replayVisual ? replayNodeLabel : mainGraphNodeLabel}
       onNodeClick={replayLocked ? () => {} : onNodeClick}
-      linkColor={() =>
-        replayLocked ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.55)'
-      }
+      linkColor={() => (replayLocked ? palette.linkDim : palette.link)}
       linkWidth={replayLocked ? 0.8 : 1.8}
       linkDirectionalParticles={replayLocked ? 0 : 2}
       linkDirectionalParticleWidth={2}
-      linkDirectionalParticleColor={() => 'rgba(148,163,184,0.85)'}
+      linkDirectionalParticleColor={() => palette.linkParticle}
       onRenderFramePost={replayVisual ? paintReplayConnectors : undefined}
       onEngineStop={replayVisual ? onReplayEngineStop : undefined}
       warmupTicks={0}

@@ -206,7 +206,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
         <span className="text-xs font-semibold uppercase tracking-widest text-purple-400 mb-2 block leading-normal">
           {parentContext && parentContext !== node.label ? `${parentContext} →` : 'Exploring'}
         </span>
-        <h1 className="text-3xl font-bold text-white leading-snug mb-4">{node.label}</h1>
+        <h1 className="text-3xl font-bold rh-text-heading leading-snug mb-4">{node.label}</h1>
 
         <ExplainDepthControls
           explainMode={explainMode}
@@ -222,7 +222,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
       {isLoading && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <div className="w-8 h-8 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin" />
-          <p className="text-white/40 text-sm">Thinking...</p>
+          <p className="rh-text-muted text-sm">Thinking...</p>
         </div>
       )}
 
@@ -232,15 +232,12 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
 
       {explanation && !isLoading && (
         <div className="space-y-8">
-          <p
-            className="text-white/35 text-xs leading-relaxed border-l-2 border-white/10 pl-3"
-            role="note"
-          >
+          <p className="rh-explain-disclaimer" role="note">
             AI-generated from language models and optional sources (e.g. Wikipedia). May be incomplete,
             imprecise, or out of date — verify important facts yourself.
           </p>
           {/* Summary */}
-          <p className="text-white/80 leading-relaxed text-base">{explanation.summary}</p>
+          <p className="rh-text-body leading-relaxed text-base">{explanation.summary}</p>
 
           {/* Code block */}
           {explanation.code && (
@@ -251,7 +248,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 </h3>
                 <button
                   onClick={() => handleCopy(explanation.code)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+                  className="rh-ghost-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
                 >
                   {copied ? (
                     <span className="text-green-400">Copied</span>
@@ -260,10 +257,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                   )}
                 </button>
               </div>
-              <pre
-                className="rounded-xl p-4 overflow-x-auto text-sm leading-relaxed text-green-300 font-mono"
-                style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(74,222,128,0.15)' }}
-              >
+              <pre className="rh-code-pre">
                 <code>{explanation.code}</code>
               </pre>
             </div>
@@ -279,7 +273,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 {explanation.details.map((insight, i) => (
                   <li key={i} className="flex gap-3">
                     <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span className="text-white/70 leading-relaxed text-sm">{insight}</span>
+                    <span className="rh-text-body leading-relaxed text-sm">{insight}</span>
                   </li>
                 ))}
               </ul>
@@ -300,14 +294,11 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                     href={explanation.wikipedia.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors
-                      bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/80 hover:text-white group"
+                    className="rh-explain-resource-link group"
                   >
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white group-hover:bg-white/20">
-                      W
-                    </span>
+                    <span className="rh-explain-resource-icon">W</span>
                     <span className="flex-1 truncate">Wikipedia — {explanation.wikipedia.title}</span>
-                    <svg className="w-3.5 h-3.5 flex-shrink-0 text-white/30 group-hover:text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
@@ -317,16 +308,15 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                     href={explanation.learnMore.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors
-                      bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white/80 hover:text-white group"
+                    className="rh-explain-resource-link group"
                   >
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-sky-500/20 flex items-center justify-center group-hover:bg-sky-500/30">
+                    <span className="rh-explain-resource-icon bg-sky-500/15">
                       <svg className="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                       </svg>
                     </span>
                     <span className="flex-1 truncate">{explanation.learnMore.title}</span>
-                    <svg className="w-3.5 h-3.5 flex-shrink-0 text-white/30 group-hover:text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
@@ -347,31 +337,23 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                   <button
                     key={i}
                     onClick={() => onExplore(rel)}
-                    className="px-3 py-1 rounded-full text-xs font-medium transition-colors
-                      bg-amber-500/10 border border-amber-500/20 text-amber-300
-                      hover:bg-amber-500/25 hover:border-amber-500/40 hover:text-amber-200"
+                    className="rh-explain-related-chip"
                   >
                     {rel}
                   </button>
                 ))}
               </div>
-              <p className="text-white/25 text-xs mt-2">Tap any concept to explore it</p>
+              <p className="rh-text-muted text-xs mt-2 opacity-80">Tap any concept to explore it</p>
             </div>
           )}
 
           {/* Key Takeaway */}
           {explanation.keyTakeaway && (
-            <div
-              className="rounded-xl px-4 py-3.5"
-              style={{
-                background: 'rgba(168,85,247,0.07)',
-                border: '1px solid rgba(168,85,247,0.18)',
-              }}
-            >
+            <div className="rh-explain-takeaway">
               <p className="text-xs font-semibold uppercase tracking-widest text-purple-400/70 mb-2 flex items-center gap-1.5">
                 <span>💡</span> Key Takeaway
               </p>
-              <p className="text-white/70 text-sm leading-relaxed italic">
+              <p className="rh-text-body text-sm leading-relaxed italic">
                 {explanation.keyTakeaway}
               </p>
             </div>
@@ -381,11 +363,9 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
           {onQuizMe && explanation && (
             <div className="pt-1">
               <button
+                type="button"
                 onClick={() => onQuizMe(node, explanation)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
-                  text-sm font-medium transition-all border active:scale-95
-                  hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-200"
-                style={{ background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)', color: 'rgba(253,230,138,0.8)' }}
+                className="rh-quiz-cta active:scale-95"
               >
                 <span>🧠</span>
                 Quiz Me on This
@@ -401,11 +381,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 disabled={isPulling}
                 title={L.readMoreHint}
                 aria-label={L.readMore}
-                className="w-full flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 rounded-xl
-                  text-sm font-medium transition-all border
-                  bg-white/3 border-white/8 text-white/40
-                  hover:bg-purple-500/10 hover:border-purple-500/25 hover:text-white/70
-                  disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isPulling ? (
                   <span className="flex items-center gap-2">
@@ -415,7 +391,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 ) : (
                   <>
                     <span>{L.readMore}</span>
-                    <span className="text-[10px] font-normal text-white/30">Same topic · no new map nodes</span>
+                    <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
                   </>
                 )}
               </button>
@@ -431,7 +407,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
 
           {/* Deeper content sections */}
           {deeperContent && (
-            <div className="space-y-5 pt-4 border-t border-white/8">
+            <div className="space-y-5 pt-4 border-t" style={{ borderColor: 'var(--rh-border-faint)' }}>
               <div className="flex items-center gap-2">
                 <span className="text-sm">🧵</span>
                 <h3 className="text-xs font-semibold uppercase tracking-widest text-purple-400">
@@ -444,7 +420,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                   {deeperContent.advancedInsights.map((insight, i) => (
                     <li key={i} className="flex gap-3">
                       <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-purple-400" />
-                      <span className="text-white/70 text-sm leading-relaxed">{insight}</span>
+                      <span className="rh-text-body text-sm leading-relaxed">{insight}</span>
                     </li>
                   ))}
                 </ul>
@@ -463,8 +439,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                           setTimeout(() => setCopiedDeeper(false), 2000);
                         });
                       }}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors
-                        text-white/40 hover:text-white hover:bg-white/10"
+                      className="rh-ghost-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium"
                     >
                       {copiedDeeper ? <span className="text-green-400">Copied</span> : 'Copy'}
                     </button>
@@ -492,24 +467,20 @@ function FollowUpSlowBurnContent({ node, onContinueThread }) {
         Follow-up
       </span>
       <h1
-        className="text-2xl font-bold text-white leading-tight mb-6 line-clamp-2 sm:line-clamp-3 min-w-0"
+        className="text-2xl font-bold rh-text-heading leading-tight mb-6 line-clamp-2 sm:line-clamp-3 min-w-0"
         title={node.followUpQuestion || node.label}
       >
         {node.followUpQuestion || node.label}
       </h1>
-      <p className="text-white/35 text-xs leading-relaxed border-l-2 border-white/10 pl-3 mb-4" role="note">
+      <p className="rh-explain-disclaimer mb-4" role="note">
         AI-generated follow-up answer. May be incomplete or imprecise.
       </p>
-      <p className="text-white/80 leading-relaxed text-base whitespace-pre-wrap">{node.followUpAnswer}</p>
+      <p className="rh-text-body leading-relaxed text-base whitespace-pre-wrap">{node.followUpAnswer}</p>
       {onContinueThread && (
         <button
           type="button"
           onClick={() => onContinueThread(node)}
-          className="mt-8 w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl text-sm font-medium transition-all text-purple-200/80 hover:text-white"
-          style={{
-            background: 'rgba(168,85,247,0.10)',
-            border: '1px solid rgba(168,85,247,0.28)',
-          }}
+          className="mt-8 w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl text-sm font-medium transition-all rh-followup-cta"
         >
           Continue thread
         </button>
@@ -596,7 +567,7 @@ export default function SlowBurnView({
       <div className="flex items-center justify-center w-full h-full">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 rounded-full border-2 border-purple-500/30 border-t-purple-400 animate-spin" />
-          <p className="text-white/40 text-sm">Building your learning path...</p>
+          <p className="rh-text-muted text-sm">Building your learning path...</p>
         </div>
       </div>
     );
@@ -609,7 +580,7 @@ export default function SlowBurnView({
         className="flex-shrink-0 overflow-hidden transition-all duration-300"
         style={{
           width: sidebarOpen ? '260px' : '0px',
-          borderRight: sidebarOpen ? '1px solid rgba(255,255,255,0.07)' : 'none',
+          borderRight: sidebarOpen ? '1px solid var(--rh-border-faint)' : 'none',
         }}
       >
         <FolderTree
@@ -667,30 +638,19 @@ export default function SlowBurnView({
             />
           ) : (
             <div className="flex items-center justify-center h-full">
-              <p className="text-white/25 text-sm">Nothing to explore yet.</p>
+              <p className="rh-text-muted text-sm">Nothing to explore yet.</p>
             </div>
           )}
         </div>
 
         {/* Navigation footer */}
-        <div
-          className="flex-shrink-0 px-5 pt-3 pb-4 flex flex-col gap-2.5"
-          style={{
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-            background: 'rgba(255,255,255,0.02)',
-          }}
-        >
+        <div className="rh-explain-footer flex-shrink-0 px-5 pt-3 pb-4 flex flex-col gap-2.5">
           {/* Ask follow-up — shown for all non-root nodes */}
           {onAskFollowUp && currentNode && currentNode.id !== graphRootId && !currentNode.followUp && (
             <button
               onClick={() => onAskFollowUp(currentNode)}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
-                text-sm font-medium transition-all active:scale-95
-                text-purple-200/80 hover:text-white"
-              style={{
-                background: 'rgba(168,85,247,0.10)',
-                border: '1px solid rgba(168,85,247,0.28)',
-              }}
+                text-sm font-medium transition-all active:scale-95 rh-followup-cta"
             >
               <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -703,12 +663,7 @@ export default function SlowBurnView({
             <button
               onClick={() => onAskFollowUp(currentNode)}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
-                text-sm font-medium transition-all active:scale-95
-                text-purple-200/80 hover:text-white"
-              style={{
-                background: 'rgba(168,85,247,0.10)',
-                border: '1px solid rgba(168,85,247,0.28)',
-              }}
+                text-sm font-medium transition-all active:scale-95 rh-followup-cta"
             >
               Continue thread
             </button>
@@ -716,7 +671,7 @@ export default function SlowBurnView({
 
           {/* Go Deeper progress bar */}
           {isExpanding && (
-            <div className="w-full h-1 bg-white/10 overflow-hidden rounded-full mb-2">
+            <div className="w-full h-1 overflow-hidden rounded-full mb-2" style={{ background: 'var(--rh-border-subtle)' }}>
               <div className="h-full bg-purple-400 animate-progress-indeterminate" />
             </div>
           )}
@@ -727,13 +682,13 @@ export default function SlowBurnView({
           <div className="flex items-center gap-4">
             {slowQueue.length > 0 && (
               <div className="flex items-center gap-2">
-                <div className="w-16 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                <div className="w-16 h-1 rounded-full overflow-hidden" style={{ background: 'var(--rh-border-subtle)' }}>
                   <div
                     className="h-full rounded-full bg-purple-500 transition-all duration-300"
                     style={{ width: `${((slowIndex + 1) / slowQueue.length) * 100}%` }}
                   />
                 </div>
-                <span className="text-xs text-white/25 font-mono tabular-nums">
+                <span className="text-xs rh-text-muted font-mono tabular-nums">
                   {slowIndex + 1}/{slowQueue.length}
                 </span>
               </div>
@@ -741,7 +696,7 @@ export default function SlowBurnView({
             {canGoBack && (
               <button
                 onClick={back}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                className="rh-ghost-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium rounded-xl"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -757,9 +712,7 @@ export default function SlowBurnView({
             {canEnterChildren && (
               <button
                 onClick={enterChildren}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all
-                  bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20
-                  text-white/70 hover:text-white"
+                className="rh-explain-outline-btn"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -776,9 +729,7 @@ export default function SlowBurnView({
                 disabled={isExpanding}
                 title={L.addSubtopicsHint}
                 aria-label={L.addSubtopics}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all
-                  bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20
-                  text-white/70 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rh-explain-outline-btn disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isExpanding ? (
                   <>
@@ -798,14 +749,17 @@ export default function SlowBurnView({
 
             {/* Next / level-complete / all-done */}
             {isAtEnd ? (
-              <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-white/30 border border-white/5">
+              <div
+                className="rh-text-muted flex items-center gap-2 px-4 py-2 rounded-xl text-sm border"
+                style={{ borderColor: 'var(--rh-border-faint)' }}
+              >
                 <svg className="w-4 h-4 text-green-400/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 All explored
               </div>
             ) : isLevelComplete ? (
-              <span className="text-xs text-white/25 italic">
+              <span className="text-xs rh-text-muted italic">
                 Level complete — click Back to continue
               </span>
             ) : (

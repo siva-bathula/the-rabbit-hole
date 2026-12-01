@@ -14,6 +14,9 @@ import { usePullLevel } from './hooks/usePullLevel.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
 import ContactDeveloperButton from './components/ContactDeveloperButton.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
+import { applyColorTheme, toggleColorTheme } from './lib/theme.js';
+import { getGraphCanvasPalette } from './lib/graphTheme.js';
 import FeedbackBanner from './components/FeedbackBanner.jsx';
 import RequestNotice from './components/RequestNotice.jsx';
 import ActionStatusOverlay from './components/ActionStatusOverlay.jsx';
@@ -31,6 +34,7 @@ import {
   saveSessions, loadSessions,
   saveMode, loadMode,
   saveExplainMode, loadExplainMode,
+  loadColorTheme,
   serializeShareSnap, deserializeShareSnap,
   capSessionsByRecency,
   MAX_SAVED_SESSIONS,
@@ -171,6 +175,7 @@ export default function App() {
 
   // Mode — initialised from localStorage (#4)
   const [mode, setMode] = useState(() => loadMode());
+  const [colorTheme, setColorTheme] = useState(() => loadColorTheme());
 
   // Explain depth (ELI5 / Normal / Expert) — session-level, persisted
   const [explainMode, setExplainMode] = useState(() => loadExplainMode());
@@ -347,6 +352,13 @@ export default function App() {
 
   // Save explain depth whenever it changes
   useEffect(() => { saveExplainMode(explainMode); }, [explainMode]);
+  useEffect(() => {
+    applyColorTheme(colorTheme);
+  }, [colorTheme]);
+
+  const handleColorThemeToggle = useCallback(() => {
+    setColorTheme((prev) => toggleColorTheme(prev));
+  }, []);
 
   useEffect(() => {
     const screen =
@@ -1047,8 +1059,11 @@ export default function App() {
     setMobileGraphToolbarOpen(false);
   };
 
+  const graphBg = getGraphCanvasPalette(colorTheme).background;
+
   const graphToolbarButtons = (
     <>
+      <ThemeToggle theme={colorTheme} onToggle={handleColorThemeToggle} compact />
       <ContactDeveloperButton
         compact
         onActivate={() => showActionStatus('Opening email to contact developer…')}
@@ -1060,10 +1075,7 @@ export default function App() {
           onClick={handleAddRootLevel}
           disabled={isExploring || isAddingRootLevel || !!expandingNodeId}
           title={`Add more topics on the map (${rootLevelChildCount}/${maxRootLevelChildren})`}
-          className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-            border-cyan-400/40 text-cyan-100 hover:bg-cyan-500/15
-            disabled:opacity-40 disabled:cursor-not-allowed max-sm:justify-self-center"
-          style={{ background: 'rgba(34,211,238,0.12)' }}
+          className="rh-toolbar-icon rh-toolbar-cyan max-sm:justify-self-center"
           aria-label="Add more topics to map"
         >
           {isAddingRootLevel ? (
@@ -1079,10 +1091,7 @@ export default function App() {
       <button
         onClick={handleShare}
         disabled={isSharing || graphData.nodes.length === 0}
-        className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-          border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10
-          disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{ background: 'rgba(34,211,238,0.07)' }}
+        className="rh-toolbar-icon rh-toolbar-cyan"
         title={shareCopied ? 'Link copied' : 'Copy shareable link'}
         aria-label={shareCopied ? 'Link copied' : 'Share'}
       >
@@ -1105,10 +1114,7 @@ export default function App() {
         onClick={handlePullLevelClick}
         disabled={pullLevelDisabled}
         title={pullLevelTitle}
-        className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-          border-emerald-500/35 text-emerald-200/95 hover:bg-emerald-500/10
-          disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{ background: 'rgba(16, 185, 129, 0.08)' }}
+        className="rh-toolbar-icon rh-toolbar-emerald"
         aria-label={pullLevelTitle}
       >
         {isPullingLevel ? (
@@ -1135,10 +1141,7 @@ export default function App() {
         onClick={handleExportHtml}
         disabled={graphData.nodes.length === 0 || isExploring}
         title="Download explored content as HTML"
-        className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-          border-yellow-400/30 text-yellow-300 hover:bg-yellow-500/10
-          disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{ background: 'rgba(250, 204, 21, 0.07)' }}
+        className="rh-toolbar-icon rh-toolbar-yellow"
         aria-label="Export HTML"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -1153,10 +1156,7 @@ export default function App() {
           onClick={handleOpenCompare}
           disabled={isExploring || graphData.nodes.length === 0}
           title="Side-by-side comparison across aligned topics"
-          className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-            border-violet-500/35 text-violet-200/95 hover:bg-violet-500/10
-            disabled:opacity-35 disabled:cursor-not-allowed"
-          style={{ background: 'rgba(139,92,246,0.08)' }}
+          className="rh-toolbar-icon rh-toolbar-violet disabled:opacity-35"
           aria-label="Compare topics"
         >
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -1171,10 +1171,7 @@ export default function App() {
         onClick={openPathReplay}
         disabled={!canReplay || isExploring || graphData.nodes.length === 0}
         title={canReplay ? 'Animate the nodes you visited in order' : 'Visit at least two nodes to replay'}
-        className="flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-          border-amber-500/35 text-amber-200/90 hover:bg-amber-500/10
-          disabled:opacity-35 disabled:cursor-not-allowed"
-        style={{ background: 'rgba(251,191,36,0.08)' }}
+        className="rh-toolbar-icon rh-toolbar-amber disabled:opacity-35"
         aria-label="Replay my path"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1190,19 +1187,14 @@ export default function App() {
           type="button"
           onClick={handleOpenSessions}
           title="Saved sessions"
-          className="flex items-center gap-1 p-1.5 pr-2 rounded-xl border flex-shrink-0
-            border-purple-500/30 text-purple-300 hover:bg-purple-500/10"
-          style={{ background: 'rgba(168,85,247,0.08)' }}
+          className="rh-toolbar-icon rh-toolbar-icon--with-gap rh-toolbar-purple"
           aria-label={`Saved sessions (${sessions.length})`}
         >
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
           </svg>
-          <span
-            className="flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-bold text-white"
-            style={{ background: 'rgba(168,85,247,0.6)' }}
-          >
+          <span className="rh-toolbar-badge">
             {sessions.length}
           </span>
         </button>
@@ -1214,12 +1206,9 @@ export default function App() {
         disabled={isExploring}
         title={mode === 'slow' ? 'Switch to graph view' : 'Switch to slow burn'}
         aria-label={mode === 'slow' ? 'Slow burn mode' : 'Graph view mode'}
-        className={`flex items-center justify-center p-2 rounded-xl border flex-shrink-0
-          disabled:opacity-40 disabled:cursor-not-allowed
-          ${mode === 'slow'
-            ? 'bg-purple-600/20 border-purple-500/35 text-purple-300 hover:bg-purple-600/30'
-            : 'bg-white/8 border-white/15 text-white/80 hover:bg-white/12 hover:text-white'
-          }`}
+        className={`rh-toolbar-icon disabled:opacity-40 ${
+          mode === 'slow' ? 'rh-toolbar-purple-active' : ''
+        }`}
       >
         {mode === 'slow' ? (
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
@@ -1238,11 +1227,19 @@ export default function App() {
 
   return (
     <div
-      className={`w-full relative ${phase === 'graph' ? 'h-screen overflow-hidden' : 'min-h-screen'} ${
+      className={`w-full relative rh-page-bg ${phase === 'graph' ? 'h-screen overflow-hidden' : 'min-h-screen'} ${
         feedbackBannerVisible ? 'pt-11' : ''
       }`}
     >
       <FeedbackBanner visible={feedbackBannerVisible} onDismiss={dismissFeedbackBanner} />
+
+      {phase === 'graph' && (
+        <ActionStatusOverlay
+          message={actionStatusMessage}
+          fading={actionStatusFading}
+          bannerOffset={feedbackBannerVisible}
+        />
+      )}
 
       {phase === 'search' && (
         <SearchBar
@@ -1250,6 +1247,8 @@ export default function App() {
           isLoading={isExploring}
           mode={mode}
           onModeChange={setMode}
+          colorTheme={colorTheme}
+          onColorThemeToggle={handleColorThemeToggle}
           sessions={sessions}
           activeSessionId={activeSessionId}
           onSwitchSession={switchToSession}
@@ -1274,11 +1273,6 @@ export default function App() {
 
       {phase === 'graph' && (
         <>
-          <ActionStatusOverlay
-            message={actionStatusMessage}
-            fading={actionStatusFading}
-            bannerOffset={feedbackBannerVisible}
-          />
           {/* Graph View: full-screen interactive graph */}
           {mode === 'fast' && (
             <>
@@ -1290,6 +1284,8 @@ export default function App() {
                 expandingNodeId={expandingNodeId}
                 onNodeClick={handleNodeClick}
                 readNodeIds={explorationReadIds}
+                backgroundColor={graphBg}
+                colorTheme={colorTheme}
               />
 
               <div
@@ -1301,12 +1297,7 @@ export default function App() {
                   type="button"
                   onClick={handleGraphZoomIn}
                   disabled={graphData.nodes.length === 0 || isExploring}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/12 hover:text-white
-                    disabled:opacity-35 disabled:cursor-not-allowed"
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                  }}
+                  className="rh-toolbar-zoom"
                   aria-label="Zoom in"
                   title="Zoom in"
                 >
@@ -1318,12 +1309,7 @@ export default function App() {
                   type="button"
                   onClick={handleGraphZoomOut}
                   disabled={graphData.nodes.length === 0 || isExploring}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/12 hover:text-white
-                    disabled:opacity-35 disabled:cursor-not-allowed"
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                  }}
+                  className="rh-toolbar-zoom"
                   aria-label="Zoom out"
                   title="Zoom out"
                 >
@@ -1335,12 +1321,7 @@ export default function App() {
                   type="button"
                   onClick={handleGraphFitView}
                   disabled={graphData.nodes.length === 0 || isExploring}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-white/75 text-xs font-semibold transition-colors hover:bg-white/12 hover:text-white
-                    disabled:opacity-35 disabled:cursor-not-allowed"
-                  style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                  }}
+                  className="rh-toolbar-zoom text-xs font-semibold"
                   aria-label="Fit graph to view"
                   title="Fit entire graph"
                 >
@@ -1351,12 +1332,7 @@ export default function App() {
                     type="button"
                     onClick={handleAddRootLevel}
                     disabled={isExploring || isAddingRootLevel || expandingNodeId}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-cyan-100/90 transition-colors hover:bg-white/12 hover:text-white
-                      disabled:opacity-35 disabled:cursor-not-allowed"
-                    style={{
-                      background: 'rgba(34,211,238,0.1)',
-                      border: '1px solid rgba(34,211,238,0.22)',
-                    }}
+                    className="rh-toolbar-zoom rh-toolbar-zoom--cyan"
                     aria-label="Add more topics to map"
                     title={`Add more topics on the map (${rootLevelChildCount}/${maxRootLevelChildren})`}
                   >
@@ -1398,8 +1374,7 @@ export default function App() {
 
               {/* Legend */}
               <div
-                className="absolute bottom-5 right-5 z-30 p-3 rounded-xl space-y-2"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+                className="rh-toolbar-legend absolute bottom-5 right-5 z-30 p-3 rounded-xl space-y-2"
               >
                 {[
                   { color: '#F59E0B', label: 'Root topic' },
@@ -1412,7 +1387,7 @@ export default function App() {
                 ].map(({ color, label }) => (
                   <div key={label} className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} />
-                    <span className="text-white/40 text-xs">{label}</span>
+                    <span className="rh-text-muted text-xs">{label}</span>
                   </div>
                 ))}
               </div>
@@ -1425,7 +1400,7 @@ export default function App() {
               className={`absolute inset-0 max-sm:pt-[var(--mobile-graph-pt)] ${
                 feedbackBannerVisible ? 'sm:pt-[100px]' : 'sm:pt-[56px]'
               }`}
-              style={{ background: '#07070f', '--mobile-graph-pt': mobileGraphTopInset }}
+              style={{ background: 'var(--rh-page-bg)', '--mobile-graph-pt': mobileGraphTopInset }}
             >
               <SlowBurnView
                 graphData={graphData}
@@ -1457,7 +1432,10 @@ export default function App() {
             className={`absolute left-0 right-0 z-30 pointer-events-none overflow-x-clip overflow-y-visible ${
                 feedbackBannerVisible ? 'top-11' : 'top-0'
               }`}
-            style={{ background: mode === 'slow' ? 'rgba(7,7,15,0.92)' : 'rgba(7,7,15,0.75)' }}
+            style={{
+              background:
+                mode === 'slow' ? 'var(--rh-toolbar-bg-slow)' : 'var(--rh-toolbar-bg)',
+            }}
           >
             <div
               className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2
@@ -1470,8 +1448,7 @@ export default function App() {
                 onClick={handleNewSearch}
                 title="New search"
                 aria-label="New search"
-                className="flex items-center justify-center p-2 rounded-xl text-white/60
-                  hover:text-white hover:bg-white/10 transition-all flex-shrink-0"
+                className="rh-toolbar-icon flex-shrink-0"
               >
                 <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -1479,11 +1456,7 @@ export default function App() {
                 </svg>
               </button>
               <div
-                className="min-w-0 flex-1 max-sm:max-w-none sm:max-w-[10rem] px-3 py-2 rounded-xl text-xs font-semibold text-white/70 truncate leading-normal"
-                style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                }}
+                className="rh-toolbar-topic min-w-0 flex-1 max-sm:max-w-none sm:max-w-[10rem] truncate"
               >
                 {currentTopic}
               </div>
@@ -1497,7 +1470,7 @@ export default function App() {
               <div
                 className="grid grid-cols-5 gap-x-2 gap-y-2.5 justify-items-center pt-2 pb-1"
                 style={{
-                  borderTop: mobileGraphToolbarOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
+                  borderTop: mobileGraphToolbarOpen ? '1px solid var(--rh-border-faint)' : 'none',
                 }}
               >
                 {graphToolbarButtons}
@@ -1605,6 +1578,8 @@ export default function App() {
 
       <PathReplayOverlay
         open={pathReplayOpen && phase === 'graph'}
+        graphBackgroundColor={graphBg}
+        colorTheme={colorTheme}
         graphData={graphData}
         expandedNodes={expandedNodes}
         pathIds={pathIds}

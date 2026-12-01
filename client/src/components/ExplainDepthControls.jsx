@@ -24,7 +24,7 @@ export default function ExplainDepthControls({
   return (
     <div className={`space-y-2 min-w-0 overflow-hidden ${className}`}>
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <span className="text-white/30 text-xs font-medium tracking-wide">Depth</span>
+        <span className="rh-text-muted text-xs font-medium tracking-wide">Depth</span>
         <div className="flex items-center gap-2 flex-shrink-0">
           {headerSpinner && (
             <div
@@ -39,8 +39,7 @@ export default function ExplainDepthControls({
       </div>
 
       <div
-        className="grid grid-cols-3 gap-1 p-1 rounded-xl w-full sm:inline-flex sm:w-auto sm:gap-0.5 sm:rounded-lg"
-        style={{ background: 'rgba(255,255,255,0.07)' }}
+        className="rh-depth-switcher grid grid-cols-3 gap-1 p-1 rounded-xl w-full sm:inline-flex sm:w-auto sm:gap-0.5 sm:rounded-lg"
         role="group"
         aria-label="Explanation depth"
       >
@@ -52,7 +51,7 @@ export default function ExplainDepthControls({
             className={`px-2 py-1.5 sm:px-3 sm:py-1 rounded-lg sm:rounded-md text-xs font-medium text-center transition-all ${
               explainMode === id
                 ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-white/40 hover:text-white/70 active:text-white/90'
+                : 'rh-depth-opt'
             }`}
           >
             {label}

@@ -13,10 +13,10 @@ export default function AffiliateOfferLinks({ offers }) {
 
   return (
     <div className="mt-3">
-      <h4 className="text-xs font-semibold uppercase tracking-widest text-emerald-400/90 mb-2">
+      <h4 className="text-xs font-semibold uppercase tracking-widest text-emerald-500 mb-2">
         Explore &amp; shop
       </h4>
-      <p className="text-white/25 text-[10px] mb-2 leading-relaxed">
+      <p className="rh-text-muted text-[10px] mb-2 leading-relaxed opacity-80">
         Search links matched to this topic. We may earn a commission if you buy (no extra cost to you).
       </p>
       <div className="flex flex-col gap-2">
@@ -26,24 +26,22 @@ export default function AffiliateOfferLinks({ offers }) {
             href={offer.url}
             target="_blank"
             rel="sponsored noopener noreferrer"
-            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors
-              bg-emerald-500/5 hover:bg-emerald-500/10 border border-emerald-500/15 hover:border-emerald-500/30
-              text-white/75 hover:text-white group"
+            className="rh-affiliate-link group"
           >
             <span
-              className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center text-[10px] font-bold uppercase text-emerald-300"
+              className="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center text-[10px] font-bold uppercase text-emerald-600"
               aria-hidden
             >
               {partnerInitial(offer.partner)}
             </span>
             <span className="flex-1 min-w-0 text-left">
-              <span className="block truncate text-white/85">{offer.title}</span>
+              <span className="block truncate rh-text-body">{offer.title}</span>
               {offer.subtitle ? (
-                <span className="block text-[10px] text-white/35 truncate">{offer.subtitle}</span>
+                <span className="block text-[10px] rh-text-muted truncate">{offer.subtitle}</span>
               ) : null}
             </span>
             <svg
-              className="w-3.5 h-3.5 flex-shrink-0 text-white/30 group-hover:text-white/60"
+              className="w-3.5 h-3.5 flex-shrink-0 rh-explain-resource-chevron group-hover:opacity-100"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"

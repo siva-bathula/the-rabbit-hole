@@ -64,6 +64,8 @@ function initialPathSegment(pathIds) {
  * Full-screen graph replay so Slow Burn users (no inline graph) still see "their path".
  */
 export default function PathReplayOverlay({
+  graphBackgroundColor = '#07070f',
+  colorTheme = 'dark',
   open,
   graphData,
   expandedNodes,
@@ -165,8 +167,7 @@ export default function PathReplayOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex flex-col"
-      style={{ background: 'rgb(4,4,12)' }}
+      className="rh-replay-shell fixed inset-0 z-[85] flex flex-col"
       role="dialog"
       aria-modal="true"
       aria-label="Exploration path replay"
@@ -176,11 +177,7 @@ export default function PathReplayOverlay({
         <button
           type="button"
           onClick={handleZoomIn}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/12 hover:text-white"
-          style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.12)',
-          }}
+          className="rh-toolbar-zoom"
           aria-label="Zoom in"
           title="Zoom in"
         >
@@ -191,11 +188,7 @@ export default function PathReplayOverlay({
         <button
           type="button"
           onClick={handleZoomOut}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/12 hover:text-white"
-          style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.12)',
-          }}
+          className="rh-toolbar-zoom"
           aria-label="Zoom out"
           title="Zoom out"
         >
@@ -217,40 +210,32 @@ export default function PathReplayOverlay({
             explorationReplay={explorationReplay}
             widthOverride={size.w}
             heightOverride={Math.max(200, size.h - 260)}
+            backgroundColor={graphBackgroundColor}
+            colorTheme={colorTheme}
           />
         </div>
       </div>
 
       <div
-        className="relative z-20 flex-shrink-0 px-4 pt-3 pb-4 sm:pt-4 sm:pb-5 flex flex-col gap-3"
-        style={{
-          borderTop: '1px solid rgba(255,255,255,0.08)',
-          background: '#0f0f1e',
-        }}
+        className="rh-replay-footer relative z-20 flex-shrink-0 px-4 pt-3 pb-4 sm:pt-4 sm:pb-5 flex flex-col gap-3"
       >
-        <div className="flex items-center justify-between gap-2 text-xs text-amber-200/70 uppercase tracking-widest">
+        <div className="flex items-center justify-between gap-2 text-xs text-amber-600 uppercase tracking-widest">
           <span>Replay with recall</span>
           {pathIds?.length >= 2 && (
-            <span className="text-white/45 normal-case tracking-normal">
+            <span className="rh-text-muted normal-case tracking-normal">
               Step {safeStep + 1} of {pathIds.length}
             </span>
           )}
         </div>
 
-        <div
-          className="rounded-xl px-4 py-3 text-left w-full max-w-3xl mx-auto"
-          style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.1)',
-          }}
-        >
-          <h3 className="text-white font-semibold text-sm sm:text-base leading-snug mb-2 line-clamp-2">
+        <div className="rh-replay-card text-left w-full max-w-3xl mx-auto">
+          <h3 className="rh-text-heading font-semibold text-sm sm:text-base leading-snug mb-2 line-clamp-2">
             {recall.title || '—'}
           </h3>
           {recall.hint && (
-            <p className="text-green-400/80 text-xs mb-1.5">{recall.hint}</p>
+            <p className="text-green-600 text-xs mb-1.5">{recall.hint}</p>
           )}
-          <p className="text-white/70 text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">
+          <p className="rh-text-body text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">
             {recall.excerpt ||
               'No saved explanation for this stop yet. After you close replay, open this node on the graph to load it — it will appear here next time.'}
           </p>
@@ -263,8 +248,7 @@ export default function PathReplayOverlay({
                 type="button"
                 disabled={safeStep <= 0}
                 onClick={() => onStepIndexChange(safeStep - 1)}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-white/85 border border-white/15
-                  bg-white/5 hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                className="rh-explain-outline-btn disabled:opacity-35"
               >
                 Previous
               </button>
@@ -272,8 +256,7 @@ export default function PathReplayOverlay({
                 type="button"
                 disabled={safeStep >= pathIds.length - 1}
                 onClick={() => onStepIndexChange(safeStep + 1)}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-white/85 border border-white/15
-                  bg-white/5 hover:bg-white/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                className="rh-explain-outline-btn disabled:opacity-35"
               >
                 Next
               </button>
@@ -291,14 +274,14 @@ export default function PathReplayOverlay({
             Done
           </button>
         </div>
-        <p className="text-center text-white/35 text-[11px] sm:text-xs">
+        <p className="rh-text-muted text-center text-[11px] sm:text-xs">
           Advance with Previous / Next or arrow keys. Zoom controls are on the left (desktop).
         </p>
       </div>
 
       <button
         type="button"
-        className="absolute top-4 right-4 z-30 p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/10 transition-colors text-sm pointer-events-auto"
+        className="rh-toolbar-icon absolute top-4 right-4 z-30 pointer-events-auto"
         onClick={onClose}
         aria-label="Close replay"
       >

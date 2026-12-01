@@ -15,6 +15,7 @@ const KEYS = {
   SESSIONS: 'rabbit-hole-sessions',
   MODE: 'rabbit-hole-mode',
   EXPLAIN_MODE: 'rabbit-hole-explain-mode',
+  COLOR_THEME: 'rabbit-hole-color-theme',
 };
 
 function sessionRecency(s) {
@@ -332,4 +333,20 @@ export function saveExplainMode(mode) {
 
 export function loadExplainMode() {
   return localStorage.getItem(KEYS.EXPLAIN_MODE) || 'normal';
+}
+
+// ─── Color theme (dark / light) ───────────────────────────────────────────────
+
+export function saveColorTheme(theme) {
+  try {
+    localStorage.setItem(KEYS.COLOR_THEME, theme === 'light' ? 'light' : 'dark');
+  } catch (e) {
+    if (isStorageQuotaError(e)) console.warn('[persist] saveColorTheme: storage quota');
+    else console.warn('[persist] saveColorTheme failed', e);
+  }
+}
+
+export function loadColorTheme() {
+  const v = localStorage.getItem(KEYS.COLOR_THEME);
+  return v === 'light' ? 'light' : 'dark';
 }

@@ -40,22 +40,17 @@ export default function SessionsDrawer({
 
       {/* Drawer — slides in from the right */}
       <div
-        className="fixed right-0 top-0 bottom-0 z-[80] flex flex-col"
-        style={{
-          width: 'min(360px, 100vw)',
-          background: 'linear-gradient(160deg, #0f0f1e 0%, #0a0a18 100%)',
-          borderLeft: '1px solid rgba(168,85,247,0.2)',
-          boxShadow: '-8px 0 40px rgba(0,0,0,0.6)',
-        }}
+        className="rh-drawer-panel fixed right-0 top-0 bottom-0 z-[80] flex flex-col"
+        style={{ width: 'min(360px, 100vw)' }}
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between px-5 py-4 flex-shrink-0"
-          style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+          className="flex items-center justify-between px-5 py-4 flex-shrink-0 border-b"
+          style={{ borderColor: 'var(--rh-border-faint)' }}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="text-white font-bold text-base">Your Explorations</h2>
-            <p className="text-white/35 text-xs mt-0.5">
+            <h2 className="rh-text-heading font-bold text-base">Your Explorations</h2>
+            <p className="rh-text-muted text-xs mt-0.5">
               {sessions.length} saved — rename or delete to organize
             </p>
             {sessions.length > 0 && onClearAll && (
@@ -76,7 +71,7 @@ export default function SessionsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+            className="rh-ghost-btn p-1.5 rounded-lg"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -89,8 +84,8 @@ export default function SessionsDrawer({
           {sessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center gap-3 py-16">
               <span className="text-4xl opacity-30">🕳️</span>
-              <p className="text-white/30 text-sm">No saved explorations yet.</p>
-              <p className="text-white/20 text-xs">
+              <p className="rh-text-muted text-sm">No saved explorations yet.</p>
+              <p className="rh-text-muted text-xs opacity-80">
                 Use "Open in new exploration" on any node, or click "New Search", to save your current hole.
               </p>
             </div>
@@ -102,15 +97,9 @@ export default function SessionsDrawer({
               return (
                 <div
                   key={s.id}
-                  className="rounded-2xl p-4 cursor-pointer transition-all group"
-                  style={{
-                    background: isActive
-                      ? 'rgba(168,85,247,0.12)'
-                      : 'rgba(255,255,255,0.04)',
-                    border: isActive
-                      ? '1px solid rgba(168,85,247,0.45)'
-                      : '1px solid rgba(255,255,255,0.08)',
-                  }}
+                  className={`rounded-2xl p-4 cursor-pointer transition-all group ${
+                    isActive ? 'rh-home-panel rh-home-panel-active' : 'rh-home-panel'
+                  }`}
                   onClick={() => onSwitch(s.id)}
                 >
                   {/* Top row: topic + actions */}
@@ -136,14 +125,14 @@ export default function SessionsDrawer({
                           {s.mode === 'slow' ? 'Slow Burn' : 'Fast'}
                         </span>
                       </div>
-                      <p className="text-white font-semibold text-sm leading-tight truncate">
+                      <p className="rh-text-heading font-semibold text-sm leading-tight truncate">
                         {primary}
                       </p>
                       {renamed && (
-                        <p className="text-white/35 text-xs mt-0.5 truncate">Topic: {s.topic}</p>
+                        <p className="rh-text-muted text-xs mt-0.5 truncate">Topic: {s.topic}</p>
                       )}
                       {!renamed && s.rootLabel && s.rootLabel !== s.topic && (
-                        <p className="text-white/40 text-xs mt-0.5 truncate">{s.rootLabel}</p>
+                        <p className="rh-text-muted text-xs mt-0.5 truncate opacity-90">{s.rootLabel}</p>
                       )}
                     </div>
                     <div className="flex flex-shrink-0 items-center gap-0.5">
@@ -155,7 +144,7 @@ export default function SessionsDrawer({
                             e.stopPropagation();
                             onExportHtml(s);
                           }}
-                          className="p-1 rounded-lg text-white/25 hover:text-amber-200 hover:bg-amber-500/15 transition-colors"
+                          className="rh-ghost-btn p-1 rounded-lg hover:!text-amber-600"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -173,7 +162,7 @@ export default function SessionsDrawer({
                             if (next === null) return;
                             onRenameSession(s.id, next);
                           }}
-                          className="p-1 rounded-lg text-white/25 hover:text-purple-300 hover:bg-white/10 transition-colors"
+                          className="rh-ghost-btn p-1 rounded-lg"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -185,7 +174,7 @@ export default function SessionsDrawer({
                         type="button"
                         title="Remove"
                         onClick={(e) => { e.stopPropagation(); onDelete(s.id); }}
-                        className="p-1 rounded-lg text-white/25 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                        className="rh-ghost-btn p-1 rounded-lg hover:!text-red-600"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -200,8 +189,7 @@ export default function SessionsDrawer({
                       {s.previewNodes.map((label) => (
                         <span
                           key={label}
-                          className="px-2 py-0.5 rounded-full text-xs text-white/50"
-                          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)' }}
+                          className="rh-home-chip text-xs px-2 py-0.5"
                         >
                           {label}
                         </span>
@@ -211,10 +199,10 @@ export default function SessionsDrawer({
 
                   {/* Footer: node count + time */}
                   <div className="flex items-center justify-between mt-3">
-                    <span className="text-white/30 text-xs">
+                    <span className="rh-text-muted text-xs">
                       {s.nodeCount} node{s.nodeCount !== 1 ? 's' : ''}
                     </span>
-                    <span className="text-white/25 text-xs">{timeAgo(s.createdAt)}</span>
+                    <span className="rh-text-muted text-xs opacity-80">{timeAgo(s.createdAt)}</span>
                   </div>
                 </div>
               );
