@@ -11,6 +11,7 @@ import { canAddMoreRootLevelTopics } from './lib/baseLevelGraph.js';
 import { countRootLevelChildren } from './lib/rootRingLayout.js';
 import { useExplorationPath } from './hooks/useExplorationPath.js';
 import { usePullLevel } from './hooks/usePullLevel.js';
+import { usePrefetchRootExplanation } from './hooks/usePrefetchRootExplanation.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
 import ContactDeveloperButton from './components/ContactDeveloperButton.jsx';
@@ -40,7 +41,6 @@ import {
   MAX_SAVED_SESSIONS,
   isStorageQuotaError,
 } from './lib/persist.js';
-import { isNewsAnchoredSessionTopic } from './lib/newsTopic.js';
 import { graphPrimaryRootId } from './lib/graphRoot.js';
 import { trackScreenView } from './firebase.js';
 import { logSearchStart } from './lib/logSearch.js';
@@ -409,6 +409,18 @@ export default function App() {
     anchorNode: pullAnchorNode,
     nodes: graphData.nodes,
     links: graphData.links,
+    explainMode,
+    rootLabel,
+    sessionTopic: currentTopic,
+    groundingContext,
+    explanationCache,
+    onCached: persistLive,
+  });
+
+  usePrefetchRootExplanation({
+    enabled: phase === 'graph' && graphData.nodes.length > 0,
+    graphData,
+    graphSessionKey: graphInteractionEpoch,
     explainMode,
     rootLabel,
     sessionTopic: currentTopic,
@@ -1409,7 +1421,6 @@ export default function App() {
                 expandingNodeId={expandingNodeId}
                 graphSessionKey={String(graphInteractionEpoch)}
                 seedVisitedIds={explorationReadIds}
-                startWithRoot={isNewsAnchoredSessionTopic(currentTopic)}
                 rootLabel={rootLabel}
                 sessionTopic={currentTopic}
                 groundingContext={groundingContext}

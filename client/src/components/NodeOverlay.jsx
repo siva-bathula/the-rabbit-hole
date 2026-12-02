@@ -13,6 +13,11 @@ function modeCacheKey(nodeId, mode) {
   return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
 }
 
+function explainParentContext(node, rootTopic) {
+  if (isPrimaryGraphRoot(node.id)) return node.label;
+  return rootTopic || node.label;
+}
+
 export default function NodeOverlay({
   node,
   rootTopic,
@@ -91,7 +96,7 @@ export default function NodeOverlay({
       let cancelledCache = false;
       enrichExplanationWithAffiliate(base, {
         nodeLabel: node.label,
-        parentContext: rootTopic || node.label,
+        parentContext: explainParentContext(node, rootTopic),
         rootTopic: rootTopic || '',
         sessionTopic: sessionTopic || '',
       }).then((merged) => {
@@ -116,7 +121,7 @@ export default function NodeOverlay({
       try {
         const body = await withTurnstilePayload({
           nodeLabel: node.label,
-          parentContext: rootTopic || node.label,
+          parentContext: explainParentContext(node, rootTopic),
           rootTopic: rootTopic || '',
           sessionTopic: sessionTopic || '',
           groundingContext: groundingContext || '',
@@ -163,7 +168,7 @@ export default function NodeOverlay({
     try {
       const body = await withTurnstilePayload({
         nodeLabel: node.label,
-        parentContext: rootTopic || node.label,
+        parentContext: explainParentContext(node, rootTopic),
         rootTopic: rootTopic || '',
         sessionTopic: sessionTopic || '',
         groundingContext: groundingContext || '',

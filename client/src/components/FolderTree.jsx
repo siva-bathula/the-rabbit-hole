@@ -104,22 +104,50 @@ export default function FolderTree({
   }
 
   const tree = buildTree(nodes, links, graphRootId);
+  const rootTitle = rootLabel || rootNode.label;
+  const isRootCurrent = currentNodeId === graphRootId;
+  const isRootVisited = visitedIds.has(graphRootId);
+  const isRootPulling = pullingNodeId === graphRootId;
 
   return (
     <div className="h-full overflow-y-auto py-4 pl-4 pr-4 max-sm:pr-14">
       <div
-        className="pb-3 mb-1 border-b min-w-0"
-        style={{ borderColor: 'var(--rh-border-faint)' }}
+        className="pb-3 mb-1 border-b min-w-0 px-2"
+        style={{ borderColor: 'var(--rh-border-faint)', paddingTop: '0.75rem' }}
       >
-        <div className="flex items-start gap-2 min-w-0" style={{ paddingTop: '1rem' }}>
-          <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0 mt-0.5" />
-          <span
-            className="rh-text-body font-semibold text-xs leading-tight min-w-0 line-clamp-3 break-words"
-            title={rootLabel || rootNode.label}
-          >
-            {rootLabel || rootNode.label}
+        <button
+          type="button"
+          onClick={() => onNodeClick(graphRootId)}
+          className={`rh-tree-btn ${isRootCurrent ? 'is-current' : ''}`}
+          style={{ paddingLeft: '10px' }}
+        >
+          <span className="flex-shrink-0 w-3 h-3 flex items-center justify-center">
+            {isRootPulling ? (
+              <span
+                className="w-3 h-3 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin"
+                aria-hidden
+              />
+            ) : (
+              <span
+                className={`text-center text-xs font-mono ${
+                  isRootCurrent
+                    ? 'text-purple-400'
+                    : isRootVisited
+                    ? 'text-green-500'
+                    : 'rh-tree-faint'
+                }`}
+              >
+                {isRootCurrent ? '›' : isRootVisited ? '✓' : '·'}
+              </span>
+            )}
           </span>
-        </div>
+          <span
+            className="rh-text-body font-semibold text-xs leading-tight min-w-0 line-clamp-3 break-words truncate"
+            title={rootTitle}
+          >
+            {rootTitle}
+          </span>
+        </button>
       </div>
 
       <div className="px-2">

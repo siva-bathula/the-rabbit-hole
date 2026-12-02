@@ -125,7 +125,7 @@ export function useSlowBurn({
   expandedNodes,
   expand,
   expandingNodeId,
-  startWithRoot = false,
+  startWithRoot = true,
   graphRootId = 'root',
   /** Distinguish saved session vs live vs share so same node-count switches re-init slow burn */
   graphSessionKey = 'default',
@@ -188,19 +188,28 @@ export function useSlowBurn({
       return;
     }
 
-    // Initial load: children of root; trending/news sessions visit root first for main story context.
+    // Initial load: root overview first, then ring-1 children (unless startWithRoot is false).
     // After sessionKeyChanged, stateRef may still see pre-RESET slowQueue until next paint — use sessionKeyChanged to force init.
     const needInitQueue = sessionKeyChanged || stateRef.current.slowQueue.length === 0;
     if (needInitQueue) {
       const rootId = graphRootIdRef.current || 'root';
       const rootChildren = getChildIds(rootId, links);
+      const graphNodeIds = nodes.map((n) => n.id);
       if (rootChildren.length > 0) {
         const queue = startWithRootRef.current ? [rootId, ...rootChildren] : rootChildren;
-        const graphNodeIds = nodes.map((n) => n.id);
         dispatch({
           type: 'INIT_QUEUE',
           payload: {
             queue,
+            seedVisitedIds: seedVisitedIdsRef.current,
+            graphNodeIds,
+          },
+        });
+      } else if (startWithRootRef.current) {
+        dispatch({
+          type: 'INIT_QUEUE',
+          payload: {
+            queue: [rootId],
             seedVisitedIds: seedVisitedIdsRef.current,
             graphNodeIds,
           },
@@ -299,6 +308,22 @@ export function useSlowBurn({
   const jumpToNode = useCallback((nodeId) => {
     const { links } = graphDataRef.current;
     const rid = graphRootIdRef.current || 'root';
+
+    if (nodeId === rid) {
+      const rootChildren = getChildIds(rid, links);
+      const queue = rootChildren.length > 0 ? [rid, ...rootChildren] : [rid];
+      dispatch({
+        type: 'JUMP_TO_NODE',
+        payload: {
+          queue,
+          index: 0,
+          levelStack: [],
+          nodeId: rid,
+        },
+      });
+      return;
+    }
+
     const path = findPathToNode(nodeId, links, rid);
     if (!path || path.length < 2) return;
     const newLevelStack = [];

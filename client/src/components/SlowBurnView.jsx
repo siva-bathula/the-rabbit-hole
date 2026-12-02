@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import FolderTree from './FolderTree.jsx';
 import { useSlowBurn } from '../hooks/useSlowBurn.js';
-import { graphPrimaryRootId } from '../lib/graphRoot.js';
+import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
 import { errorKindFromPayload } from '../lib/apiErrors.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
@@ -496,8 +496,8 @@ export default function SlowBurnView({
   expandingNodeId,
   graphSessionKey,
   seedVisitedIds = [],
-  /** When true (news-anchored topic), first card is root before siblings. */
-  startWithRoot = false,
+  /** When true, slow burn opens on the hub node before ring-1 siblings. */
+  startWithRoot = true,
   rootLabel,
   sessionTopic = '',
   groundingContext = '',
@@ -556,8 +556,9 @@ export default function SlowBurnView({
     onCurrentNodeChange?.(currentNode ?? null);
   }, [currentNode, onCurrentNodeChange]);
 
-  // Use the immediate parent's label as context — better than always using root
-  const parentContext = parentNode?.label || rootLabel;
+  const parentContext = currentNode && isPrimaryGraphRoot(currentNode.id)
+    ? currentNode.label
+  : parentNode?.label || rootLabel;
 
   const progress =
     slowQueue.length > 0 ? `${slowIndex + 1} / ${slowQueue.length}` : '';
