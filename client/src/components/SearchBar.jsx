@@ -337,9 +337,15 @@ export default function SearchBar({
             <h1 className="text-4xl sm:text-5xl font-black rh-text-heading mb-2 tracking-tight">
               The Rabbit Hole
             </h1>
-            <p className="rh-text-muted text-[0.9375rem] sm:text-base mb-8 leading-snug max-w-md mx-auto text-balance">
+            <p className="rh-text-muted text-[0.9375rem] sm:text-base mb-3 leading-snug max-w-md mx-auto text-balance">
               Not another answer box — an interactive map you click through, branch by branch.
             </p>
+            <a
+              href="/how-it-works.html"
+              className="inline-block mb-8 text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+            >
+              How it works
+            </a>
 
             {/* Search form */}
             <form onSubmit={handleSubmit} className="relative">

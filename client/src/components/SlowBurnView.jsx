@@ -670,7 +670,7 @@ export default function SlowBurnView({
             </button>
           )}
 
-          {/* Go Deeper progress bar */}
+          {/* Add subtopics progress bar */}
           {isExpanding && (
             <div className="w-full h-1 overflow-hidden rounded-full mb-2" style={{ background: 'var(--rh-border-subtle)' }}>
               <div className="h-full bg-purple-400 animate-progress-indeterminate" />
@@ -722,7 +722,7 @@ export default function SlowBurnView({
               </button>
             )}
 
-            {/* Go deeper (node not yet expanded) */}
+            {/* Add subtopics (node not yet expanded) */}
             {canGoDeeper && (
               <button
                 type="button"

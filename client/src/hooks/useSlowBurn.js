@@ -254,7 +254,7 @@ export function useSlowBurn({
 
   const isExpanding = !!pendingExpandRef.current || !!expandingNodeId;
 
-  // "Go Deeper": node not yet expanded — will call API
+  // Add subtopics: node not yet expanded — will call expand API
   const rootIdForNav = graphRootIdRef.current || 'root';
 
   const canGoDeeper =

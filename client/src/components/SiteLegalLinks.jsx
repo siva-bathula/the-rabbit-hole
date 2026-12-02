@@ -7,6 +7,12 @@ export default function SiteLegalLinks({ className = '' }) {
       className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] ${className}`}
       aria-label="Legal and contact"
     >
+      <a href="/how-it-works.html" className={linkClass}>
+        How it works
+      </a>
+      <span className="rh-text-muted opacity-50" aria-hidden>
+        ·
+      </span>
       <a href="/about.html" className={linkClass}>
         About
       </a>

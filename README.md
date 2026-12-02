@@ -111,6 +111,7 @@ Static pages ship in the build and are linked from the home footer:
 
 | URL | Purpose |
 |-----|---------|
+| `/how-it-works.html` | Graph vs Slow Burn, add subtopics, sessions, share |
 | `/about.html` | What the site is, AI disclosure, contact |
 | `/privacy.html` | Privacy, cookies, Google ads, analytics, LLM processing |
 | `/terms.html` | Terms of use, AI disclaimer, acceptable use |
@@ -125,7 +126,7 @@ Explain responses can include **automated search deeplinks** (Amazon, Flipkart, 
 
 - **Enter a topic** on the landing screen (e.g. "Quantum Mechanics", "The Roman Empire")
 - **Click any node** to read an explanation in the overlay panel
-- **"Go Deeper"** in the overlay expands that node into 5–7 subtopics
+- **Add subtopics** in the overlay (or Slow Burn footer) grows that node with new branches on the map
 - **Scroll / pinch** to zoom, **drag** to pan, **drag nodes** to rearrange
 - **New Search** returns to the landing screen
 
