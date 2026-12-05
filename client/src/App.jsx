@@ -42,6 +42,12 @@ import {
   isStorageQuotaError,
 } from './lib/persist.js';
 import { graphPrimaryRootId } from './lib/graphRoot.js';
+import {
+  FEATURED_EXPLORATION,
+  FEATURED_EXPLORATION_MODE,
+  FEATURED_EXPLORATION_PATH,
+  getFeaturedExplorationSnap,
+} from './lib/featuredExploration.js';
 import { trackScreenView } from './firebase.js';
 import { logSearchStart } from './lib/logSearch.js';
 
@@ -490,6 +496,34 @@ export default function App() {
     if (phase !== 'graph' || isExploring) return;
     syncSessionFromLiveGraph();
   }, [graphData, pathIds, phase, isExploring, shareId, syncSessionFromLiveGraph]);
+
+  const openFeaturedExploration = useCallback(() => {
+    saveMode(FEATURED_EXPLORATION_MODE);
+    setMode(FEATURED_EXPLORATION_MODE);
+
+    const snap = getFeaturedExplorationSnap();
+    resetSessionPath();
+    restore(snap);
+    setShareId(null);
+    setCurrentTopic(FEATURED_EXPLORATION.topic);
+    replacePath(
+      filterPathToGraph(FEATURED_EXPLORATION_PATH, snap.graphData.nodes),
+    );
+    setPhase('graph');
+    setActiveSessionId(null);
+    setSelectedNode(null);
+    setGraphInteractionEpoch((n) => n + 1);
+    showActionStatus(
+      'Sample Slow Burn — use Next in the sidebar · Add subtopics to grow branches · Graph view in the toolbar',
+    );
+  }, [
+    restore,
+    resetSessionPath,
+    replacePath,
+    showActionStatus,
+    setSelectedNode,
+    setGraphInteractionEpoch,
+  ]);
 
   const openSharedGraph = useCallback((rawId) => {
     const shareId = String(rawId || '').trim();
@@ -1269,6 +1303,8 @@ export default function App() {
           staticPicks={staticPicks}
           searchHistory={searchHistory}
           onOpenSharedGraph={openSharedGraph}
+          onOpenFeaturedExploration={openFeaturedExploration}
+          featuredExploration={FEATURED_EXPLORATION}
           requestNotice={
             error
               ? {

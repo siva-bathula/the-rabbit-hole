@@ -85,6 +85,8 @@ export default function SearchBar({
   staticPicks = [],
   searchHistory = [],
   onOpenSharedGraph,
+  onOpenFeaturedExploration,
+  featuredExploration = null,
   requestNotice = null,
   onCancelExplore,
   onClearRequestNotice,
@@ -413,6 +415,40 @@ export default function SearchBar({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {featuredExploration && onOpenFeaturedExploration && (
+              <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left">
+                <p className="rh-home-label text-center mb-2">See how it works</p>
+                <button
+                  type="button"
+                  onClick={onOpenFeaturedExploration}
+                  className="rh-home-panel w-full px-4 py-3.5 rounded-2xl text-left transition-all
+                    hover:border-purple-500/40 border border-purple-500/25
+                    bg-gradient-to-br from-purple-500/10 to-transparent active:scale-[0.99]"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="flex-shrink-0 w-9 h-9 rounded-xl bg-purple-600/25 border border-purple-500/30
+                        flex items-center justify-center text-lg"
+                      aria-hidden
+                    >
+                      ✦
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold rh-text-body leading-snug">
+                        {featuredExploration.title}
+                      </p>
+                      <p className="rh-home-hint text-[11px] mt-1 leading-relaxed">
+                        {featuredExploration.blurb}
+                      </p>
+                      <p className="text-[10px] font-medium text-purple-300/90 mt-2">
+                        {featuredExploration.nodeCount} nodes · sample explanations included · Open map →
+                      </p>
+                    </div>
+                  </div>
+                </button>
               </div>
             )}
 
