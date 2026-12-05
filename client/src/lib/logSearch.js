@@ -1,3 +1,5 @@
+import { trackInteraction } from './appAnalytics.js';
+
 const SOURCES = new Set(['search_bar', 'popular_chip', 'trending_chip']);
 
 /**
@@ -13,6 +15,12 @@ export function logSearchStart({ query, source, chipLabel = null }) {
   if (chipLabel != null && String(chipLabel).trim()) {
     body.chipLabel = String(chipLabel).trim();
   }
+
+  trackInteraction('search_start', {
+    source: src,
+    chip_label: body.chipLabel || undefined,
+    query_len: q.length,
+  });
 
   void fetch('/api/search-log', {
     method: 'POST',

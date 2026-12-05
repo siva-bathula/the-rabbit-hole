@@ -5,9 +5,12 @@ import { initFirebaseAnalytics } from './firebase.js';
 import { prefetchRhTurnstileSession } from './lib/turnstileSession.js';
 import App from './App.jsx';
 import { loadAndApplyColorTheme } from './lib/theme.js';
+import { trackInteraction } from './lib/appAnalytics.js';
 
 loadAndApplyColorTheme();
-initFirebaseAnalytics();
+void initFirebaseAnalytics().then(() => {
+  trackInteraction('app_open');
+});
 prefetchRhTurnstileSession();
 
 createRoot(document.getElementById('root')).render(

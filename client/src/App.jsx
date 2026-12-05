@@ -50,8 +50,8 @@ import {
   FEATURED_EXPLORATION_PATH,
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
-import { trackScreenView } from './firebase.js';
 import { logSearchStart } from './lib/logSearch.js';
+import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
 
 /** Same step as PathReplayOverlay — graph view zoom buttons */
 const GRAPH_VIEW_ZOOM_IN = 1.32;
@@ -328,6 +328,16 @@ export default function App() {
 
   const { pathIds, appendStep, resetPath, replacePath, canReplay } = useExplorationPath();
 
+  const recordExplorationStep = useCallback(
+    (nodeId) => {
+      appendStep(nodeId);
+      if (nodeId) {
+        trackInteraction('exploration_step', { node_id: String(nodeId).slice(0, 40) });
+      }
+    },
+    [appendStep],
+  );
+
   const pullAnchorNode = mode === 'slow' ? slowBurnAnchor : selectedNode;
 
   /** Bumped only when the graph is replaced (explore, restore, new search) — not when saving a session id. */
@@ -354,6 +364,7 @@ export default function App() {
 
   const openPathReplay = useCallback(() => {
     if (pathIds.length < 2) return;
+    trackInteraction('path_replay_open', { steps: pathIds.length });
     showActionStatus('Opening path replay…');
     setReplayStepIndex(0);
     setPathReplayOpen(true);
@@ -361,8 +372,8 @@ export default function App() {
 
   useEffect(() => {
     if (phase !== 'graph' || mode !== 'fast') return;
-    if (selectedNode?.id) appendStep(selectedNode.id);
-  }, [phase, mode, selectedNode?.id, appendStep]);
+    if (selectedNode?.id) recordExplorationStep(selectedNode.id);
+  }, [phase, mode, selectedNode?.id, recordExplorationStep]);
 
   // Path replay: manual steps only (Previous / Next / arrow keys) — no autoplay.
 
@@ -374,11 +385,19 @@ export default function App() {
   // Save explain depth whenever it changes
   useEffect(() => { saveExplainMode(explainMode); }, [explainMode]);
   useEffect(() => {
+    if (phase !== 'graph') return;
+    trackInteraction('explain_depth_change', { mode: explainMode });
+  }, [explainMode, phase]);
+  useEffect(() => {
     applyColorTheme(colorTheme);
   }, [colorTheme]);
 
   const handleColorThemeToggle = useCallback(() => {
-    setColorTheme((prev) => toggleColorTheme(prev));
+    setColorTheme((prev) => {
+      const next = toggleColorTheme(prev);
+      trackInteraction('theme_toggle', { theme: next });
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -388,7 +407,7 @@ export default function App() {
         : mode === 'slow'
           ? 'explore_slow'
           : 'explore_graph';
-    trackScreenView(screen, {
+    trackAppScreen(screen, {
       app_phase: phase,
       view_mode: mode,
       ...(currentTopic ? { session_topic: currentTopic.slice(0, 100) } : {}),
@@ -531,7 +550,11 @@ export default function App() {
     showActionStatus(
       'Sample Slow Burn — use Next in the sidebar · Add subtopics to grow branches · Graph view in the toolbar',
     );
-    window.setTimeout(() => setToolbarTourOpen(true), 550);
+    trackInteraction('sample_exploration_open');
+    window.setTimeout(() => {
+      setToolbarTourOpen(true);
+      trackInteraction('tour_start');
+    }, 550);
   }, [
     restore,
     resetSessionPath,
@@ -582,6 +605,7 @@ export default function App() {
       .then((r) => r.json())
       .then((data) => {
         if (data.error) return;
+        trackInteraction('shared_graph_open');
         const snap = deserializeShareSnap(data);
         const topic =
           (data.topic || snap.rootLabel || '').trim() || 'Shared exploration';
@@ -762,6 +786,7 @@ export default function App() {
 
   const handleShare = useCallback(async () => {
     if (isSharing) return;
+    trackInteraction('share_click');
     setIsSharing(true);
     showActionStatus('Creating share link…', { persist: true });
     try {
@@ -797,6 +822,7 @@ export default function App() {
       showActionStatus('Nothing to export yet — read at least one node first');
       return;
     }
+    trackInteraction('export_html');
     showActionStatus('Preparing HTML download…');
     const html = buildExplorationHtml({
       topic: currentTopic,
@@ -814,6 +840,7 @@ export default function App() {
       return;
     }
     clearPullLevelError();
+    trackInteraction('pull_level_click');
     showActionStatus('Explaining sibling topics on the map…', { persist: true });
     pullLevel();
   }, [isPullingLevel, cancelPull, clearPullLevelError, pullLevel, showActionStatus]);
@@ -903,9 +930,15 @@ export default function App() {
   }, [snapshot, graphData.nodes.length, currentTopic, mode, activeSessionId, shareId, pathIds, reset, resetSessionPath, setSelectedNode, bumpGraphEpoch, commitSessions]);
 
   const openFollowUpPanel = useCallback((node) => {
+    trackInteraction('follow_up_open', { node_id: node?.id?.slice(0, 40) });
     setFollowUpNode(node);
     setSelectedNode(null);
   }, []);
+
+  const openQuiz = useCallback((node, explanation) => {
+    trackInteraction('quiz_open', { node_id: node?.id?.slice(0, 40) });
+    setQuizTarget({ node, explanation, rootTopic: rootLabel });
+  }, [rootLabel]);
 
   /** Start a brand-new exploration from a follow-up question (off-topic path). */
   const handleNewExplorationFromFollowUp = useCallback(
@@ -980,13 +1013,18 @@ export default function App() {
 
   const handleNodeClick = useCallback(
     (node) => {
-      setSelectedNode((prev) => (prev?.id === node.id ? null : node));
+      setSelectedNode((prev) => {
+        if (prev?.id === node.id) return null;
+        trackInteraction('node_select', { node_id: node.id?.slice(0, 40) });
+        return node;
+      });
     },
     [setSelectedNode],
   );
 
   const handleExpand = useCallback(
     async (node) => {
+      trackInteraction('expand_node', { node_id: node?.id?.slice(0, 40) });
       await expand(node);
     },
     [expand],
@@ -1002,6 +1040,10 @@ export default function App() {
 
   const handleRelatedExplore = useCallback(
     async (topic) => {
+      const q = String(topic || '').trim();
+      if (q) {
+        trackInteraction('search_start', { source: 'related', query_len: q.length });
+      }
       saveToHistory(topic);
       setSelectedNode(null);
       setCurrentTopic(topic);
@@ -1017,17 +1059,20 @@ export default function App() {
   const handleModeToggle = useCallback(() => {
     setMode((m) => {
       const next = m === 'fast' ? 'slow' : 'fast';
+      trackInteraction('mode_change', { view_mode: next });
       showActionStatus(next === 'slow' ? 'Switching to Slow Burn…' : 'Switching to Graph view…');
       return next;
     });
   }, [showActionStatus]);
 
   const handleOpenCompare = useCallback(() => {
+    trackInteraction('compare_open');
     showActionStatus('Opening topic comparison…');
     setComparePanelOpen(true);
   }, [showActionStatus]);
 
   const handleOpenSessions = useCallback(() => {
+    trackInteraction('sessions_open');
     showActionStatus('Opening saved sessions…');
     setSessionsOpen(true);
   }, [showActionStatus]);
@@ -1038,6 +1083,7 @@ export default function App() {
       showActionStatus('Add subtopics on nodes before adding more top-level map topics');
       return;
     }
+    trackInteraction('add_root_level_click');
     showActionStatus('Adding topics to the map…', { persist: true });
     addRootLevel();
   }, [
@@ -1088,6 +1134,7 @@ export default function App() {
   }, [mobileGraphToolbarOpen, feedbackBannerVisible]);
 
   const handleNewSearch = () => {
+    trackInteraction('new_search');
     // Save live graph before going home
     if (graphData.nodes.length > 0) {
       const snap = snapshot();
@@ -1155,9 +1202,10 @@ export default function App() {
     ],
   );
 
-  const closeToolbarTour = useCallback(() => {
+  const closeToolbarTour = useCallback((reason = 'exit') => {
     setToolbarTourOpen(false);
     if (isMobileViewport) setMobileGraphToolbarOpen(false);
+    trackInteraction(reason === 'complete' ? 'tour_complete' : 'tour_exit');
   }, [isMobileViewport]);
 
   const graphToolbarButtons = (
@@ -1482,7 +1530,7 @@ export default function App() {
                   explainMode={explainMode}
                   onExplainModeChange={setExplainMode}
                   onExplanationCached={persistLive}
-                  onQuizMe={(node, explanation) => setQuizTarget({ node, explanation, rootTopic: rootLabel })}
+                  onQuizMe={openQuiz}
                   onAskFollowUp={openFollowUpPanel}
                 />
               )}
@@ -1520,7 +1568,7 @@ export default function App() {
               <SlowBurnView
                 graphData={graphData}
                 expandedNodes={expandedNodes}
-                expand={expand}
+                expand={handleExpand}
                 expandingNodeId={expandingNodeId}
                 graphSessionKey={String(graphInteractionEpoch)}
                 seedVisitedIds={explorationReadIds}
@@ -1532,9 +1580,9 @@ export default function App() {
                 explanationCache={explanationCache}
                 explainMode={explainMode}
                 onExplainModeChange={setExplainMode}
-                onQuizMe={(node, explanation) => setQuizTarget({ node, explanation, rootTopic: rootLabel })}
+                onQuizMe={openQuiz}
                 onAskFollowUp={openFollowUpPanel}
-                onExplorationStep={appendStep}
+                onExplorationStep={recordExplorationStep}
                 onCurrentNodeChange={setSlowBurnAnchor}
                 pullingNodeId={isPullingLevel ? pullProgress.nodeId : null}
                 onRegisterTourApi={(api) => {

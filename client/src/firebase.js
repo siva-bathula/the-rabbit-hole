@@ -24,6 +24,21 @@ export const app = initializeApp(firebaseConfig);
 export let analytics = null;
 
 let initPromise = null;
+/** @type {{ name: string; params: Record<string, unknown> }[]} */
+const pendingEvents = [];
+const PENDING_CAP = 64;
+
+function flushPendingEvents(a) {
+  if (!a || pendingEvents.length === 0) return;
+  const batch = pendingEvents.splice(0, pendingEvents.length);
+  for (const { name, params } of batch) {
+    try {
+      logEvent(a, name, params);
+    } catch {
+      /* ignore */
+    }
+  }
+}
 
 function hasAnalyticsConfig() {
   return Boolean(measurementId && firebaseConfig.apiKey && firebaseConfig.appId);
@@ -57,6 +72,7 @@ export function initFirebaseAnalytics() {
       }
       try {
         analytics = getAnalytics(app);
+        flushPendingEvents(analytics);
         return analytics;
       } catch (err) {
         console.warn('[firebase] Analytics init failed:', err);
@@ -83,7 +99,21 @@ export async function trackScreenView(screenName, params = {}) {
 }
 
 export async function trackAnalyticsEvent(name, params = {}) {
-  const a = analytics ?? (await initFirebaseAnalytics());
-  if (!a) return;
-  logEvent(a, name, params);
+  const eventName = String(name || '').trim();
+  if (!eventName) return;
+
+  if (analytics) {
+    logEvent(analytics, eventName, params);
+    return;
+  }
+
+  const a = await initFirebaseAnalytics();
+  if (a) {
+    logEvent(a, eventName, params);
+    return;
+  }
+
+  if (pendingEvents.length < PENDING_CAP) {
+    pendingEvents.push({ name: eventName, params });
+  }
 }

@@ -20,6 +20,8 @@ import { startTrendingRefresh } from './services/trending.js';
 import { probeGeminiFlashGraphOnStartup } from './services/deepseek.js';
 import { startLlmMetrics } from './lib/llmMetrics.js';
 import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
+import { isClientEventLogEnabled } from './lib/clientEventLog.js';
+import clientEventRouter from './routes/clientEvent.js';
 import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
 import { createRecordIpUsageMiddleware, isIpUsageLogEnabled } from './lib/ipUsageLog.js';
@@ -259,6 +261,7 @@ app.use('/api/trending', trendingRouter);
 app.use('/api/quiz', requireTurnstile, quizRouter);
 app.use('/api/share', shareRouter);
 app.use('/api/search-log', searchLogRouter);
+app.use('/api/client-event', clientEventRouter);
 app.use('/api/compare', requireTurnstile, compareRouter);
 app.post('/api/followup', requireTurnstile, followupPostHandler);
 app.get('/api/affiliate-offers', affiliateOffersHandler);
@@ -338,6 +341,10 @@ const server = app.listen(PORT, () => {
   console.log(
     '[endpoint-metrics] %s — app_metrics: api_explain_calls, api_expand_calls, search_starts (immediate; ENDPOINT_METRICS_ENABLED=0 to disable)',
     isEndpointMetricsEnabled() ? 'enabled' : 'disabled',
+  );
+  console.log(
+    '[client-event] %s — Firestore collection client_events + app_metrics/client_event_* (CLIENT_EVENT_LOG_ENABLED=0 to disable)',
+    isClientEventLogEnabled() ? 'enabled' : 'disabled',
   );
   console.log(
     '[misuse-log] %s — Firestore collection misuse_attempts (MISUSE_LOG_ENABLED=0 to disable)',

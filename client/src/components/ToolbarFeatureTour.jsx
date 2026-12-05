@@ -89,7 +89,7 @@ export default function ToolbarFeatureTour({
 
   const goNext = () => {
     if (isLast) {
-      onClose?.();
+      onClose?.('complete');
       return;
     }
     const nextStep = steps[stepIndex + 1];
@@ -106,7 +106,7 @@ export default function ToolbarFeatureTour({
     setStepIndex((i) => i + 1);
   };
 
-  const handleSkip = () => onClose?.();
+  const handleSkip = () => onClose?.('exit');
 
   if (!open || !steps.length || !step) return null;
 
