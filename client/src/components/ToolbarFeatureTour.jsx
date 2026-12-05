@@ -155,9 +155,30 @@ export default function ToolbarFeatureTour({
         className="rh-toolbar-tour-card fixed w-[min(100%,18rem)] rounded-2xl border p-4 shadow-2xl"
         style={tooltipStyle}
       >
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-400/80 mb-1">
-          Guided tour · {stepIndex + 1} / {steps.length}
-        </p>
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-400/80">
+            Guided tour · {stepIndex + 1} / {steps.length}
+          </p>
+          <button
+            type="button"
+            onClick={handleSkip}
+            className="hidden sm:inline-flex text-[10px] font-semibold uppercase tracking-wide
+              rh-text-muted hover:text-[var(--rh-heading)] px-1.5 py-0.5 -mt-0.5 -mr-1"
+            aria-label="Exit tour"
+          >
+            Exit tour
+          </button>
+          <button
+            type="button"
+            onClick={handleSkip}
+            className="sm:hidden p-1 -mt-1 -mr-1 rh-text-muted hover:opacity-100"
+            aria-label="Exit tour"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
         <h2 id="rh-toolbar-tour-title" className="rh-text-heading text-sm font-bold mb-1.5">
           {step.title}
         </h2>
@@ -168,9 +189,9 @@ export default function ToolbarFeatureTour({
           <button
             type="button"
             onClick={handleSkip}
-            className="text-xs font-medium rh-text-muted hover:opacity-100 px-1 py-1"
+            className="text-xs font-medium rh-text-muted hover:opacity-100 px-1 py-1 underline-offset-2 hover:underline"
           >
-            Skip tour
+            Exit tour
           </button>
           <button
             type="button"
