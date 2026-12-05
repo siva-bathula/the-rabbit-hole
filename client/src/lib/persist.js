@@ -348,5 +348,5 @@ export function saveColorTheme(theme) {
 
 export function loadColorTheme() {
   const v = localStorage.getItem(KEYS.COLOR_THEME);
-  return v === 'light' ? 'light' : 'dark';
+  return v === 'dark' ? 'dark' : 'light';
 }

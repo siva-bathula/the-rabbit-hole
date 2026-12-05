@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root,
 html[data-theme='dark'] {
   color-scheme: dark;
   --rh-page-bg: #07070f;
@@ -38,6 +37,7 @@ html[data-theme='dark'] {
   --rh-toast-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
+:root,
 html[data-theme='light'] {
   color-scheme: light;
   --rh-page-bg: #f3f2ee;

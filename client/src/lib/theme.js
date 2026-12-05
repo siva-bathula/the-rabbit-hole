@@ -4,7 +4,7 @@ export const COLOR_THEMES = ['dark', 'light'];
 
 /** @param {'dark' | 'light'} theme */
 export function applyColorTheme(theme) {
-  const t = theme === 'light' ? 'light' : 'dark';
+  const t = theme === 'dark' ? 'dark' : 'light';
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-theme', t);
     document.documentElement.style.colorScheme = t;
