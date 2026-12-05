@@ -4,10 +4,16 @@ export function developerMailtoHref(subject = 'The Rabbit Hole feedback') {
   return `mailto:${DEVELOPER_EMAIL}?subject=${encodeURIComponent(subject)}`;
 }
 
-export default function ContactDeveloperButton({ className = '', compact = false, onActivate }) {
+export default function ContactDeveloperButton({
+  className = '',
+  compact = false,
+  onActivate,
+  tourId,
+}) {
   return (
     <a
       href={developerMailtoHref()}
+      data-toolbar-tour={tourId || undefined}
       onClick={() => onActivate?.()}
       title={compact ? 'Contact developer' : undefined}
       className={`rh-toolbar-contact ${compact ? 'px-2 py-1.5' : 'px-4 py-2'} ${className}`}

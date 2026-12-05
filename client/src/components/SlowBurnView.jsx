@@ -365,6 +365,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
               <button
                 type="button"
                 onClick={() => onQuizMe(node, explanation)}
+                data-toolbar-tour="slow-quiz-me"
                 className="rh-quiz-cta active:scale-95"
               >
                 <span>🧠</span>
@@ -379,6 +380,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 type="button"
                 onClick={handlePullThread}
                 disabled={isPulling}
+                data-toolbar-tour="slow-read-more"
                 title={L.readMoreHint}
                 aria-label={L.readMore}
                 className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
@@ -511,6 +513,7 @@ export default function SlowBurnView({
   onExplorationStep,
   onCurrentNodeChange,
   pullingNodeId = null,
+  onRegisterTourApi,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 640);
 
@@ -556,6 +559,31 @@ export default function SlowBurnView({
     onCurrentNodeChange?.(currentNode ?? null);
   }, [currentNode, onCurrentNodeChange]);
 
+  useEffect(() => {
+    if (!onRegisterTourApi) return;
+    onRegisterTourApi({
+      prepareForTourStep(targetId) {
+        if (targetId === 'slow-sidebar-toggle') {
+          setSidebarOpen(false);
+          jumpToNode(graphRootId);
+          return;
+        }
+        if (targetId === 'slow-read-more' || targetId === 'slow-quiz-me' || targetId === 'slow-next') {
+          jumpToNode(graphRootId);
+          return;
+        }
+        if (targetId === 'slow-follow-up') {
+          jumpToNode('immune_memory');
+          return;
+        }
+        if (targetId === 'slow-add-subtopics') {
+          jumpToNode('safety');
+        }
+      },
+    });
+    return () => onRegisterTourApi(null);
+  }, [onRegisterTourApi, jumpToNode, graphRootId]);
+
   const parentContext = currentNode && isPrimaryGraphRoot(currentNode.id)
     ? currentNode.label
   : parentNode?.label || rootLabel;
@@ -599,7 +627,10 @@ export default function SlowBurnView({
       <div className="relative flex-1 flex flex-col min-w-0 min-h-0">
         {/* Sidebar toggle button */}
         <button
+          type="button"
           onClick={() => setSidebarOpen((v) => !v)}
+          data-toolbar-tour="slow-sidebar-toggle"
+          aria-label={sidebarOpen ? 'Hide topic sidebar' : 'Show topic sidebar'}
           className="absolute left-0 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center
             w-9 h-20 rounded-r-2xl text-white transition-all active:scale-95"
           style={{
@@ -649,7 +680,9 @@ export default function SlowBurnView({
           {/* Ask follow-up — shown for all non-root nodes */}
           {onAskFollowUp && currentNode && currentNode.id !== graphRootId && !currentNode.followUp && (
             <button
+              type="button"
               onClick={() => onAskFollowUp(currentNode)}
+              data-toolbar-tour="slow-follow-up"
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
                 text-sm font-medium transition-all active:scale-95 rh-followup-cta"
             >
@@ -728,6 +761,7 @@ export default function SlowBurnView({
                 type="button"
                 onClick={() => goDeeper(currentNode)}
                 disabled={isExpanding}
+                data-toolbar-tour="slow-add-subtopics"
                 title={L.addSubtopicsHint}
                 aria-label={L.addSubtopics}
                 className="rh-explain-outline-btn disabled:opacity-40 disabled:cursor-not-allowed"
@@ -765,8 +799,10 @@ export default function SlowBurnView({
               </span>
             ) : (
               <button
+                type="button"
                 onClick={next}
                 disabled={!canGoNext}
+                data-toolbar-tour="slow-next"
                 className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all
                   bg-purple-600 hover:bg-purple-500 text-white
                   disabled:opacity-30 disabled:cursor-not-allowed"

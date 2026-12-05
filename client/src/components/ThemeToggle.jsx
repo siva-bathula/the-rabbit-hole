@@ -6,6 +6,7 @@ export default function ThemeToggle({
   onToggle,
   compact = false,
   className = '',
+  tourId,
 }) {
   const isLight = theme === 'light';
   const label = isLight ? 'Switch to dark mode' : 'Switch to light mode';
@@ -14,6 +15,7 @@ export default function ThemeToggle({
     <button
       type="button"
       onClick={onToggle}
+      data-toolbar-tour={tourId || undefined}
       title={label}
       aria-label={label}
       className={`rh-theme-toggle inline-flex items-center justify-center rounded-xl border transition-all

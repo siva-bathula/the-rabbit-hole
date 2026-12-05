@@ -21,6 +21,8 @@ import { getGraphCanvasPalette } from './lib/graphTheme.js';
 import FeedbackBanner from './components/FeedbackBanner.jsx';
 import RequestNotice from './components/RequestNotice.jsx';
 import ActionStatusOverlay from './components/ActionStatusOverlay.jsx';
+import ToolbarFeatureTour from './components/ToolbarFeatureTour.jsx';
+import { getToolbarTourSteps } from './lib/toolbarTourSteps.js';
 import { useActionStatus } from './hooks/useActionStatus.js';
 import { useFeedbackBanner } from './hooks/useFeedbackBanner.js';
 import { errorKindFromError } from './lib/apiErrors.js';
@@ -232,6 +234,19 @@ export default function App() {
 
   const [comparePanelOpen, setComparePanelOpen] = useState(false);
   const [mobileGraphToolbarOpen, setMobileGraphToolbarOpen] = useState(false);
+  const [toolbarTourOpen, setToolbarTourOpen] = useState(false);
+  const slowBurnTourApiRef = useRef(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobileViewport(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const { message: actionStatusMessage, fading: actionStatusFading, show: showActionStatus } =
     useActionStatus();
   const wasAddingRootLevelRef = useRef(false);
@@ -516,6 +531,7 @@ export default function App() {
     showActionStatus(
       'Sample Slow Burn — use Next in the sidebar · Add subtopics to grow branches · Graph view in the toolbar',
     );
+    window.setTimeout(() => setToolbarTourOpen(true), 550);
   }, [
     restore,
     resetSessionPath,
@@ -1103,15 +1119,58 @@ export default function App() {
     setSlowBurnAnchor(null);
     setExplainMode('normal');
     setMobileGraphToolbarOpen(false);
+    setToolbarTourOpen(false);
   };
 
   const graphBg = getGraphCanvasPalette(colorTheme).background;
 
+  const handleTourPrepareStep = useCallback(
+    (step) => {
+      if (step?.targetId?.startsWith('slow-')) {
+        if (isMobileViewport) setMobileGraphToolbarOpen(false);
+        slowBurnTourApiRef.current?.prepareForTourStep?.(step.targetId);
+      }
+      if (step?.targetId === 'mobile-tools-toggle' && isMobileViewport) {
+        setMobileGraphToolbarOpen(false);
+      }
+    },
+    [isMobileViewport],
+  );
+
+  const toolbarTourSteps = useMemo(
+    () =>
+      getToolbarTourSteps({
+        isMobile: isMobileViewport,
+        hasSessions: sessions.length > 0,
+        hasCompare: comparisonSubjects?.length >= 2,
+        hasAddRootLevel: showAddRootLevelButton,
+        includeSlowBurn: mode === 'slow',
+      }),
+    [
+      isMobileViewport,
+      sessions.length,
+      comparisonSubjects,
+      showAddRootLevelButton,
+      mode,
+    ],
+  );
+
+  const closeToolbarTour = useCallback(() => {
+    setToolbarTourOpen(false);
+    if (isMobileViewport) setMobileGraphToolbarOpen(false);
+  }, [isMobileViewport]);
+
   const graphToolbarButtons = (
     <>
-      <ThemeToggle theme={colorTheme} onToggle={handleColorThemeToggle} compact />
+      <ThemeToggle
+        theme={colorTheme}
+        onToggle={handleColorThemeToggle}
+        compact
+        tourId="theme"
+      />
       <ContactDeveloperButton
         compact
+        tourId="contact"
         onActivate={() => showActionStatus('Opening email to contact developer…')}
       />
 
@@ -1121,6 +1180,7 @@ export default function App() {
           onClick={handleAddRootLevel}
           disabled={isExploring || isAddingRootLevel || !!expandingNodeId}
           title={`Add more topics on the map (${rootLevelChildCount}/${maxRootLevelChildren})`}
+          data-toolbar-tour="add-root-level"
           className="rh-toolbar-icon rh-toolbar-cyan max-sm:justify-self-center"
           aria-label="Add more topics to map"
         >
@@ -1137,6 +1197,7 @@ export default function App() {
       <button
         onClick={handleShare}
         disabled={isSharing || graphData.nodes.length === 0}
+        data-toolbar-tour="share"
         className="rh-toolbar-icon rh-toolbar-cyan"
         title={shareCopied ? 'Link copied' : 'Copy shareable link'}
         aria-label={shareCopied ? 'Link copied' : 'Share'}
@@ -1159,6 +1220,7 @@ export default function App() {
         type="button"
         onClick={handlePullLevelClick}
         disabled={pullLevelDisabled}
+        data-toolbar-tour="pull-level"
         title={pullLevelTitle}
         className="rh-toolbar-icon rh-toolbar-emerald"
         aria-label={pullLevelTitle}
@@ -1186,6 +1248,7 @@ export default function App() {
         type="button"
         onClick={handleExportHtml}
         disabled={graphData.nodes.length === 0 || isExploring}
+        data-toolbar-tour="export"
         title="Download explored content as HTML"
         className="rh-toolbar-icon rh-toolbar-yellow"
         aria-label="Export HTML"
@@ -1201,6 +1264,7 @@ export default function App() {
           type="button"
           onClick={handleOpenCompare}
           disabled={isExploring || graphData.nodes.length === 0}
+          data-toolbar-tour="compare"
           title="Side-by-side comparison across aligned topics"
           className="rh-toolbar-icon rh-toolbar-violet disabled:opacity-35"
           aria-label="Compare topics"
@@ -1216,6 +1280,7 @@ export default function App() {
         type="button"
         onClick={openPathReplay}
         disabled={!canReplay || isExploring || graphData.nodes.length === 0}
+        data-toolbar-tour="replay"
         title={canReplay ? 'Animate the nodes you visited in order' : 'Visit at least two nodes to replay'}
         className="rh-toolbar-icon rh-toolbar-amber disabled:opacity-35"
         aria-label="Replay my path"
@@ -1232,6 +1297,7 @@ export default function App() {
         <button
           type="button"
           onClick={handleOpenSessions}
+          data-toolbar-tour="sessions"
           title="Saved sessions"
           className="rh-toolbar-icon rh-toolbar-icon--with-gap rh-toolbar-purple"
           aria-label={`Saved sessions (${sessions.length})`}
@@ -1250,6 +1316,7 @@ export default function App() {
         type="button"
         onClick={handleModeToggle}
         disabled={isExploring}
+        data-toolbar-tour="mode-toggle"
         title={mode === 'slow' ? 'Switch to graph view' : 'Switch to slow burn'}
         aria-label={mode === 'slow' ? 'Slow burn mode' : 'Graph view mode'}
         className={`rh-toolbar-icon disabled:opacity-40 ${
@@ -1470,6 +1537,9 @@ export default function App() {
                 onExplorationStep={appendStep}
                 onCurrentNodeChange={setSlowBurnAnchor}
                 pullingNodeId={isPullingLevel ? pullProgress.nodeId : null}
+                onRegisterTourApi={(api) => {
+                  slowBurnTourApiRef.current = api;
+                }}
               />
             </div>
           )}
@@ -1493,6 +1563,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleNewSearch}
+                data-toolbar-tour="new-search"
                 title="New search"
                 aria-label="New search"
                 className="rh-toolbar-icon flex-shrink-0"
@@ -1533,6 +1604,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileGraphToolbarOpen((v) => !v)}
+              data-toolbar-tour="mobile-tools-toggle"
               className="sm:hidden pointer-events-auto absolute left-1/2 z-40 flex h-9 w-20 -translate-x-1/2 items-center justify-center
                 rounded-b-2xl text-white transition-all active:scale-95"
               style={{
@@ -1572,6 +1644,15 @@ export default function App() {
               />
             </div>
           )}
+
+          <ToolbarFeatureTour
+            open={toolbarTourOpen}
+            steps={toolbarTourSteps}
+            onClose={closeToolbarTour}
+            onMobileTrayOpen={setMobileGraphToolbarOpen}
+            onPrepareStep={handleTourPrepareStep}
+            isMobile={isMobileViewport}
+          />
         </>
       )}
 
