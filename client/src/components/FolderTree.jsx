@@ -103,7 +103,9 @@ export default function FolderTree({
     );
   }
 
-  const tree = buildTree(nodes, links, graphRootId);
+  const rootChildren = buildTree(nodes, links, graphRootId);
+  const rootFollowUpBranches = rootChildren.filter((item) => item.node.followUp);
+  const topicBranches = rootChildren.filter((item) => !item.node.followUp);
   const rootTitle = rootLabel || rootNode.label;
   const isRootCurrent = currentNodeId === graphRootId;
   const isRootVisited = visitedIds.has(graphRootId);
@@ -148,10 +150,28 @@ export default function FolderTree({
             {rootTitle}
           </span>
         </button>
+
+        {rootFollowUpBranches.length > 0 && (
+          <div
+            className="border-l mt-1"
+            style={{ borderColor: 'var(--rh-border-subtle)', marginLeft: '18px', paddingLeft: '4px' }}
+          >
+            {rootFollowUpBranches.map((item) => (
+              <TreeNode
+                key={item.node.id}
+                item={{ ...item, depth: 1 }}
+                currentNodeId={currentNodeId}
+                visitedIds={visitedIds}
+                pullingNodeId={pullingNodeId}
+                onNodeClick={onNodeClick}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="px-2">
-        {tree.map((item) => (
+        {topicBranches.map((item) => (
           <TreeNode
             key={item.node.id}
             item={item}

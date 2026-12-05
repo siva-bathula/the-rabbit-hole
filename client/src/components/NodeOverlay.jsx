@@ -685,8 +685,8 @@ export default function NodeOverlay({
                   </button>
                 </div>
               )}
-              {/* Ask follow-up — always visible for non-root nodes */}
-              {onAskFollowUp && !isPrimaryGraphRoot(node.id) && (
+              {/* Ask follow-up — available on every explained topic, including the main root */}
+              {onAskFollowUp && (
                 <button
                   onClick={() => onAskFollowUp(node)}
                   className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all rh-followup-cta active:scale-95"

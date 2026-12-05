@@ -677,8 +677,8 @@ export default function SlowBurnView({
 
         {/* Navigation footer */}
         <div className="rh-explain-footer flex-shrink-0 px-5 pt-3 pb-4 flex flex-col gap-2.5">
-          {/* Ask follow-up — shown for all non-root nodes */}
-          {onAskFollowUp && currentNode && currentNode.id !== graphRootId && !currentNode.followUp && (
+          {/* Ask follow-up — including the main topic (root) */}
+          {onAskFollowUp && currentNode && !currentNode.followUp && (
             <button
               type="button"
               onClick={() => onAskFollowUp(currentNode)}
