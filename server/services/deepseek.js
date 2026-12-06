@@ -552,7 +552,11 @@ CLARITY AND HONESTY:
 - Length of the "details" array: for a narrow or very simple node, 3-4 bullets can be enough. When the topic is complex, multi-faceted, or clearly needs more coverage, use 6-8 bullets (never more than 8; never add filler just to hit a count).
 - Do not state specific years, statistics, or direct quotes unless you are confident they are accurate and widely accepted; when unsure, use phrasing like "typically", "often", "in many cases", or "one common pattern".
 - Avoid extended analogies, metaphors, and "it's like..." stories; they make the text heavy for beginners. Prefer short sentences and plain vocabulary. Define any necessary technical term in one plain line without a figurative comparison.
-- Do not reuse the same metaphor or catchphrase across summary, details, and keyTakeaway.`;
+- Do not reuse the same metaphor or catchphrase across summary, details, and keyTakeaway.
+
+DIRECT OPENINGS (the app already shows parent → subtopic in the UI):
+- Do NOT restate that framing in the summary or bullets. Never open with "In the context of …", "Within …", "When it comes to …", "<concept> refers to …", or "In <parent topic>, …".
+- Lead with substance: what it is, what it does, or why it matters here. Mention the parent topic only when it adds a non-obvious link—not as a dictionary-style lead-in.`;
 
 const DEEPEN_CLARITY_RULES = `
 ${JSON_OUTPUT_RULES}
@@ -561,7 +565,8 @@ CLARITY AND HONESTY:
 - Each advancedInsights string must be a distinct, non-obvious point; do not paraphrase the user's summary above and do not repeat basic definitions already implied by the topic.
 - Where practice varies, say so ("often", "in many codebases", "depends on context") instead of false precision.
 - Do not invent exact figures, dates, or attributed quotes.
-- Keep insights plain and precise: short sentences, minimal jargon (or define it briefly). Avoid extended metaphors and "it's like..." padding.`;
+- Keep insights plain and precise: short sentences, minimal jargon (or define it briefly). Avoid extended metaphors and "it's like..." padding.
+- Do not open with "In the context of …" or "<label> refers to …"; the UI already shows how this node sits in the map.`;
 
 /** RSS / session grounding text appended to the user message (not Wikipedia). */
 function sourceGroundingSuffix(groundingContext) {
@@ -979,8 +984,8 @@ export async function explainNode(
     : `"summary": 2-3 sentence overview of what this topic is and why it matters (string)`;
 
   const summarySubDesc = isVerbose
-    ? `"summary": 4-5 sentences explaining what "${nodeLabel}" is and does within "${parentContext}": definition, mechanism, and why it matters here (string)`
-    : `"summary": 2-3 sentences explaining what "${nodeLabel}" specifically means or does in the context of "${parentContext}" (string)`;
+    ? `"summary": 4-5 sentences on "${nodeLabel}" for someone already exploring "${parentContext}"—definition, mechanism, why it matters here; write directly, no "In the context of…" or "refers to" opener (string)`
+    : `"summary": 2-3 direct sentences on what "${nodeLabel}" is or does here (user already sees parent topic "${parentContext}" in the app); no dictionary lead-in (string)`;
 
   const detailsRootDesc = isVerbose
     ? `"details": array of 8-10 insight strings. Each string is 1-2 sentences on a distinct dimension (mechanism, variants, uses, limits, or a common misconception). Hard cap 10. Do not write paragraphs. (array of strings)`
@@ -1026,9 +1031,10 @@ ${toneInstruction}
 ${EXPLAIN_CLARITY_RULES}${verboseLengthOverride}
 
 CRITICAL RULES:
-1. Do NOT re-introduce or re-explain "${parentContext}" ??? assume the user already understands it.
-2. Focus ENTIRELY on what is specific and unique to "${nodeLabel}" within the context of "${parentContext}".
+1. Do NOT re-introduce or re-explain "${parentContext}" — assume the user already understands it (and sees it in the UI).
+2. Focus on what is specific and unique to "${nodeLabel}" here; do not pad the summary with parent-topic framing phrases.
 3. Every sentence must be directly about "${nodeLabel}". No generic filler.
+4. Summary must not start with "In the context of", "Within", or "${nodeLabel} refers to".
 
 Return ONLY a valid JSON object with these fields (include every required key; omit optional learnMore if you cannot provide a verified https URL):
 - "title": the concept name (string)
@@ -1222,7 +1228,7 @@ SESSION CONTEXT:
 - Parent context for that subtopic: "${anchorParentContext || branchNodeLabel}"
 
 The user message(s) below are a continuing chat about that subtopic within this session.
-Answer in plain, direct language inside "reply" (no markdown code fences). Short paragraphs or bullets are fine.
+Answer in plain, direct language inside "reply" (no markdown code fences). Short paragraphs or bullets are fine. Do not open with "In the context of…" or restate the session topic—the user already sees it.
 
 If the user's latest question is clearly unrelated to BOTH the main session topic AND the branch subtopic, set "offTopic" to true and "reply" should briefly say so and suggest a fresh exploration.
 
