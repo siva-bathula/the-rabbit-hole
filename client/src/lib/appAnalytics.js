@@ -1,6 +1,6 @@
 import { trackAnalyticsEvent, trackScreenView } from '../firebase.js';
 
-/** Keep in sync with server/lib/clientEventLog.js CLIENT_EVENT_NAMES */
+/** Allow-listed GA4 event names. */
 export const APP_EVENTS = [
   'app_open',
   'screen_view',
@@ -41,7 +41,7 @@ function trimPayload(params) {
   return out;
 }
 
-/** GA4 + server-side client_events (best-effort). */
+/** GA4 + app_metrics/client_event_<name> via POST /api/client-event (best-effort). */
 export function trackInteraction(eventName, params = {}) {
   const event = String(eventName || '').trim();
   if (!ALLOWED.has(event)) return;
@@ -52,7 +52,7 @@ export function trackInteraction(eventName, params = {}) {
   void fetch('/api/client-event', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ event, payload }),
+    body: JSON.stringify({ event }),
     keepalive: true,
   }).catch(() => {});
 }

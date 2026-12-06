@@ -56,7 +56,7 @@ export function recordSearchStart(n = 1) {
   incrementMetricDoc(DOC_SEARCH_START, n);
 }
 
-/** Per-event client interaction counters (app_metrics/client_event_<name>). */
+/** Per UI interaction (app_metrics/client_event_<name>). */
 export function recordClientEventMetric(eventName) {
   const safe = String(eventName || '')
     .trim()
