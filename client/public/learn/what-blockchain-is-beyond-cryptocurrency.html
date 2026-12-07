@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What blockchain is (beyond cryptocurrency) — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="DLT, off-chain storage, immutable ledgers, smart contracts, supply chains, digital identity, voting, consensus, and data security — blockchain without the hype."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/what-blockchain-is-beyond-cryptocurrency.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>What blockchain is (beyond cryptocurrency)</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          A <strong>blockchain</strong> is a shared, tamper-evident ledger: many copies, cryptographic links between
+          blocks, and <strong>consensus</strong> so independent parties agree on history without one central editor. Coins
+          are one use case — the same pattern shows up in supply chains, credentials, settlement, and audit logs when
+          multi-party trust and provenance matter more than raw transaction speed.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. Pilots and regulations change quickly — treat
+        examples as patterns, not product endorsements.
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">Blockchain beyond crypto</a></li>
+          <li class="sub"><a href="#dlt">Distributed ledger technology</a></li>
+          <li class="sub"><a href="#storage">Decentralized data storage</a></li>
+          <li class="sub"><a href="#immutable">Immutable record keeping</a></li>
+          <li class="sub"><a href="#smart-contracts">Smart contract automation</a></li>
+          <li class="sub"><a href="#supply-chain">Supply chain transparency</a></li>
+          <li class="sub"><a href="#identity">Digital identity</a></li>
+          <li class="sub"><a href="#voting">Secure voting</a></li>
+          <li class="sub"><a href="#consensus">Consensus mechanisms</a></li>
+          <li class="sub"><a href="#security">Data security</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>Blockchain beyond cryptocurrency</h2>
+        <p class="learn-summary">
+          Blockchains record any agreed-upon data — not only money — so organisations can share one history without
+          trusting a single administrator. Real value is multi-party processes: traceability, credentials, registries,
+          and automated rules.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Distributed copies plus hash-linked blocks make silent edits detectable.</li>
+          <li>Smart contracts enforce terms when conditions fire, reducing manual handoffs.</li>
+          <li>Supply chains use shared events for traceability (food, minerals, provenance).</li>
+          <li>Self-sovereign identity models let users present proofs without oversharing.</li>
+          <li>Healthcare pilots focus on integrity, consent, and shared audit trails — with heavy privacy constraints.</li>
+          <li>Voting prototypes target verifiable tallies; scalability, secrecy, and coercion remain hard.</li>
+          <li>Land registries and energy certificates benefit from append-only ownership or attribute logs.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Blockchain" target="_blank" rel="noopener">Blockchain — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Shared, verifiable history for processes many parties care about — not only payments.
+        </p>
+      </article>
+
+      <article class="learn-node" id="dlt">
+        <h2>Distributed ledger technology</h2>
+        <p class="learn-summary">
+          DLT is the general idea: replicated state across nodes, updated by consensus. Blockchain is one design;
+          permissioned consortium ledgers trade openness for throughput and governance clarity.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>No single master copy — each node holds the ledger; no one party can quietly rewrite everything.</li>
+          <li>Consensus chooses valid ordering (PoW, PoS, BFT-style voting) and shapes energy, speed, and trust.</li>
+          <li>Permissioned vs permissionless networks change who may read, write, and validate.</li>
+          <li>Hashes and links make tampering detectable; rewriting history needs collusion at scale.</li>
+          <li>Not all DLT is a chain — DAGs and other structures also distribute ledgers.</li>
+          <li>Smart contracts turn passive logs into rule execution — core to enterprise interest.</li>
+          <li>Many deployments use small validator sets for performance.</li>
+          <li>Governance and privacy design often dominate technology choices.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Distributed_ledger" target="_blank" rel="noopener">Distributed ledger — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> DLT is shared consensus on state; blockchain is the best-known implementation.
+        </p>
+      </article>
+
+      <article class="learn-node" id="storage">
+        <h2>Decentralized data storage</h2>
+        <p class="learn-summary">
+          Bulk files stay off-chain; networks split, encrypt, and replicate chunks across providers. The chain
+          coordinates payments, content IDs, and proofs that data was stored — not the bytes themselves.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Chunking, encryption, and hashes let any node serve the same content by ID.</li>
+          <li>On-chain storage is costly — chains record metadata and proofs, not large payloads.</li>
+          <li>Proof-of-storage / retrieval checks providers actually retain data.</li>
+          <li>Content addressing (e.g. IPFS-style) fetches by hash from whichever peer has it.</li>
+          <li>Erasure coding trades overhead for resilience when nodes disappear.</li>
+          <li>Latency and SLAs often lag central cloud; censorship resistance and redundancy improve.</li>
+          <li>Tokens or contracts incentivise uptime and penalise loss.</li>
+          <li>Use cases: public archives, dApp hosting, records where tamper-evidence beats raw speed.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/InterPlanetary_File_System" target="_blank" rel="noopener">IPFS — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Chain for trust and payment; data lives off-chain across many nodes.
+        </p>
+      </article>
+
+      <article class="learn-node" id="immutable">
+        <h2>Immutable record keeping</h2>
+        <p class="learn-summary">
+          Entries are append-only; corrections add new records instead of erasing old ones. Hash chains and many copies
+          make undetected edits hard — but not impossible if validators collude.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Each block references the prior hash — tampering breaks the chain downstream.</li>
+          <li>Immutability is practical: a majority could rewrite history if decentralisation weakens.</li>
+          <li>Superseding records preserve a full audit trail.</li>
+          <li>Distributed copies remove a single admin choke point.</li>
+          <li>Consensus timestamps support provenance and disputes.</li>
+          <li>Costs: growing storage, no true delete — conflicts with some privacy laws.</li>
+          <li>Fits registries, audit logs, and event histories; poor fit for frequently corrected personal data on-chain.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Cryptographic_hash_function" target="_blank" rel="noopener">Cryptographic hash function — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Tamper-evidence and permanence — only as strong as network decentralisation and process design.
+        </p>
+      </article>
+
+      <article class="learn-node" id="smart-contracts">
+        <h2>Smart contract automation</h2>
+        <p class="learn-summary">
+          On-chain programs run deterministically when conditions are met — moving funds, updating registries, or
+          granting access without a manual middle step. Oracles bridge real-world facts; bugs are expensive.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>All honest nodes execute the same logic and reach the same state.</li>
+          <li>Oracles feed off-chain data (prices, delivery, weather) into triggers.</li>
+          <li>Automatic, irreversible execution makes audits and formal verification critical.</li>
+          <li>Contracts can compose into multi-step automation in one transaction.</li>
+          <li>Gas and confirmation times limit complexity — often split work on/off chain.</li>
+          <li>Immutable vs upgradeable (proxy) designs trade fixability for admin trust.</li>
+          <li>Uses: escrow, vesting, DAO execution, supply checkpoints, parametric insurance.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Smart_contract" target="_blank" rel="noopener">Smart contract — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Trust shifts to code — correctness and review matter as much as cryptography.
+        </p>
+      </article>
+
+      <article class="learn-node" id="supply-chain">
+        <h2>Supply chain transparency</h2>
+        <p class="learn-summary">
+          Shared, signed events document handovers so no single company can rewrite history alone. The chain preserves
+          what was entered — it cannot make dishonest source data true.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Timestamped, signed transactions show who did what when.</li>
+          <li>Tamper-evidence is the core value, not magic truth at the source.</li>
+          <li>Traceability (follow backward) differs from transparency (who may see what).</li>
+          <li>Permissioned networks share limited fields among competitors.</li>
+          <li>Garbage-in-garbage-out: false first-mile data stays faithfully false.</li>
+          <li>Identifiers and standards determine cross-company interoperability.</li>
+          <li>Regulation (food safety, conflict minerals) drives adoption for faster compliance proofs.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Supply_chain" target="_blank" rel="noopener">Supply chain — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Tamper-evident shared logs — honesty still starts at data entry.
+        </p>
+      </article>
+
+      <article class="learn-node" id="identity">
+        <h2>Digital identity management</h2>
+        <p class="learn-summary">
+          Verifiable credentials and decentralised identifiers let users hold keys and present minimal proofs. Chains
+          usually store DIDs, keys, and revocation — not raw personal data.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Issuers sign claims; holders store credentials in wallets they control.</li>
+          <li>Selective disclosure and zero-knowledge proofs show facts without full documents.</li>
+          <li>DIDs bind to keys, not one platform’s account namespace.</li>
+          <li>Putting PII on-chain is a permanent privacy mistake — use pointers and proofs.</li>
+          <li>Lost private keys mean lost identity — recovery and guardians are active research.</li>
+          <li>Revocation registries let verifiers see withdrawn credentials.</li>
+          <li>Institutional adoption (KYC, licences) depends on standards and interoperability.</li>
+          <li>Regulation can favour minimisation (GDPR) while AML/KYC still needs designed checks.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Self-sovereign_identity" target="_blank" rel="noopener">Self-sovereign identity — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Decentralized_identifier" target="_blank" rel="noopener">Decentralized identifier — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Chain holds proofs and revocation; users hold keys — never dump personal data on-ledger.
+        </p>
+      </article>
+
+      <article class="learn-node" id="voting">
+        <h2>Secure voting systems</h2>
+        <p class="learn-summary">
+          Elections need eligibility, ballot secrecy, integrity, and verifiability — goals that tension with each other.
+          Blockchains help tamper-evident ballot records; end-to-end crypto and process still do the heavy lifting.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Transparency of the ledger must not reveal individual vote choices.</li>
+          <li>Append-only records aid independent audit; they do not fix malicious clients or bad voter rolls.</li>
+          <li>E2E verifiable schemes let voters check inclusion without exposing choices.</li>
+          <li>Internet voting widens coercion and malware risks — many pilots stay supervised or kiosk-based.</li>
+          <li>Key custody (threshold crypto, split control) is a practical weak point.</li>
+          <li>National scale needs throughput and timely finality — public chains may not fit deadlines.</li>
+          <li>Law and voter trust often lag the cryptography.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/End-to-end_auditable_voting_systems" target="_blank" rel="noopener"
+            >End-to-end auditable voting — Wikipedia</a
+          >
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Blockchain is one layer — secrecy and coercion resistance need full system design.
+        </p>
+      </article>
+
+      <article class="learn-node" id="consensus">
+        <h2>Consensus mechanisms</h2>
+        <p class="learn-summary">
+          Consensus lets distrusting nodes agree on the next ledger state. Mechanism choice sets energy cost, finality,
+          throughput, and who can realistically participate.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Proof of work makes rewriting costly in hardware and energy.</li>
+          <li>Proof of stake uses bonded stake and slashing for misbehaviour.</li>
+          <li>PoW often gives probabilistic finality; many PoS designs offer explicit checkpoints.</li>
+          <li>Safety (no conflicting finals) and liveness (progress) can trade off.</li>
+          <li>Higher throughput often narrows the validator set.</li>
+          <li>Permissioned networks use BFT/Raft-style voting among known validators.</li>
+          <li>Same agreement layer appears in settlement, supply chains, and audit networks.</li>
+          <li>Incentive compatibility matters as much as the math.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Consensus_(computer_science)" target="_blank" rel="noopener"
+            >Consensus (computer science) — Wikipedia</a
+          >
+          ·
+          <a href="https://en.wikipedia.org/wiki/Proof_of_stake" target="_blank" rel="noopener">Proof of stake — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Consensus turns distrust into a priced cost for cheating — the heart of shared ledgers.
+        </p>
+      </article>
+
+      <article class="learn-node" id="security">
+        <h2>Enhanced data security</h2>
+        <p class="learn-summary">
+          Hash chaining and replication make alteration visible and remove single points of failure. Guarantees still
+          depend on off-chain data, keys, and governance for corrections.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Broken hash chains reveal edits to validating nodes.</li>
+          <li>Multiple independent copies survive node loss or compromise.</li>
+          <li>Signatures support non-repudiation without a central certificate monopoly.</li>
+          <li>Permissioned access and zero-knowledge proofs can limit what each party sees.</li>
+          <li>Immutability complicates correcting wrongful or illegal entries — plan governance upfront.</li>
+          <li>Security of hashed off-chain documents depends on protecting those stores too.</li>
+          <li>Key loss and theft remain critical risks — hardware wallets and rotation policies help.</li>
+          <li>Common fits: audit logs, provenance, multi-party credentials.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Public-key_cryptography" target="_blank" rel="noopener">Public-key cryptography — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Tamper-evidence plus distribution — keys and off-chain assets must be secured too.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How solar panels turn sunlight into electricity — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="Beginner guide to photovoltaics: photons, silicon, p-n junctions, DC power, inverters, and efficiency limits."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/how-solar-panels-work.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>How solar panels turn sunlight into electricity</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          <strong>Solar panels</strong> use the <strong>photovoltaic (PV) effect</strong>: light frees electrons in a
+          semiconductor, a built-in electric field guides them, and the flow becomes electric current — no fuel, no
+          moving parts. This guide follows that path from photons to the AC power your home or grid uses.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. For learning only — not installation or electrical
+        advice. Always follow local codes and qualified installers for rooftop systems.
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">Photovoltaic process overview</a></li>
+          <li class="sub"><a href="#photons">Photons and energy</a></li>
+          <li class="sub"><a href="#silicon">Silicon semiconductors</a></li>
+          <li class="sub"><a href="#pn-junction">P–N junction</a></li>
+          <li class="sub"><a href="#pv-effect">Photovoltaic effect</a></li>
+          <li class="sub"><a href="#electron-displacement">Electron displacement</a></li>
+          <li class="sub"><a href="#dc">Direct current generation</a></li>
+          <li class="sub"><a href="#inverter">Inverter conversion</a></li>
+          <li class="sub"><a href="#efficiency">Efficiency constraints</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>Solar photovoltaic process</h2>
+        <p class="learn-summary">
+          A solar cell turns sunlight directly into electricity. Light knocks electrons loose in a semiconductor, an
+          internal field pushes them in one direction, and that flow becomes usable current.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Cells use n-type and p-type silicon; their junction creates a built-in electric field.</li>
+          <li>Photons with enough energy create electron–hole pairs — the photovoltaic effect.</li>
+          <li>The field separates charges before they recombine, producing current instead of only heat.</li>
+          <li>Metal contacts collect charge; cells output DC, later converted to AC for homes.</li>
+          <li>Only photons above the band gap free electrons; excess energy often becomes heat.</li>
+          <li>Losses include reflection, recombination, resistance, and thermalisation.</li>
+          <li>One silicon cell ~0.5–0.6 V; modules wire cells in series for useful voltage.</li>
+          <li>Commercial module efficiency is often high teens to low twenties percent.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Photovoltaics" target="_blank" rel="noopener">Photovoltaics — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Sunlight frees electrons; the junction’s field turns separation into current before recombination.
+        </p>
+      </article>
+
+      <article class="learn-node" id="photons">
+        <h2>Photons and energy</h2>
+        <p class="learn-summary">
+          Light arrives as photons, each carrying energy set by wavelength. Whether a photon can free an electron depends
+          on beating the material’s band gap — not just how bright the sun looks.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Shorter wavelength (bluer) photons carry more energy per photon than red or infrared.</li>
+          <li>Below band gap: transmission or heat, no free electron. Above band gap: excess energy often lost as heat.</li>
+          <li>The Shockley–Queisser limit caps single-junction efficiency because of this mismatch.</li>
+          <li>Intensity sets current; photon energy influences voltage.</li>
+          <li>Silicon’s ~1.1 eV band gap matches much of the visible and near-infrared spectrum.</li>
+          <li>Absorption depth depends on wavelength — design affects how thick the cell must be.</li>
+          <li>Multijunction cells stack band gaps to harvest more of the spectrum.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Photon_energy" target="_blank" rel="noopener">Photon energy — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> A photon must exceed the band gap; surplus energy is usually wasted as heat — that caps efficiency.
+        </p>
+      </article>
+
+      <article class="learn-node" id="silicon">
+        <h2>Silicon semiconductors</h2>
+        <p class="learn-summary">
+          Most panels use silicon — a semiconductor whose purity and crystal structure strongly affect performance.
+          Doping creates the n and p layers that form the working junction.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Pure silicon is a poor conductor; covalent bonds lock valence electrons.</li>
+          <li>Phosphorus doping (n-type) adds electrons; boron (p-type) adds holes.</li>
+          <li>The p–n junction’s field separates light-generated carriers.</li>
+          <li>Monocrystalline silicon is higher efficiency; multicrystalline has more grain-boundary losses.</li>
+          <li>Solar-grade silicon needs extreme purity — impurities cause recombination.</li>
+          <li>Silicon is indirect-bandgap; wafers are relatively thick to absorb light well.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Silicon" target="_blank" rel="noopener">Silicon — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Doped silicon’s junction — not raw silicon alone — makes the cell work.
+        </p>
+      </article>
+
+      <article class="learn-node" id="pn-junction">
+        <h2>P–N junction</h2>
+        <p class="learn-summary">
+          Where p-type and n-type meet, a depletion zone and built-in field separate electrons and holes — turning absorbed
+          light into voltage. Without it, silicon would heat but not produce useful power.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Diffusion at the junction leaves ionised dopants and a permanent internal field.</li>
+          <li>The field sweeps electrons toward n-side and holes toward p-side.</li>
+          <li>Carrier separation near the junction is the source of photovoltage.</li>
+          <li>Design keeps the depletion region where light is absorbed.</li>
+          <li>Illumination yields open-circuit voltage and short-circuit current on the I–V curve.</li>
+          <li>Recombination at defects limits efficiency — especially in the depletion region.</li>
+          <li>A cell behaves like a large diode; light shifts operation into the power-producing quadrant.</li>
+          <li>Higher temperature usually lowers voltage and power output.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/P%E2%80%93n_junction" target="_blank" rel="noopener">P–n junction — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> The built-in field at the junction converts photons into usable voltage.
+        </p>
+      </article>
+
+      <article class="learn-node" id="pv-effect">
+        <h2>Photovoltaic effect</h2>
+        <p class="learn-summary">
+          Enough-energy light knocks electrons free; the junction field separates carriers before they recombine — direct
+          light-to-electricity conversion with no combustion.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Band gap sets the minimum photon energy for carrier creation.</li>
+          <li>Electron–hole pairs must be separated, not only created.</li>
+          <li>Recombination wastes photon energy as heat or re-emitted light.</li>
+          <li>Output tracks light changes quickly — cells can serve as sensors too.</li>
+          <li>Material band gap trades off spectrum coverage vs voltage.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Photovoltaic_effect" target="_blank" rel="noopener">Photovoltaic effect — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> The race is to collect carriers before they recombine.
+        </p>
+      </article>
+
+      <article class="learn-node" id="electron-displacement">
+        <h2>Electron displacement</h2>
+        <p class="learn-summary">
+          Photons free electrons from bonds, leaving holes. Displacement alone is not enough — the junction field must
+          sweep carriers apart to produce current.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Displacement means freeing an electron from the lattice, not just exciting it in place.</li>
+          <li>Sub-band-gap photons do not create useful pairs.</li>
+          <li>Without the field, pairs recombine quickly.</li>
+          <li>Electrons drift to n-contacts, holes to p-contacts.</li>
+          <li>Recombination before collection wastes that photon’s energy.</li>
+        </ul>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Light frees electrons; the junction field turns that into directed current.
+        </p>
+      </article>
+
+      <article class="learn-node" id="dc">
+        <h2>Direct current generation</h2>
+        <p class="learn-summary">
+          Solar cells natively produce DC — current in one direction. Modules series/parallel strings to reach useful
+          voltage and current before inversion.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>The junction field sets DC direction at the cell.</li>
+          <li>Current rises with irradiance; voltage drops somewhat as cells heat.</li>
+          <li>String wiring sets array DC characteristics.</li>
+          <li>Homes and grids use AC — hence inverters.</li>
+          <li>Partial shading on a series string can limit whole-string current; bypass diodes help.</li>
+          <li>DC arc safety differs from AC — isolation and protection matter.</li>
+          <li>MPPT on the DC side maximises power from the I–V curve.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Direct_current" target="_blank" rel="noopener">Direct current — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Everything from string design to MPPT exists because panels output DC, not grid AC.
+        </p>
+      </article>
+
+      <article class="learn-node" id="inverter">
+        <h2>Inverter conversion</h2>
+        <p class="learn-summary">
+          Inverters switch DC into grid- or home-compatible AC. Efficiency, MPPT, and grid safety rules largely determine
+          real-world solar performance.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Fast switching shapes DC into a sine wave (e.g. ~230 V, 50 Hz in India).</li>
+          <li>Typical inverter efficiency ~95–98%, lower at very light load.</li>
+          <li>MPPT inside the inverter tracks peak array power.</li>
+          <li>Grid-tied units sync phase/frequency and anti-island on faults.</li>
+          <li>Off-grid/hybrid inverters may grid-form and manage batteries.</li>
+          <li>DC-to-AC ratio (array vs inverter size) is part of system design.</li>
+          <li>Low harmonic distortion keeps power quality acceptable for loads and utilities.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Power_inverter" target="_blank" rel="noopener">Power inverter — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> The inverter decides how much DC becomes usable AC — not a passive box.
+        </p>
+      </article>
+
+      <article class="learn-node" id="efficiency">
+        <h2>Efficiency constraints</h2>
+        <p class="learn-summary">
+          No cell converts all sunlight to electricity. Physics, materials, temperature, and module design cap practical
+          efficiency well below 100%.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Sub-band-gap photons pass through; above-band-gap photons lose excess as heat (thermalisation).</li>
+          <li>Shockley–Queisser limit ~33% for ideal single-junction cells under standard sun.</li>
+          <li>Recombination at impurities and surfaces wastes carriers.</li>
+          <li>Contact shading and series resistance drop voltage and block light.</li>
+          <li>Temperature derating — often ~0.3–0.5%/°C for silicon — cuts hot-roof output.</li>
+          <li>Real spectrum and diffuse light differ from lab “standard” conditions.</li>
+          <li>Glass reflection, soiling, mismatch, and inverter losses stack on cell limits.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Solar_cell_efficiency" target="_blank" rel="noopener">Solar cell efficiency — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Physics caps single-junction cells near ~33%; real modules often land around ~20% after practical losses.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

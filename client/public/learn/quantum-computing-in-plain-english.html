@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quantum computing in plain English — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="Qubits, superposition, entanglement, exponential state space, drug discovery, post-quantum crypto, cryogenic hardware, and quantum supremacy — explained without the hype."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/quantum-computing-in-plain-english.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>Quantum computing in plain English</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          <strong>Quantum computers</strong> use qubits that can hold <strong>superposition</strong> and
+          <strong>entanglement</strong> — not just 0s and 1s — so certain algorithms can explore huge state spaces and
+          use <strong>interference</strong> to make the right answer likely when you measure. They are not faster at
+          everything; today’s machines are small, cold, and noisy. This guide separates the physics from the marketing.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. Timelines and benchmarks change quickly — verify
+        claims about specific devices or “quantum advantage.”
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">Quantum computing overview</a></li>
+          <li class="sub"><a href="#qubits">Qubits vs bits</a></li>
+          <li class="sub"><a href="#superposition">Superposition</a></li>
+          <li class="sub"><a href="#entanglement">Quantum entanglement</a></li>
+          <li class="sub"><a href="#exponential">Exponential state space</a></li>
+          <li class="sub"><a href="#drug-discovery">Drug discovery</a></li>
+          <li class="sub"><a href="#cybersecurity">Cybersecurity and encryption</a></li>
+          <li class="sub"><a href="#cooling">Hardware cooling</a></li>
+          <li class="sub"><a href="#supremacy">Quantum supremacy</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>Quantum computing overview</h2>
+        <p class="learn-summary">
+          Quantum computing processes information using the physics of very small systems. For some problems it can, in
+          principle, outperform classical machines that would need impractical time — but only with the right algorithm
+          and reliable hardware.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Classical bits are 0 or 1; qubits can hold a blend of both (superposition).</li>
+          <li>Entanglement links qubits so their outcomes correlate in ways classical bits cannot mimic.</li>
+          <li>Algorithms use interference so wrong paths cancel and the desired outcome is more likely at measurement.</li>
+          <li>Measurement collapses a qubit to one outcome — you often repeat runs to build confidence.</li>
+          <li>Noise and decoherence are severe; error correction needs many physical qubits per logical qubit.</li>
+          <li>No general speedup for email or browsing — advantages are problem-specific (e.g. some chemistry, factoring).</li>
+          <li>Large-scale, reliable quantum advantage for everyday industry problems is still largely a research goal.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_computing" target="_blank" rel="noopener">Quantum computing — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Specialised tools exploiting superposition and entanglement — not universal
+          laptop replacements.
+        </p>
+      </article>
+
+      <article class="learn-node" id="qubits">
+        <h2>Qubits vs bits</h2>
+        <p class="learn-summary">
+          A bit is definite: 0 or 1. A qubit is described by amplitudes (and phase) for 0 and 1 until measurement. That
+          extra structure — especially interference — is what algorithms exploit, not “storing both values like a
+          hard drive.”
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Probabilities come from squared amplitudes, not from peeking at hidden definite values.</li>
+          <li>Phase matters: identical 0/1 odds can still behave differently under gates that use interference.</li>
+          <li>Measurement is destructive and probabilistic — programs aim to make the right answer most likely.</li>
+          <li>n qubits need up to 2ⁿ amplitudes to describe jointly — exponential state space.</li>
+          <li>No-cloning: unknown qubit states cannot be copied like classical bits.</li>
+          <li>Qubits are fragile; isolation and error correction dominate real machines.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Qubit" target="_blank" rel="noopener">Qubit — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Amplitudes and phase that can interfere — that interference is the real
+          resource.
+        </p>
+      </article>
+
+      <article class="learn-node" id="superposition">
+        <h2>Superposition explained</h2>
+        <p class="learn-summary">
+          Superposition means a system is a weighted combination of basis states (e.g. α|0⟩ + β|1⟩) until measurement.
+          Amplitudes set outcome probabilities; phase is invisible at measurement but essential for interference.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Amplitudes are complex; probability is |amplitude|², so signs and phase matter before you measure.</li>
+          <li>Superposition depends on which basis you use — the physics does not privilege one basis.</li>
+          <li>Measurement collapses the state; unknown superpositions cannot be cloned.</li>
+          <li>n qubits in superposition use a tensor product — 2ⁿ amplitudes for the joint state.</li>
+          <li>Algorithms arrange amplitudes so wrong answers cancel and right ones reinforce.</li>
+          <li>Superposition alone does not guarantee speedup — it needs interference and often entanglement.</li>
+          <li>Decoherence leaks phase to the environment and destroys useful superposition.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_superposition" target="_blank" rel="noopener">Quantum superposition — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Many possibilities at once — power comes from shaping amplitudes before
+          measurement.
+        </p>
+      </article>
+
+      <article class="learn-node" id="entanglement">
+        <h2>Quantum entanglement</h2>
+        <p class="learn-summary">
+          Entangled qubits share a joint state: neither has a definite value alone, yet their measurement outcomes show
+          correlations stronger than any classical shared randomness can explain.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Not “both answers were pre-written” — Bell tests rule out simple hidden-variable stories.</li>
+          <li>Environment interaction destroys entanglement; hardware needs isolation and fast gates.</li>
+          <li>Entanglement does not send usable messages faster than light — correlations appear when results are compared classically.</li>
+          <li>Used in teleportation, superdense coding, and core pieces of algorithms like Shor’s.</li>
+          <li>Two-qubit gates (e.g. CNOT) create entanglement and are among the hardest to make reliable.</li>
+          <li>Amount and purity of entanglement affect algorithm and error-correction performance.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_entanglement" target="_blank" rel="noopener">Quantum entanglement — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> A physical resource you create, protect, and spend — not spooky faster-than-light texting.
+        </p>
+      </article>
+
+      <article class="learn-node" id="exponential">
+        <h2>Exponential processing power</h2>
+        <p class="learn-summary">
+          Each added qubit doubles the size of the combined state space (2ⁿ amplitudes). That growth is real — but
+          measurement returns one outcome, so only a clever algorithm turns “big state” into a useful answer.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>10 qubits ≈ 1,000 amplitudes; 50 qubits exceed a quadrillion — the “exponential” label comes from here.</li>
+          <li>Classical bits scale storage linearly; hard problems often blow up in classical time instead.</li>
+          <li>You do not read out all paths — interference must concentrate probability on the correct result.</li>
+          <li>Benefits are problem-structured: factoring, quantum simulation, some search-style tasks.</li>
+          <li>Noise limits circuit depth; error correction is needed to preserve scaling in practice.</li>
+          <li>Speedups are often asymptotic — small instances may still be faster on classical hardware.</li>
+          <li>Amplitude amplification and interference convert size into measurable advantage.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_algorithm" target="_blank" rel="noopener">Quantum algorithm — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Exponential state space is not automatic speedup — algorithms must make the right answer likely.
+        </p>
+      </article>
+
+      <article class="learn-node" id="drug-discovery">
+        <h2>Drug discovery applications</h2>
+        <p class="learn-summary">
+          Molecules are quantum systems; classical simulation approximations get expensive as size grows. Quantum
+          methods could improve electronic-structure and binding estimates — mostly experimental and hybrid today.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Electron behaviour is a natural fit for quantum simulation; classical methods trade accuracy for cost.</li>
+          <li>Binding affinity (drug sticking to a protein) is a major target for better in-silico screening.</li>
+          <li>Hybrid pipelines: quantum chip on a small hard subproblem, classical tools on the rest.</li>
+          <li>Qubit count, noise, and depth limit chemistry calculations to proof-of-concept scales now.</li>
+          <li>Expert timelines disagree on when pharmaceutical-grade advantage arrives.</li>
+          <li>Simulation supports — never replaces — wet lab, trials, and regulation.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_chemistry" target="_blank" rel="noopener">Quantum chemistry — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Promising for molecular simulation; today it is research tooling, not a lab replacement.
+        </p>
+      </article>
+
+      <article class="learn-node" id="cybersecurity">
+        <h2>Cybersecurity and encryption</h2>
+        <p class="learn-summary">
+          Widely used public-key crypto rests on problems classical computers struggle with. A large fault-tolerant
+          quantum computer could break some of them via Shor’s algorithm — driving post-quantum migration now.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Shor’s algorithm threatens RSA, Diffie-Hellman, and elliptic-curve key exchange as commonly deployed.</li>
+          <li>Grover’s algorithm gives quadratic search speedup — symmetric keys need larger sizes (e.g. AES-256).</li>
+          <li>Harvest-now-decrypt-later: store ciphertext today, decrypt later if a capable machine appears.</li>
+          <li>Post-quantum cryptography (PQC): classical algorithms designed to resist quantum attacks; NIST has standardized several.</li>
+          <li>QKD detects eavesdropping on key exchange but needs special links — complements, not replaces, PQC software.</li>
+          <li>Migration means inventorying crypto in firmware, protocols, and certificates — not just flipping one library.</li>
+          <li>Hashes and symmetric crypto are not “broken”; margins are adjusted via key sizes.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Post-quantum_cryptography" target="_blank" rel="noopener">Post-quantum cryptography — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Shor%27s_algorithm" target="_blank" rel="noopener">Shor’s algorithm — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Public-key systems need PQC before large quantum computers arrive; symmetric crypto needs bigger keys.
+        </p>
+      </article>
+
+      <article class="learn-node" id="cooling">
+        <h2>Hardware cooling needs</h2>
+        <p class="learn-summary">
+          Superconducting qubits typically run in dilution refrigerators at millikelvin temperatures so thermal noise
+          does not destroy quantum states. Cooling power and wiring heat set hard scaling limits.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Staged cooling from room temperature to ~10–20 mK; each stage has limited space and cooling capacity.</li>
+          <li>Control cables conduct heat — heat must be intercepted at intermediate plates.</li>
+          <li>Electronics often stay warm; long cables add noise and limit how fast qubits can be pulsed.</li>
+          <li>Cryogenic amps and control near the chip trade in-fridge heat for cleaner signals.</li>
+          <li>More qubits mean more wiring; coldest-stage cooling does not scale with chip size automatically.</li>
+          <li>Trapped ions, photonics, and other platforms have different temperature trade-offs.</li>
+          <li>Fridges dominate cost, footprint, and power — cooling is core engineering, not an accessory.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Dilution_refrigerator" target="_blank" rel="noopener">Dilution refrigerator — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> The refrigerator is part of the computer — its budget caps how many qubits you can run.
+        </p>
+      </article>
+
+      <article class="learn-node" id="supremacy">
+        <h2>Quantum supremacy concept</h2>
+        <p class="learn-summary">
+          “Quantum supremacy” (often debated in favour of “quantum advantage”) marks a narrow benchmark where a quantum
+          device finishes a task no classical machine can reasonably match — not proof of broad practical usefulness.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Benchmarks like random circuit sampling are chosen to favour the quantum device on that one task.</li>
+          <li>Claims are about speed on a contrived problem, not solving a high-value industry workflow.</li>
+          <li>Better classical simulations can reopen debates after an announcement.</li>
+          <li>Verification is hard when classical machines cannot compute the same answer directly.</li>
+          <li>Noisy intermediate-scale devices can reach supremacy-style demos without full error correction.</li>
+          <li>The bar moves as both quantum and classical hardware improve.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Quantum_supremacy" target="_blank" rel="noopener">Quantum supremacy — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> A narrow benchmark win — not evidence that quantum laptops are around the corner.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

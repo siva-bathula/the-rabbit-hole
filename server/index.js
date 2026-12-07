@@ -302,6 +302,12 @@ if (hasSpaBuild) {
     else res.status(404).type('text/plain').send('Not Found');
   };
 
+  const learnIndex = path.join(staticPath, 'learn', 'index.html');
+  app.get(['/learn', '/learn/'], (_req, res) => {
+    if (fs.existsSync(learnIndex)) return res.sendFile(learnIndex);
+    return send404(res);
+  });
+
   app.use(express.static(staticPath, { index: false, fallthrough: true }));
 
   app.get('/', (_req, res) => {

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How LLMs (like ChatGPT) generate text — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="Guide to transformers, tokens, next-token prediction, attention, sampling, context limits, and RLHF — how ChatGPT-style models write."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/how-llms-work.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>How LLMs (like ChatGPT) generate text</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          Tools like <strong>ChatGPT</strong> are <strong>large language models (LLMs)</strong>: they generate text
+          <strong>one token at a time</strong>, each step predicting what token is most plausible given everything
+          before. That loop — not a hidden outline or database lookup — is why answers sound fluent yet can be wrong.
+          The Rabbit Hole uses the same kind of technology for explanations; understanding the loop helps you use it
+          wisely.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. Models and APIs change quickly — treat details as
+        concepts, not specs for one vendor.
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">How LLMs generate text</a></li>
+          <li class="sub"><a href="#transformer">Transformer architecture</a></li>
+          <li class="sub"><a href="#tokenization">Tokenization</a></li>
+          <li class="sub"><a href="#next-token">Next token prediction</a></li>
+          <li class="sub"><a href="#attention">Self-attention</a></li>
+          <li class="sub"><a href="#probabilities">Probability distributions</a></li>
+          <li class="sub"><a href="#sampling">Temperature and sampling</a></li>
+          <li class="sub"><a href="#context">Context window</a></li>
+          <li class="sub"><a href="#rlhf">RLHF fine-tuning</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>How LLMs generate text</h2>
+        <p class="learn-summary">
+          An LLM repeatedly predicts the next token, appends it, and runs again. Fluency comes from statistical
+          patterns learned from huge text corpora — not from guaranteed fact-checking.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Text becomes tokens (subword chunks), not raw letters.</li>
+          <li>Layers of attention and feed-forward nets build context-aware vectors per position.</li>
+          <li>Logits → softmax → probabilities over the whole vocabulary.</li>
+          <li>Sampling (greedy, temperature, top-k, top-p) picks the next token.</li>
+          <li>Autoregression: no separate planning stage — structure emerges step by step.</li>
+          <li>Optimising plausible continuation explains many hallucinations.</li>
+          <li>Context limits cap how much prior text can be considered.</li>
+          <li>Pretraining plus fine-tuning and preference tuning shape final behaviour.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Large_language_model" target="_blank" rel="noopener">Large language model — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> One likely token at a time, fed back in — probability, not a verified plan.
+        </p>
+      </article>
+
+      <article class="learn-node" id="transformer">
+        <h2>Transformer architecture</h2>
+        <p class="learn-summary">
+          Modern LLMs are mostly decoder-only Transformers: self-attention lets each token weigh all earlier tokens in
+          parallel, enabled by causal masking during generation.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Query–key–value attention mixes information across the sequence.</li>
+          <li>Blocks stack attention + feed-forward layers with residuals and layer norm.</li>
+          <li>Multi-head attention captures different relationship types in parallel.</li>
+          <li>Positional encodings (e.g. RoPE) inject order — attention alone is permutation-blind.</li>
+          <li>Causal masks block looking at future tokens during training and inference.</li>
+          <li>Feed-forward layers hold much of the parameter count per block.</li>
+          <li>Attention cost grows ~quadratically with length — context is expensive.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)" target="_blank" rel="noopener"
+            >Transformer — Wikipedia</a
+          >
+          ·
+          <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Causal self-attention over earlier tokens is the core of GPT-style generation.
+        </p>
+      </article>
+
+      <article class="learn-node" id="tokenization">
+        <h2>Tokenization process</h2>
+        <p class="learn-summary">
+          Raw text is split into tokens with fixed vocabulary IDs. The model only sees integers — tokenizer choice affects
+          cost, languages, and even arithmetic.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Subword tokens balance vocabulary size and coverage (often BPE).</li>
+          <li>Training and inference must use the same tokenizer.</li>
+          <li>~4 characters per token is a rough English rule of thumb — varies by language and code.</li>
+          <li>Numbers, code, and non-Latin scripts may use many tokens per symbol.</li>
+          <li>Special tokens mark starts, ends, and chat roles.</li>
+          <li>Decoding concatenates token pieces back into readable text.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Byte_pair_encoding" target="_blank" rel="noopener">Byte pair encoding — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Tokenization quietly sets limits on what the model “sees” and what you pay for.
+        </p>
+      </article>
+
+      <article class="learn-node" id="next-token">
+        <h2>Next token prediction</h2>
+        <p class="learn-summary">
+          Each step outputs a distribution over the vocabulary; one token is chosen and appended — that loop is the entire
+          generator.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>No lookahead plan — only the next subword unit.</li>
+          <li>Softmax turns logits into probabilities.</li>
+          <li>Greedy decoding is repetitive; sampling adds variety.</li>
+          <li>Early token choices reshape all later probabilities.</li>
+          <li>Training uses the same objective with the true next token as label.</li>
+        </ul>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Generation is training’s next-token task run open-ended.
+        </p>
+      </article>
+
+      <article class="learn-node" id="attention">
+        <h2>Self-attention mechanism</h2>
+        <p class="learn-summary">
+          Each token builds a representation by weighted mixing of others — how pronouns link to nouns far away, and how
+          context disambiguates meaning.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Queries match keys; softmax weights blend value vectors.</li>
+          <li>All positions update in parallel on GPUs.</li>
+          <li>Multiple heads learn different relation types.</li>
+          <li>Autoregressive models mask future positions.</li>
+          <li>Deep stacks of blocks build abstract representations.</li>
+        </ul>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Context-aware meaning comes from dynamic token-to-token weighting.
+        </p>
+      </article>
+
+      <article class="learn-node" id="probabilities">
+        <h2>Probability distributions</h2>
+        <p class="learn-summary">
+          The model’s real output each step is a full distribution over candidates — decoding rules decide how to sample
+          from it.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Logits → softmax → probabilities summing to 1.</li>
+          <li>Distributions are over subword tokens.</li>
+          <li>Temperature reshapes sharpness before sampling.</li>
+          <li>Top-k and top-p truncate unlikely tails.</li>
+          <li>Same prefix → same distribution for a fixed model weights and temperature 0.</li>
+          <li>Random seeds explain run-to-run variation when sampling.</li>
+        </ul>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> You choose how to draw from a distribution — that shapes tone and risk.
+        </p>
+      </article>
+
+      <article class="learn-node" id="sampling">
+        <h2>Temperature and sampling</h2>
+        <p class="learn-summary">
+          Temperature scales logits before softmax; top-k and top-p limit the candidate pool. Together they trade
+          repetition against creativity and error rate.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Temperature &lt; 1 sharpens; &gt; 1 flattens.</li>
+          <li>Temperature 0 ≈ always pick the top token.</li>
+          <li>Top-p adapts pool size to model confidence.</li>
+          <li>Low temperature for facts and code; higher for brainstorming.</li>
+          <li>Fix seeds when reproducibility matters.</li>
+        </ul>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Temperature changes boldness of choice, not underlying knowledge.
+        </p>
+      </article>
+
+      <article class="learn-node" id="context">
+        <h2>Context window constraints</h2>
+        <p class="learn-summary">
+          Prompt plus completion must fit a fixed token budget. Long inputs leave less room to answer; quality often fades
+          before the hard limit.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Input and output share one window.</li>
+          <li>Long contexts are costly to train and serve (attention scaling).</li>
+          <li>“Lost in the middle” — edges remembered better than mid-prompt detail.</li>
+          <li>Overflow forces truncation, summarisation, or retrieval — each loses information.</li>
+          <li>Effective usable context is often below advertised maximums.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Large_language_model" target="_blank" rel="noopener">Large language model — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Treat context as a shared budget; don’t assume perfect memory to the limit.
+        </p>
+      </article>
+
+      <article class="learn-node" id="rlhf">
+        <h2>RLHF fine-tuning</h2>
+        <p class="learn-summary">
+          Reinforcement learning from human feedback steers models toward responses people prefer — helpful, honest,
+          harmless — without mainly teaching new facts.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Typical pipeline: supervised demos → reward model from rankings → policy optimisation (e.g. PPO).</li>
+          <li>Reward model turns pairwise preferences into a scalar score.</li>
+          <li>KL penalties limit drift from the base supervised model.</li>
+          <li>Behaviour and tone change more than factual knowledge.</li>
+          <li>Preference data is costly and noisy.</li>
+          <li>Alternatives like DPO optimise preferences without a separate RL loop.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Reinforcement_learning_from_human_feedback" target="_blank" rel="noopener">RLHF — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> RLHF aligns style and safety; facts still mostly come from pretraining.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

@@ -13,6 +13,12 @@ export default function SiteLegalLinks({ className = '' }) {
       <span className="rh-text-muted opacity-50" aria-hidden>
         ·
       </span>
+      <a href="/learn/" className={linkClass}>
+        Topic guides
+      </a>
+      <span className="rh-text-muted opacity-50" aria-hidden>
+        ·
+      </span>
       <a href="/about.html" className={linkClass}>
         About
       </a>

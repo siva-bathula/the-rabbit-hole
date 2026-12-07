@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How weather forecasts are made — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="Observations, data assimilation, numerical weather prediction, supercomputers, ensembles, forecaster judgment, public warnings, and verification."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/how-weather-forecasts-are-made.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>How weather forecasts are made</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          Modern forecasts are not guesswork from one map — they are a pipeline: global <strong>observations</strong>,
+          <strong>data assimilation</strong> to build today’s atmospheric “analysis,” then
+          <strong>numerical weather prediction (NWP)</strong> stepping physics forward on supercomputers.
+          <strong>Ensemble</strong> runs expose uncertainty; meteorologists interpret and correct guidance before
+          agencies <strong>disseminate</strong> warnings. <strong>Verification</strong> closes the loop.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. Models and agencies differ — use this as the general
+        operational picture, not one national service’s manual.
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">The forecasting process</a></li>
+          <li class="sub"><a href="#observations">Data collection</a></li>
+          <li class="sub"><a href="#nwp">Numerical weather prediction</a></li>
+          <li class="sub"><a href="#assimilation">Data assimilation</a></li>
+          <li class="sub"><a href="#supercomputing">Supercomputing models</a></li>
+          <li class="sub"><a href="#ensemble">Ensemble forecasting</a></li>
+          <li class="sub"><a href="#forecasters">Meteorologist analysis</a></li>
+          <li class="sub"><a href="#dissemination">Public dissemination</a></li>
+          <li class="sub"><a href="#verification">Forecast verification</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>The forecasting process</h2>
+        <p class="learn-summary">
+          Millions of measurements become a best estimate of the present atmosphere, then computer models propagate that
+          state forward. Forecasters blend models, local knowledge, and uncertainty before the public sees a product.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Observations: surface networks, balloons, aircraft, buoys, radar, and satellites.</li>
+          <li>Assimilation merges obs with a short model run into the analysis — the forecast’s starting point.</li>
+          <li>NWP solves fluid equations on a 3D grid, stepping forward in time.</li>
+          <li>Multiple models and ensembles judge confidence, not one deterministic line.</li>
+          <li>Post-processing and human review correct biases before release.</li>
+          <li>Verification compares forecasts to what happened to improve methods.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Weather_forecasting" target="_blank" rel="noopener">Weather forecasting — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Numerical_weather_prediction" target="_blank" rel="noopener">Numerical weather prediction — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Skill depends on observations and handling uncertainty — think in probabilities.
+        </p>
+      </article>
+
+      <article class="learn-node" id="observations">
+        <h2>Data collection</h2>
+        <p class="learn-summary">
+          Forecasts start with measured reality. Platforms sample temperature, pressure, humidity, wind, and precipitation;
+          quality control and fast global sharing determine how useful each cycle is.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Surface stations: synoptic schedules plus dense automated hourly/minute data.</li>
+          <li>Radiosondes on weather balloons — main vertical profiles, often twice daily worldwide.</li>
+          <li>Satellites cover oceans and deserts; polar-orbit vs geostationary sampling trade-offs.</li>
+          <li>Radar and AMDAR aircraft reports capture precipitation structure and upper winds.</li>
+          <li>Buoys, ships, and Argo floats feed sea-surface data for cyclones and monsoons.</li>
+          <li>Automated QC flags sensor drift, noise, and bad transmissions.</li>
+          <li>Standard formats (e.g. BUFR) and timely delivery — late obs barely help short-range forecasts.</li>
+          <li>Sparse coverage over some land regions and open ocean caps local forecast skill.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Weather_station" target="_blank" rel="noopener">Weather station — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Radiosonde" target="_blank" rel="noopener">Radiosonde — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Observations set the ceiling — coverage, accuracy, and speed matter most.
+        </p>
+      </article>
+
+      <article class="learn-node" id="nwp">
+        <h2>Numerical weather prediction</h2>
+        <p class="learn-summary">
+          NWP integrates the equations of atmospheric fluid motion and thermodynamics on a grid. Nearly all useful
+          guidance beyond a few hours comes from these simulations, not from synoptic charts alone.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Coupled PDEs for mass, momentum, energy, moisture, and the ideal gas law.</li>
+          <li>Assimilation produces the analysis — incomplete obs make the initial state the main error source.</li>
+          <li>Small initial errors grow with lead time (chaos-sensitive atmosphere).</li>
+          <li>Finer grids resolve smaller features; coarse grids parametrize what they cannot see.</li>
+          <li>Parametrization: convection, microphysics, radiation — tuned against observations.</li>
+          <li>Ensembles sample uncertainty; global vs regional/mesoscale models serve different scales.</li>
+          <li>Raw model output is corrected before the public forecast.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Numerical_weather_prediction" target="_blank" rel="noopener">Numerical weather prediction — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Physics on a grid — accuracy hinges on how well the starting state is known.
+        </p>
+      </article>
+
+      <article class="learn-node" id="assimilation">
+        <h2>Data assimilation</h2>
+        <p class="learn-summary">
+          Assimilation blends a short model forecast (background) with fresh observations into the analysis. Without it,
+          the model drifts from reality within hours.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Obs are irregular and noisy — combined with background, not used alone on the grid.</li>
+          <li>Weighted compromise using observation and background error estimates.</li>
+          <li>Operational systems use 3D/4D-Var or ensemble Kalman filters for uncertainty.</li>
+          <li>Physical balance (e.g. geostrophic) avoids spurious waves that wreck short forecasts.</li>
+          <li>Satellite radiances are huge volume but need radiative transfer and bias correction.</li>
+          <li>Fixed cycles (every few hours) must finish in time for the next forecast run.</li>
+          <li>Analysis errors amplify downstream — this step gets disproportionate attention.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Data_assimilation" target="_blank" rel="noopener">Data assimilation — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> The forecast is only as good as the analysis built from imperfect model + obs.
+        </p>
+      </article>
+
+      <article class="learn-node" id="supercomputing">
+        <h2>Supercomputing models</h2>
+        <p class="learn-summary">
+          Global high-resolution NWP and large ensembles require massively parallel supercomputers. Compute limits resolution,
+          ensemble size, and how fast operational windows can close.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Finer 3D grids explode calculation count — compute buys detail for storms and terrain.</li>
+          <li>Thousands of cores; model code must scale efficiently across the grid decomposition.</li>
+          <li>Ensembles need many full runs — only affordable at scale on HPC.</li>
+          <li>Forecasts must finish within operational deadlines, not just peak FLOPS.</li>
+          <li>Assimilation competes for the same hardware as forward integration.</li>
+          <li>Different centres → different models; multi-model comparison gauges uncertainty.</li>
+          <li>Power and budget trade resolution against ensemble breadth.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Supercomputer" target="_blank" rel="noopener">Supercomputer — Wikipedia</a>
+          ·
+          <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> (example operational NWP centre)
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> HPC turns atmospheric physics into timely guidance — its limits cap forecast skill.
+        </p>
+      </article>
+
+      <article class="learn-node" id="ensemble">
+        <h2>Ensemble forecasting</h2>
+        <p class="learn-summary">
+          Many model runs with slightly different starts or physics reveal spread — tight clusters vs wide scatter signal
+          confidence. Standard for medium-range prediction at major centres.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Single deterministic runs can look precise yet be wrong — ensembles expose growth of initial error.</li>
+          <li>Perturbed initial conditions, physics suites, or multi-model combinations.</li>
+          <li>Spread is the message: agreement → higher confidence; scatter → genuine uncertainty.</li>
+          <li>Probabilities (e.g. rain above a threshold) beat binary yes/no for decisions.</li>
+          <li>Each member is a full run — centres balance count, resolution, and deadline.</li>
+          <li>Ensemble mean can smooth extremes — inspect members and tails for severe weather.</li>
+          <li>Feeds aviation, agriculture, and disaster planning with risk-based guidance.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Ensemble_forecasting" target="_blank" rel="noopener">Ensemble forecasting — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Replace false certainty with a spread you can trust — or distrust — explicitly.
+        </p>
+      </article>
+
+      <article class="learn-node" id="forecasters">
+        <h2>Meteorologist analysis</h2>
+        <p class="learn-summary">
+          Forecasters synthesize obs, radar, satellite, and model guidance — diagnosing divergence, known biases, and
+          synoptic patterns before signing a forecast.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Start from current conditions before trusting any model field.</li>
+          <li>Compare models and successive runs; explain divergence instead of blind averaging.</li>
+          <li>Pattern memory flags physically implausible solutions.</li>
+          <li>Adjust for terrain, cold pools, convective initiation, and other known model weaknesses.</li>
+          <li>Confidence stated explicitly when guidance splits.</li>
+          <li>Iterative updates as new obs and runs arrive through the day.</li>
+          <li>Document reasoning for colleagues and continuity shifts.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Synoptic_scale_meteorology" target="_blank" rel="noopener">Synoptic-scale meteorology — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Models suggest; meteorologists decide trust and corrections.
+        </p>
+      </article>
+
+      <article class="learn-node" id="dissemination">
+        <h2>Public dissemination</h2>
+        <p class="learn-summary">
+          Technical guidance becomes actionable warnings through plain language, consistent alert levels, redundant
+          channels, and timely updates — especially for high-impact weather.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Impact-based messaging (flooding, travel, safety) not only raw numbers.</li>
+          <li>Layered channels: apps, SMS, broadcast, social, sirens — avoid single points of failure.</li>
+          <li>Standard colour codes and phrases across agencies reduce confusion.</li>
+          <li>Refresh on schedule and when warnings change — stale guidance misleads.</li>
+          <li>Two-way feedback spots confusion and rumours.</li>
+          <li>Regional languages, accessibility, and simple wording reach more people.</li>
+          <li>Balance over-warning (complacency) vs under-warning (risk).</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Weather_warning" target="_blank" rel="noopener">Weather warning — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> A forecast helps only when it arrives on time, clearly, where people actually look.
+        </p>
+      </article>
+
+      <article class="learn-node" id="verification">
+        <h2>Forecast verification</h2>
+        <p class="learn-summary">
+          Objective scores compare forecasts to observations at matched times and places. Score choice, thresholds, and
+          baselines define what “better” means — especially for probabilities.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Need forecast + trusted obs at same point/time; oceans limit coverage.</li>
+          <li>Continuous scores (MAE, bias) vs categorical (hits, false alarms, threat score).</li>
+          <li>Unbiased on average ≠ right most days — check spread and systematic offset.</li>
+          <li>Skill vs climatology or persistence avoids flattering easy forecasts.</li>
+          <li>Threshold choice changes rain yes/no metrics — keep consistent for comparisons.</li>
+          <li>Probabilistic forecasts need reliability and resolution, not only deterministic error.</li>
+          <li>Score on independent data, not training cases, to avoid overfitting praise.</li>
+          <li>Neighbourhood methods can be fairer when rain is slightly displaced.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Forecast_verification" target="_blank" rel="noopener">Forecast verification — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> “Good” is defined by the metric — verification drives real improvement.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

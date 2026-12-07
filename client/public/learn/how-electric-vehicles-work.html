@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How electric vehicles work (battery, motor, charging) — The Rabbit Hole</title>
+    <meta
+      name="description"
+      content="EV battery packs, traction motors, inverters, regenerative braking, AC and DC charging, BMS, thermal management, and onboard chargers explained."
+    />
+    <link rel="canonical" href="https://rabbitholeorg.org/learn/how-electric-vehicles-work.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/legal-theme.js"></script>
+    <link rel="stylesheet" href="/legal.css" />
+    <link rel="stylesheet" href="/learn.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="home-link" href="/">← Back to The Rabbit Hole</a>
+      <a class="home-link" href="/learn/" style="margin-top: -0.75rem; display: block">← All topic guides</a>
+      <h1>How electric vehicles work (battery, motor, charging)</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <div class="learn-intro">
+        <p>
+          A battery electric vehicle stores energy in a <strong>high-voltage pack</strong>, converts it through an
+          <strong>inverter</strong>, and spins an <strong>AC traction motor</strong> that can also generate power under
+          braking. An onboard charger handles <strong>AC</strong> filling; <strong>DC fast charging</strong> bypasses it.
+          The <strong>BMS</strong> and <strong>thermal system</strong> keep cells safe, balanced, and in their temperature
+          window — central to range, speed, and longevity.
+        </p>
+      </div>
+
+      <p>
+        <a class="learn-cta" href="/">Explore this topic interactively on The Rabbit Hole →</a>
+      </p>
+
+      <p class="learn-disclaimer">
+        Drafted with AI on The Rabbit Hole and edited for this page. Connectors, chemistries, and ratings vary by model
+        and region — treat numbers as typical ranges, not specs for one car.
+      </p>
+
+      <nav class="learn-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+          <li><a href="#overview">How EVs work</a></li>
+          <li class="sub"><a href="#battery">Lithium-ion battery pack</a></li>
+          <li class="sub"><a href="#motor">Electric traction motor</a></li>
+          <li class="sub"><a href="#inverter">Power inverter</a></li>
+          <li class="sub"><a href="#regen">Regenerative braking</a></li>
+          <li class="sub"><a href="#charging">Charging levels and ports</a></li>
+          <li class="sub"><a href="#bms">Battery management system</a></li>
+          <li class="sub"><a href="#thermal">Thermal management</a></li>
+          <li class="sub"><a href="#onboard-charger">Onboard charger</a></li>
+        </ul>
+      </nav>
+
+      <article class="learn-node" id="overview">
+        <h2>How EVs work</h2>
+        <p class="learn-summary">
+          Energy flows from the pack as DC, becomes controlled AC at the inverter, and turns the wheels through a motor —
+          often with a single-speed reduction gear. No fuel tank; far fewer moving parts than an ICE powertrain.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Pack capacity (kWh) strongly influences range; voltage is typically hundreds of volts.</li>
+          <li>Inverter sets motor frequency and voltage — the accelerator commands electronics, not fuel flow.</li>
+          <li>Permanent-magnet or induction AC motors deliver torque from zero RPM.</li>
+          <li>Regen returns energy when slowing; city driving benefits most.</li>
+          <li>BMS monitors cells, balances, and protects the pack.</li>
+          <li>AC charging uses the onboard charger; DC fast charge feeds the pack directly.</li>
+          <li>Liquid thermal control preserves range in cold weather and during fast charging.</li>
+          <li>High motor/inverter efficiency plus regen beats ICE thermal waste for energy to the wheels.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Electric_vehicle" target="_blank" rel="noopener">Electric vehicle — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Battery → inverter → motor, with regen and thermal control doing quiet efficiency work.
+        </p>
+      </article>
+
+      <article class="learn-node" id="battery">
+        <h2>Lithium-ion battery pack</h2>
+        <p class="learn-summary">
+          Thousands of cells in modules form a high-voltage pack with cooling, structure, and electronics. Chemistry and
+          packaging set energy density, cost, safety, and how capacity fades over years.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Hierarchy: cells → modules → pack; cylindrical, prismatic, or pouch formats.</li>
+          <li>Ions move between electrodes; NMC vs LFP trade density, cost, safety, and cycle life.</li>
+          <li>BMS tracks voltage, current, and temperature; balances and prevents unsafe states.</li>
+          <li>Thermal loops keep cells in range; pre-conditioning may be required before fast charge in cold.</li>
+          <li>Pack-level energy density lags cell specs because of casing, cooling, and BMS overhead.</li>
+          <li>Gradual capacity loss with cycles; daily charging often capped below 100% for longevity.</li>
+          <li>Floor-mounted pack aids crash protection, isolation, and vehicle stability.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Lithium-ion_battery" target="_blank" rel="noopener">Lithium-ion battery — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Electric_vehicle_battery" target="_blank" rel="noopener">Electric vehicle battery — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Chemistry + cooling + BMS define range, safety, and lifespan — not cell count alone.
+        </p>
+      </article>
+
+      <article class="learn-node" id="motor">
+        <h2>Electric traction motor</h2>
+        <p class="learn-summary">
+          The motor is sole propulsion — high torque from standstill, ~90% efficiency over a wide band, and reversible
+          operation for regeneration.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Instant torque enables single-speed gearboxes without clutches.</li>
+          <li>PMSM vs induction motors trade efficiency, cost, and rare-earth supply.</li>
+          <li>Regen mode returns energy instead of heating brake pads.</li>
+          <li>Inverter PWM precisely commands torque and speed.</li>
+          <li>Liquid cooling sustains high power without demagnetisation or winding damage.</li>
+          <li>Dual-motor layouts enable AWD and torque vectoring.</li>
+          <li>Motor efficiency is a major reason EVs use less energy per kilometre than ICE cars.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Electric_motor" target="_blank" rel="noopener">Electric motor — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Propulsion and generator in one — efficiency across the speed range shapes economy and performance.
+        </p>
+      </article>
+
+      <article class="learn-node" id="inverter">
+        <h2>Power inverter function</h2>
+        <p class="learn-summary">
+          The inverter converts battery DC to motor AC (and rectifies AC to DC during regen). Fast switching synthesises
+          waveforms and sets torque by varying frequency and amplitude.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Bridges DC storage and AC motor requirements.</li>
+          <li>IGBTs or MOSFETs switch at high frequency to build smooth AC.</li>
+          <li>Acts as motor controller — pedal input maps to electrical commands.</li>
+          <li>Reverses for regen, sending energy back toward the pack.</li>
+          <li>~95–98% efficiency typical; waste heat needs cooling.</li>
+          <li>Monitors current, voltage, and temperature; shuts down on faults.</li>
+          <li>Often integrated with motor and gearbox as a compact drive unit.</li>
+          <li>Filtering and shielding limit EMI to other vehicle electronics.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Power_inverter" target="_blank" rel="noopener">Power inverter — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Translator and throttle for the motor — shapes both acceleration and range.
+        </p>
+      </article>
+
+      <article class="learn-node" id="regen">
+        <h2>Regenerative braking system</h2>
+        <p class="learn-summary">
+          Deceleration drives the motor as a generator, pushing energy through the inverter into the pack. Friction brakes
+          remain for hard stops, parking, and when the battery cannot accept charge.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Reversed current flow creates braking torque at the wheels.</li>
+          <li>Stop-and-go driving recovers more energy than steady highway cruise.</li>
+          <li>Cannot replace friction brakes for maximum decel or hold at standstill.</li>
+          <li>Near-full or very cold packs limit regen acceptance.</li>
+          <li>Adjustable regen supports one-pedal driving styles.</li>
+          <li>Blended brake systems keep pedal feel consistent as regen/friction mix changes.</li>
+          <li>Less pad wear — but occasional friction use prevents rust and glazing.</li>
+          <li>Recovery capped by motor, inverter, and BMS charge limits.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Regenerative_braking" target="_blank" rel="noopener">Regenerative braking — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Recovers motion as electricity — friction brakes still essential when the pack is full or cold.
+        </p>
+      </article>
+
+      <article class="learn-node" id="charging">
+        <h2>Charging levels and ports</h2>
+        <p class="learn-summary">
+          AC levels (home/work) flow through the onboard charger; DC fast charge feeds the pack directly. Connector type,
+          onboard charger kW, and battery curve set real-world speed — not the station headline alone.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Level 1 (household AC): slow top-ups, often a few km per hour.</li>
+          <li>Level 2 AC (e.g. 240 V): common home/work option, tens of km per hour depending on kW.</li>
+          <li>DC fast: high power to ~80% in tens of minutes; taper protects cells at high SOC.</li>
+          <li>Onboard AC charger rating is the AC ceiling (e.g. 7.2 vs 11 kW).</li>
+          <li>Regional connectors: Type 1/2 AC, CCS/CHAdeMO DC, NACS adoption widening.</li>
+          <li>Charge curves taper — average kW matters more than peak marketing numbers.</li>
+          <li>Temperature, SOC, and shared stations reduce achieved power.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Charging_station" target="_blank" rel="noopener">Charging station — Wikipedia</a>
+          ·
+          <a href="https://en.wikipedia.org/wiki/Combined_Charging_System" target="_blank" rel="noopener">Combined Charging System — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Match connector, supply, and onboard AC limit — a bigger station does not always mean faster AC charging.
+        </p>
+      </article>
+
+      <article class="learn-node" id="bms">
+        <h2>Battery management system</h2>
+        <p class="learn-summary">
+          The BMS is the pack’s guardian: per-cell limits, balancing, temperature derating, SOC/SOH estimation, contactor
+          control, and charger negotiation.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Enforces safe voltage windows per cell on charge and discharge.</li>
+          <li>Balancing prevents one weak cell from limiting the whole pack.</li>
+          <li>Temperature sensors trigger cooling, heating, or power limits.</li>
+          <li>SOC and SOH estimates drive range displays — harder than voltage alone suggests.</li>
+          <li>Opens contactors on faults; monitors insulation and overcurrent.</li>
+          <li>Reports limits to inverter and charger; DC sessions negotiate with the station.</li>
+          <li>Dynamic current caps during regen and fast charge based on live cell state.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Battery_management_system" target="_blank" rel="noopener">Battery management system — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Turns many cells into a safe, predictable pack — without it, Li-ion at scale is unusable.
+        </p>
+      </article>
+
+      <article class="learn-node" id="thermal">
+        <h2>Thermal management system</h2>
+        <p class="learn-summary">
+          Liquid loops cool or heat the pack, motor, and inverter. Heat pumps link cabin comfort with battery needs;
+          fast charging is the hardest thermal workload.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Cells work best in a moderate band; cold raises resistance, heat accelerates aging.</li>
+          <li>Coolant circuits through pack; motor/inverter may share or separate loops.</li>
+          <li>Waste heat from drive units can warm a cold pack efficiently.</li>
+          <li>High charge current heats cells — charge rate drops if heat cannot be removed.</li>
+          <li>Minimising cell-to-cell temperature spread avoids uneven aging.</li>
+          <li>Heat pump ties passenger HVAC to the same thermal budget.</li>
+          <li>Air-cooled packs are simpler but limit hot-climate performance and sustained DC.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/Electric_vehicle_battery" target="_blank" rel="noopener">Electric vehicle battery — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Protect the pack first — expect slower charging or power when temperature is out of band.
+        </p>
+      </article>
+
+      <article class="learn-node" id="onboard-charger">
+        <h2>Onboard charger unit</h2>
+        <p class="learn-summary">
+          Built-in AC-to-DC conversion (with power factor correction) sets maximum AC charge rate. DC fast charging
+          bypasses this path entirely.
+        </p>
+        <h3>Key insights</h3>
+        <ul>
+          <li>Converts grid AC to DC the pack can accept; improves power factor on the supply.</li>
+          <li>Rated kW (e.g. 3.3, 7.2, 11) caps AC speed regardless of a higher-power wall box.</li>
+          <li>Weakest link: onboard unit, breaker/supply, or cable limits the session.</li>
+          <li>Tapers current near full charge per BMS profile.</li>
+          <li>Higher-power units add heat — often liquid-cooled in the car.</li>
+          <li>DC stations connect past the onboard charger for much higher power.</li>
+          <li>Sized for typical home/work AC, not DC headline speeds.</li>
+        </ul>
+        <p class="learn-resources">
+          <strong>Further reading:</strong>
+          <a href="https://en.wikipedia.org/wiki/On-board_charger" target="_blank" rel="noopener">On-board charger — Wikipedia</a>
+        </p>
+        <p class="learn-takeaway">
+          <strong>Key takeaway:</strong> Onboard kW is the hard AC ceiling — DC fast charge uses a different path.
+        </p>
+      </article>
+
+      <p>
+        <a class="learn-cta" href="/">Open this topic in the interactive map →</a>
+      </p>
+
+      <nav class="legal-nav" aria-label="Site pages">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/learn/">Topic guides</a>
+        <a href="/about.html">About</a>
+        <a href="/terms.html">Terms of Use</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="mailto:rabbithole.srk@gmail.com">Contact</a>
+      </nav>
+    </div>
+  </body>
+</html>

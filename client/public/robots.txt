@@ -1,7 +1,30 @@
 User-agent: *
 Allow: /
 
-# Block API endpoints from being indexed
+# Crawlable static pages (also listed in sitemap.xml)
+Allow: /learn/
+Allow: /learn/index.html
+Allow: /learn/how-vaccines-train-immunity.html
+Allow: /learn/how-the-stock-market-works.html
+Allow: /learn/how-credit-scores-work.html
+Allow: /learn/inflation-explained.html
+Allow: /learn/how-solar-panels-work.html
+Allow: /learn/nuclear-energy-explained.html
+Allow: /learn/how-llms-work.html
+Allow: /learn/quantum-computing-in-plain-english.html
+Allow: /learn/how-sleep-affects-memory-and-learning.html
+Allow: /learn/what-blockchain-is-beyond-cryptocurrency.html
+Allow: /learn/how-weather-forecasts-are-made.html
+Allow: /learn/how-electric-vehicles-work.html
+Allow: /learn/indias-upi-how-instant-payments-work.html
+Allow: /learn/how-misinformation-spreads-online.html
+Allow: /how-it-works.html
+Allow: /about.html
+Allow: /privacy.html
+Allow: /terms.html
+
+# Block API and error page from indexing
 Disallow: /api/
+Disallow: /404.html
 
 Sitemap: https://rabbitholeorg.org/sitemap.xml
