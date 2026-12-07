@@ -1,3 +1,4 @@
-# Copy to client/public/ads.txt and replace with your publisher id from Ad Manager.
-# https://support.google.com/admanager/answer/7544382
-google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Copy to client/public/ads.txt (or edit client/public/ads.txt) with your publisher id.
+# AdSense: use the ca-pub-… id from AdSense → Account → Account information (drop the "ca-" prefix in ads.txt).
+# https://support.google.com/adsense/answer/7532444
+google.com, pub-2557308238563547, DIRECT, f08c47fec0942fa0

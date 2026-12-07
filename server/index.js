@@ -272,6 +272,7 @@ const SCANNER_RE =
 
 /** Public root files — must not match SCANNER_RE (e.g. sitemap.xml ends in .xml). */
 const PUBLIC_ROOT_FILES = new Set([
+  '/ads.txt',
   '/robots.txt',
   '/sitemap.xml',
   '/favicon.svg',
