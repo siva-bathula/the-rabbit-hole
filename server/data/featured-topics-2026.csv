@@ -1,0 +1,366 @@
+date,topic,title,blurb,category
+2026-12-10,Why do fireflies glow in sync on some summer nights,Firefly synchronization,Thousands of beetles flash together thanks to tiny internal clocks.,science
+2026-12-11,How does caffeine wake you up without adding real energy,How caffeine works,It blocks adenosine so your brain feels less sleepy for a while.,health
+2026-12-12,What happens inside a soap bubble when it pops,Life of a soap bubble,"Thin films stretch, drain, and rupture in milliseconds.",everyday
+2026-12-13,How did ancient people navigate without GPS,Navigation before GPS,"Stars, currents, and landmarks guided ships and caravans.",history
+2026-12-14,Why does India have so many languages on one map,India's language mosaic,"History, empires, and script families shaped a multilingual nation.",india
+2026-12-15,How do magnets attract metal but not your hand,How magnets work,Aligned electron spins create fields that tug on certain metals.,science
+2026-12-16,What is monetary policy in one sitting,Monetary policy basics,Central banks steer interest rates and money supply to steady the economy.,money
+2026-12-17,How does your phone know which way is north,Phone compasses,Magnetometers and calibration turn sensor data into direction.,tech
+2026-12-18,Why do we cry when cutting onions,Onion tears explained,Sulfur compounds reach your eyes and trigger a reflex.,everyday
+2026-12-19,How did the Indus Valley cities plan drainage,Indus Valley engineering,Grid streets and covered drains reveal advanced urban planning.,history
+2026-12-20,What is herd immunity in everyday terms,Herd immunity basics,"When enough people are protected, germs struggle to spread.",health
+2026-12-21,How do airplanes stay up without flapping wings,How planes generate lift,Air moving faster over curved wings creates upward pressure.,science
+2026-12-22,Why do prices feel higher even when inflation cools,Prices vs inflation,Base effects and sticky costs shape what shoppers feel.,money
+2026-12-23,How does Wi-Fi travel through walls,Wi-Fi through walls,Radio waves weaken and scatter but often remain usable indoors.,tech
+2026-12-24,What is mindfulness and what is it not,Mindfulness clarified,Paying attention on purpose — not emptying your mind.,mind
+2026-12-25,How do monsoons form over the Indian subcontinent,How monsoons form,"Land heats faster than ocean, pulling moist air inland.",earth
+2026-12-26,Why do we have fingerprints and are they unique,Why fingerprints exist,Ridges improve grip and leave forensic patterns.,science
+2026-12-27,How do mutual funds pool many small investors,Mutual funds explained,A basket of assets managed professionally for the crowd.,money
+2026-12-28,What is the caste census debate in India about,Caste census debate,Data for policy versus privacy and social friction.,society
+2026-12-29,How does noise cancellation in headphones work,Noise cancelling headphones,Anti-sound waves cancel steady background rumble.,tech
+2026-12-30,Why does food taste bland when you have a cold,Taste when congested,Smell drives flavor more than tongue sensors alone.,health
+2026-12-31,How do coral reefs bleach and can they recover,Coral bleaching,Heat-stressed corals expel algae and may starve.,earth
+2027-01-01,What was the Silk Road really trading,The Silk Road,"Silk, spices, ideas, and disease routes across continents.",history
+2027-01-02,How does UPI differ from card networks,UPI vs card networks,Account-to-account push payments skip classic card rails.,india
+2027-01-03,Why do we procrastinate even on important goals,Why we procrastinate,Brains discount future rewards and dodge discomfort.,mind
+2027-01-04,How does a microwave heat food but not the plate,Microwave heating,Water molecules rotate in the field and friction warms food.,everyday
+2027-01-05,What is CRISPR and how does gene editing work,CRISPR basics,Guided molecular scissors snip DNA with surprising precision.,science
+2027-01-06,How vaccines train your immune system,How vaccines train immunity,Practice for your immune system before you meet the real germ.,health
+2027-01-07,Why do cities flood faster than villages in heavy rain,Urban flooding,"Concrete, drains, and lost wetlands overwhelm runoff.",society
+2027-01-08,How does compound interest grow money over decades,Compound interest,Interest earns interest — the curve that surprises savers.,money
+2027-01-09,Why is the sky blue on clear afternoons,Why the sky is blue,Shorter blue light scatters more in the atmosphere.,science
+2027-01-10,What is Ayurveda versus evidence-based medicine,Ayurveda vs evidence,Traditional practice meets modern trials and regulation.,health
+2027-01-11,How does Aadhaar authentication work without sharing your number,Aadhaar authentication,Tokenized checks prove identity with minimal exposure.,india
+2027-01-12,How the stock market actually works (beginner),Stock market for beginners,"What exchanges, shares, and prices really mean when you invest.",money
+2027-01-13,How do earthquakes happen along tectonic plates,How earthquakes happen,"Stuck plates snap, sending seismic waves through rock.",earth
+2027-01-14,What caused the 1857 revolt in India,1857 revolt causes,Greased cartridges and deeper grievances ignited rebellion.,history
+2027-01-15,How does sourdough bread rise without commercial yeast,Sourdough science,Wild microbes produce gas and acid for flavor.,everyday
+2027-01-16,How do satellites stay in orbit instead of falling,Orbital mechanics,Horizontal speed balances gravity at the right altitude.,science
+2027-01-17,What is GST and how does it change pricing in India,GST explained,One nationwide goods and services tax replaced many levies.,india
+2027-01-18,How does meditation change the brain over weeks,Meditation and the brain,Practice can thicken attention areas and calm stress circuits.,mind
+2027-01-19,Why do electric bills spike in summer,Summer electricity bills,AC load and peak pricing drive seasonal jumps.,everyday
+2027-01-20,How do vaccines differ from antibiotics,Vaccines vs antibiotics,Prevention trains immunity; antibiotics kill bacteria.,health
+2027-01-21,What is a recession and who decides we're in one,What is a recession,"Broad output and jobs weaken for months, by formal definitions.",money
+2027-01-22,How does machine learning differ from traditional programming,ML vs programming,Models learn patterns from data instead of fixed rules.,tech
+2027-01-23,Why is the Dead Sea so salty you float,Dead Sea salinity,Evaporation concentrates salts in a closed basin.,earth
+2027-01-24,How did the printing press change society,Printing press impact,Cheap books spread literacy and challenged gatekeepers.,history
+2027-01-25,How do traffic signals time green lights in Indian cities,Traffic signal timing,"Sensors, cycles, and coordination trade fairness for flow.",india
+2027-01-26,Why do people believe conspiracy theories,Conspiracy thinking,Pattern seeking plus distrust can stitch unrelated facts.,society
+2027-01-27,How does 5G differ from 4G for everyday users,5G vs 4G,More bandwidth and lower lag when coverage is solid.,tech
+2027-01-28,How credit scores work,How credit scores work,Why lenders trust a number and how everyday choices move it.,money
+2027-01-29,What is dark matter and why can't we see it,Dark matter,Gravity hints at mass that light doesn't reveal.,science
+2027-01-30,How do chip fabs make nanometer transistors,Chip fabrication,Lithography etches billions of switches on silicon.,tech
+2027-01-31,Why do Bollywood films run three hours with intermissions,Long Bollywood films,"Song, drama, and interval snacks shape theater culture.",india
+2027-02-01,How does nostalgia affect decision making,Power of nostalgia,Warm past memories skew risk and spending today.,mind
+2027-02-02,What is carbon pricing and does it work,Carbon pricing,Putting a cost on emissions nudges cleaner choices.,earth
+2027-02-03,How did zero spread from India to the world,History of zero,A placeholder digit became essential for math.,history
+2027-02-04,Why does stainless steel resist rust,Stainless steel,Chromium forms a protective oxide skin.,everyday
+2027-02-05,How do options contracts differ from buying shares,Stock options basics,Contracts grant rights without owning the stock outright.,money
+2027-02-06,What is fair use for creators online,Fair use online,Copyright law balances remix culture with creators' rights.,society
+2027-02-07,How do pacemakers keep hearts in rhythm,How pacemakers work,Tiny pulses correct slow or erratic beats.,health
+2027-02-08,Why does lightning strike the tallest object,Lightning paths,Leaders seek the easiest conductive route to ground.,science
+2027-02-09,How does BHIM and Paytm plug into UPI rails,UPI apps ecosystem,Third-party apps sit on shared NPCI infrastructure.,india
+2027-02-10,How do large language models hallucinate facts,LLM hallucinations,Fluent text without grounded retrieval can invent details.,tech
+2027-02-11,What is the placebo effect and why is it real,Placebo effect,Expectation alone can trigger measurable body changes.,mind
+2027-02-12,How do glaciers move and why are they shrinking,Glaciers moving,Ice flows downhill as climate warms the margins.,earth
+2027-02-13,Who built the Taj Mahal and at what human cost,Taj Mahal history,"Mughal vision, craftsmanship, and labor on the Yamuna.",history
+2027-02-14,Why does coffee taste bitter when over-extracted,Coffee bitterness,Hot water pulls harsh compounds from fine grounds.,everyday
+2027-02-15,How does inflation hedge with gold actually work,Gold as inflation hedge,Scarce metal sometimes tracks fear more than CPI.,money
+2027-02-16,How do recommendation algorithms choose your feed,Recommendation algorithms,Engagement signals train models to keep you scrolling.,tech
+2027-02-17,What is insulin resistance in plain language,Insulin resistance,Cells ignore insulin signals so blood sugar stays high.,health
+2027-02-18,Why do neutron stars spin so fast,Neutron star spins,Collapsed cores conserve angular momentum in tiny volumes.,science
+2027-02-19,How does the Indian Parliament pass a bill,How bills pass in India,"Lok Sabha, Rajya Sabha, and presidential assent on the route.",india
+2027-02-20,How does stress shrink your working memory,Stress and memory,Cortisol floods circuits needed for focus.,mind
+2027-02-21,What is biodiversity and why does it matter,Why biodiversity matters,Variety stabilizes food webs and medicine cabinets.,earth
+2027-02-22,How did the Cold War shape space exploration,Cold War space race,Rival superpowers funded rockets to prove technological might.,history
+2027-02-23,Why do onions caramelize when cooked slowly,Onion caramelization,"Heat breaks sugars into browner, sweeter molecules.",everyday
+2027-02-24,Inflation: why prices rise and what RBI/Fed do,Inflation and RBI/Fed,Why your rupee or dollar buys less and what central banks try to do.,money
+2027-02-25,What is net neutrality and why debate it,Net neutrality,Should all internet traffic be treated equally by ISPs?,society
+2027-02-26,How does CRISPR differ from older gene therapies,Gene therapy vs CRISPR,Editing DNA in cells versus delivering working genes.,health
+2027-02-27,How do auroras form near Earth's poles,Auroras explained,Solar wind excites atmospheric gases into colored light.,earth
+2027-02-28,How does GPS calculate your position from satellites,How GPS works,Timing signals from orbit triangulate your spot.,tech
+2027-03-01,Why is Mumbai's local train called the lifeline,Mumbai local trains,Millions ride daily through dense coastal corridors.,india
+2027-03-02,How does cognitive behavioral therapy reframe thoughts,CBT in plain English,Spot distortions and test beliefs with small experiments.,mind
+2027-03-03,What is the greenhouse effect without politics,Greenhouse effect,Certain gases trap heat that Earth radiates outward.,science
+2027-03-04,How did the Maurya Empire unify much of India,Maurya Empire,Ashoka's administration and edicts spread governance.,history
+2027-03-05,Why does bread go stale faster in the fridge,Bread staling,Starch retrogradation hardens crumbs when chilled.,everyday
+2027-03-06,How do central banks fight banking crises,Central banks in crises,Lender of last resort and liquidity to stop panics.,money
+2027-03-07,How does end-to-end encryption protect WhatsApp chats,E2E encryption,Only your devices hold keys to read messages.,tech
+2027-03-08,What is dengue and how do mosquitoes spread it,Dengue basics,Aedes mosquitoes carry viruses between human hosts.,health
+2027-03-09,Why is Venus hotter than Mercury,Venus heat puzzle,Thick CO2 atmosphere traps a runaway greenhouse.,science
+2027-03-10,How does the Green Revolution changed Indian farming,Green Revolution India,High-yield wheat and rice fed millions — with tradeoffs.,india
+2027-03-11,How does dopamine relate to motivation not just pleasure,Dopamine and motivation,Prediction errors drive seeking more than pure joy.,mind
+2027-03-12,How do hurricanes get their spin,Hurricane spin,Coriolis force organizes heat-fed storms in tropics.,earth
+2027-03-13,What was the significance of the Moon landing in 1969,Moon landing 1969,Human bootprint proved heavy-rocketry and Cold War stakes.,history
+2027-03-14,Why does metal feel colder than wood at room temperature,Metal feels colder,Metal conducts heat away from your skin faster.,everyday
+2027-03-15,How does dollar rupee exchange rate move,USD INR exchange rate,"Trade flows, rates, and sentiment shift demand.",money
+2027-03-16,What is algorithmic bias in hiring tools,Algorithmic hiring bias,Training data can bake in past discrimination.,society
+2027-03-17,How do mRNA vaccines differ from traditional shots,mRNA vs traditional vaccines,Temporary instructions versus weakened germs.,health
+2027-03-18,How do black holes bend light around them,Black holes bend light,Extreme gravity warps paths photons travel.,science
+2027-03-19,How does ISRO launch satellites on a budget,ISRO frugal launches,Smaller rockets and lean engineering cut costs.,india
+2027-03-20,What is impostor syndrome at work,Impostor syndrome,Competent people feel like frauds despite evidence.,mind
+2027-03-21,Why do deserts cool off fast at night,Desert night cooling,Dry air and sand lose heat without cloud blankets.,earth
+2027-03-22,How did the Internet begin as ARPANET,Birth of the internet,Research networks linked universities before the web.,history
+2027-03-23,How does a pressure cooker cook food faster,Pressure cookers,Higher pressure raises boiling point inside the pot.,everyday
+2027-03-24,How do credit cards make money if you pay in full,Credit card economics,Merchant fees and interest from revolvers fund perks.,money
+2027-03-25,What is open source software and who maintains it,Open source software,Public code with communities and corporate sponsors.,tech
+2027-03-26,How does fiber in diet affect gut microbes,Fiber and gut health,Microbes ferment fiber into helpful short-chain fats.,health
+2027-03-27,Why do we have seasons if Earth is always tilted,Why seasons happen,Tilt aims hemispheres toward or away from the sun yearly.,science
+2027-03-28,How does the Indian judiciary interpret the Constitution,Indian judiciary role,"Courts weigh rights, federalism, and precedent.",india
+2027-03-29,How does confirmation bias shape news consumption,Confirmation bias,We favor stories that match what we already believe.,mind
+2027-03-30,What is permafrost thaw and methane risk,Permafrost thaw,Frozen soil releases greenhouse gases when it melts.,earth
+2027-03-31,How solar panels turn sunlight into electricity,How solar panels work,Photons hit silicon and electrons start marching — the core idea.,earth
+2027-04-01,Why does yeast make dough rise,Yeast in baking,Fermentation produces CO2 bubbles trapped in gluten.,everyday
+2027-04-02,How do sovereign wealth funds invest,Sovereign wealth funds,State savings chase long horizons in global markets.,money
+2027-04-03,What is gig economy labor law fighting over,Gig worker rights,Flexibility versus benefits and minimum wages.,society
+2027-04-04,How does anesthesia turn consciousness off,How anesthesia works,Drugs interrupt signaling pathways across the brain.,health
+2027-04-05,What are neutrinos and why detect them underground,Neutrinos,Ghostly particles need shielded detectors to catch.,science
+2027-04-06,How does Jio reshape India's mobile data prices,Jio and data prices,Cheap 4G data flooded the market and apps followed.,india
+2027-04-07,How does spaced repetition boost exam prep,Spaced repetition,Reviews timed before you forget strengthen memory.,mind
+2027-04-08,How do tornadoes form in supercell storms,Tornado formation,Wind shear tilts rotating updrafts into funnels.,earth
+2027-04-09,What was the Harlem Renaissance,Harlem Renaissance,Black artists redefined American culture in the 1920s.,history
+2027-04-10,Why does salt melt ice on roads,Salt melts ice,Salt lowers freezing point so ice turns to brine.,everyday
+2027-04-11,How do property taxes fund local schools,Property taxes,"Home assessments pay for roads, parks, and classrooms.",money
+2027-04-12,How does deepfake video generation work,Deepfakes explained,Neural nets swap faces and voices in footage.,tech
+2027-04-13,What is antimicrobial resistance and why worry,Antimicrobial resistance,Overused drugs stop killing bugs we rely on.,health
+2027-04-14,How does nuclear fusion differ from fission,Fusion vs fission,Combining light nuclei versus splitting heavy ones.,science
+2027-04-15,How does the Indian Railway reservation system work,Railway reservations,"Quotas, waitlists, and dynamic pricing on millions of seats.",india
+2027-04-16,Why do optical illusions fool everyone,Optical illusions,Brains guess scenes from limited visual hints.,mind
+2027-04-17,What is ocean acidification from CO2,Ocean acidification,Extra carbon dioxide makes seawater slightly corrosive.,earth
+2027-04-18,How did the Ottoman Empire control trade routes,Ottoman trade power,Straits and caravans linked Europe to Asia.,history
+2027-04-19,How does a bicycle stay upright while moving,Bicycle stability,Steering corrections and gyroscopic effects help balance.,everyday
+2027-04-20,Nuclear energy: how it works and why people argue about it,Nuclear energy explained,"Fission heat, turbines, waste, and the safety debates in plain terms.",science
+2027-04-21,What is cancel culture versus accountability,Cancel culture debate,Public backlash online collides with proportionality.,society
+2027-04-22,How does the eye adjust focus near and far,Eye focusing,Lens shape changes to bend light onto retina.,health
+2027-04-23,Why is Pluto not a planet anymore,Pluto demotion,Clearing orbit rule reclassified the icy world.,science
+2027-04-24,How does Chandrayaan explore the Moon,Chandrayaan missions,Indian orbiters and landers map lunar south pole.,india
+2027-04-25,How does gratitude practice affect wellbeing,Gratitude practice,Noting good things can lift mood over weeks.,mind
+2027-04-26,How do wildfires spread faster in drought,Wildfire spread,Dry fuel and wind carry embers beyond fire lines.,earth
+2027-04-27,Who deciphered the Rosetta Stone,Rosetta Stone,Trilingual text unlocked Egyptian hieroglyphs.,history
+2027-04-28,Why does popcorn pop,Why popcorn pops,Trapped moisture steams until hull ruptures.,everyday
+2027-04-29,How does quantitative easing affect bonds,Quantitative easing,Central banks buy bonds to push long rates down.,money
+2027-04-30,What is ransomware and how do backups help,Ransomware basics,Encrypted files demand payment; offline copies rescue.,tech
+2027-05-01,How does cholesterol relate to heart disease,Cholesterol and heart,LDL particles can lodge in artery walls over time.,health
+2027-05-02,What is the speed of light and why is it a limit,Speed of light limit,Physics ties energy and causality to that constant.,science
+2027-05-03,How does Bangalore become India's Silicon Valley,Bangalore tech hub,Engineering colleges and startups clustered in Karnataka.,india
+2027-05-04,What is lucid dreaming and can you train it,Lucid dreaming,Awareness inside dreams with practice cues.,mind
+2027-05-05,How do El Niño events shift global weather,El Niño effects,Warm Pacific waters rearrange rain and temperature patterns.,earth
+2027-05-06,How did women's suffrage movements win the vote,Women's suffrage,"Organizing, protests, and war work shifted politics.",history
+2027-05-07,Why does boiling water at altitude take longer,Boiling at altitude,Lower air pressure means lower boiling temperature.,everyday
+2027-05-08,How do pensions differ from NPS in India,Pension vs NPS,Defined benefit promises versus market-linked pots.,money
+2027-05-09,How does Section 230 shape social media liability,Section 230 basics,US law shields platforms from many user posts.,society
+2027-05-10,How do kidneys filter blood every minute,How kidneys filter,Glomeruli sieve waste while returning nutrients.,health
+2027-05-11,How does entropy explain why mess grows,Entropy everyday,Disorder increases unless energy sorts things.,science
+2027-05-12,How does the Golden Quadrilateral highway network link India,Golden Quadrilateral,Four-lane corridors connect major metros for freight.,india
+2027-05-13,How does habit stacking build new routines,Habit stacking,Attach tiny habits to anchors you already do.,mind
+2027-05-14,What is a carbon footprint of a flight,Flight carbon footprint,Burned jet fuel releases CO2 high in the atmosphere.,earth
+2027-05-15,How did Genghis Khan reshape Eurasia,Genghis Khan impact,Pax Mongolica moved trade and genes across steppe.,history
+2027-05-16,Why does honey never spoil in the jar,Honey shelf life,Low water and acidity choke most microbes.,everyday
+2027-05-17,How do short sellers bet against a stock,Short selling,"Borrow shares, sell high, hope to buy back lower.",money
+2027-05-18,What is two-factor authentication and SIM swap risk,2FA and SIM swaps,Extra factors help unless attackers hijack your number.,tech
+2027-05-19,What is long COVID in plain terms,Long COVID,Symptoms linger months after acute infection fades.,health
+2027-05-20,How do pulsars flash like cosmic lighthouses,Pulsars,Spinning neutron stars beam radio pulses at Earth.,science
+2027-05-21,How does Ayushman Bharat health insurance work,Ayushman Bharat,Government-funded cover for hospital care for millions.,india
+2027-05-22,How does the spacing effect differ from cramming,Spacing vs cramming,Spread study beats one marathon session for retention.,mind
+2027-05-23,How do watersheds supply city drinking water,Watersheds and cities,Forests and rivers collect rain upstream of taps.,earth
+2027-05-24,What was the Haitian Revolution,Haitian Revolution,Enslaved people overthrew colonial rule in 1804.,history
+2027-05-25,Why does ice float on liquid water,Ice floats,Frozen water expands and becomes less dense.,everyday
+2027-05-26,How does fractional reserve banking create money,Fractional reserve banking,Banks lend deposits that circulate as new balances.,money
+2027-05-27,How LLMs (like ChatGPT) generate text,How LLMs generate text,"Predicting the next token at scale — not magic, just math and data.",tech
+2027-05-28,How does the flu vaccine strain get picked each year,Flu vaccine strains,Global surveillance guesses which viruses will dominate.,health
+2027-05-29,What is antimatter and why is it rare,Antimatter,Opposite-charge particles annihilate with matter.,science
+2027-05-30,How does digital India stack layer identity payments,India Stack layers,"Aadhaar, UPI, and consent rails stack services.",india
+2027-05-31,What is ego depletion controversy in psychology,Ego depletion debate,Does willpower tire out or just feel that way?,mind
+2027-06-01,How do mangrove forests protect coasts,Mangrove protection,Roots break waves and trap sediment in estuaries.,earth
+2027-06-02,How did the French Revolution change citizenship ideas,French Revolution ideas,Liberty and nation redefined rule by monarchs.,history
+2027-06-03,Why does cutting paper with scissors work,How scissors cut,Wedge blades concentrate force to shear fibers.,everyday
+2027-06-04,How do REITs let small investors own property,REITs explained,Real estate trusts trade income from buildings.,money
+2027-06-05,What is universal basic income experiment data show,UBI experiments,"Cash pilots test work, health, and poverty effects.",society
+2027-06-06,How does sunscreen block UV without blocking vitamin D entirely,Sunscreen and UV,Filters absorb rays that damage skin DNA.,health
+2027-06-07,Why do we only see one side of the Moon,Moon's near side,Tidal locking keeps one face toward Earth.,science
+2027-06-08,How does Operation Flood transform India's milk production,Operation Flood,Cooperatives turned India into a dairy powerhouse.,india
+2027-06-09,How does emotional intelligence differ from IQ,EQ vs IQ,Reading emotions and managing them aids teamwork.,mind
+2027-06-10,What is soil erosion and why farmers terrace hills,Soil erosion,Rain strips topsoil unless slopes are stepped.,earth
+2027-06-11,How did the Black Death reshape Europe,Black Death impact,Plague deaths shifted labor power and towns.,history
+2027-06-12,Why does champagne fizz when you open the bottle,Champagne bubbles,Dissolved CO2 escapes when pressure drops.,everyday
+2027-06-13,How do bond yields relate to stock prices,Bonds vs stocks,Rising yields compete for investor cash.,money
+2027-06-14,How does a VPN tunnel your traffic,VPN basics,Encrypted wrappers hide browsing from local networks.,tech
+2027-06-15,What is hypertension and the silent killer label,Hypertension basics,High pressure damages vessels before symptoms show.,health
+2027-06-16,How does photosynthesis split water using sunlight,Photosynthesis core,Chloroplasts turn light into chemical fuel.,science
+2027-06-17,How does Kochi water metro integrate boats and buses,Kochi water metro,Urban ferries link islands with road transit.,india
+2027-06-18,How does the Forgetting Curve shape study plans,Forgetting curve,Memories decay fast unless reviewed on schedule.,mind
+2027-06-19,How do plate boundaries cause tsunamis,Tsunamis from quakes,Seafloor jerks displace massive water columns.,earth
+2027-06-20,What was the Scramble for Africa,Scramble for Africa,European powers partitioned the continent in decades.,history
+2027-06-21,Why does stainless pan food stick sometimes,Sticking stainless pans,Microscopic pores grab proteins unless preheated.,everyday
+2027-06-22,Quantum computing in plain English,Quantum computing plain English,"Qubits, superposition, and what problems quantum might someday tackle.",tech
+2027-06-23,What is dark patterns in app design,Dark patterns UX,Interfaces nudge you into choices you didn't intend.,tech
+2027-06-24,How does altitude sickness happen on treks,Altitude sickness,Thin air starves tissues until acclimatization.,health
+2027-06-25,What is exoplanet transit method for discovery,Finding exoplanets,Dimming stars reveal planets crossing their disks.,science
+2027-06-26,How does the Northeast monsoon differ from Southwest,Northeast monsoon,Winter winds bring rain mainly to Tamil Nadu coast.,india
+2027-06-27,How does flow state feel in sports and work,Flow state,Challenge and skill merge into focused absorption.,mind
+2027-06-28,What is microplastic in drinking water,Microplastics in water,Tiny polymer fibers shed from clothes and bottles.,earth
+2027-06-29,How did the Marshall Plan rebuild Europe,Marshall Plan,US aid rebuilt industry and contained communism.,history
+2027-06-30,Why does a whistling kettle scream,Whistling kettles,Steam jets resonate through a narrow spout.,everyday
+2027-07-01,How do derivatives hedge farm crop prices,Crop price hedging,Futures lock in prices before harvest uncertainty.,money
+2027-07-02,What is digital divide in rural India,Digital divide India,"Coverage, literacy, and cost keep many offline.",society
+2027-07-03,How does pasteurization kill germs in milk,Pasteurization,Gentle heat knocks down pathogens without boiling.,health
+2027-07-04,Why is iron core important for Earth's magnetic field,Earth's iron core,Molten metal motion generates our magnetosphere.,science
+2027-07-05,How does the Sundarbans protect Bengal from cyclones,Sundarbans barrier,Mangroves and mudflats absorb storm surges.,india
+2027-07-06,How does stereotype threat affect test scores,Stereotype threat,Fear of confirming bias can sap performance.,mind
+2027-07-07,How do bees pollinate crops we eat daily,Bee pollination,Insects move pollen so fruits and seeds form.,earth
+2027-07-08,How did the Berlin Wall fall in 1989,Fall of Berlin Wall,Protests and policy shifts opened divided Germany.,history
+2027-07-09,Why does bread crust brown in the oven,Maillard reaction bread,Heat drives amino-sugar browning on the surface.,everyday
+2027-07-10,How does LTCG tax on stocks work in India,LTCG tax India,Long-term gains above thresholds face set rates.,money
+2027-07-11,How does CAPTCHA prove you are human,CAPTCHA bots,Puzzles exploit gaps between human and bot vision.,tech
+2027-07-12,What is gut-brain axis in digestion and mood,Gut-brain axis,Nerves and microbes talk to your brain.,health
+2027-07-13,How does general relativity predict GPS drift,GPS and relativity,Clocks in orbit tick faster; models correct time.,science
+2027-07-14,How does Make in India aim to grow manufacturing,Make in India,Incentives and PLI schemes lure factories domestic.,india
+2027-07-15,How does misinformation echo chambers form online,Echo chambers,Homogeneous feeds reinforce one-sided narratives.,mind
+2027-07-16,What is renewable energy storage with batteries,Grid battery storage,Big packs soak solar surplus for evening peaks.,earth
+2027-07-17,Who were the Harappan city traders,Harappan trade,Seals and weights hint at Indus commerce networks.,history
+2027-07-18,Why does cutting plastic produce static,Plastic static,Friction strips electrons leaving charged surfaces.,everyday
+2027-07-19,How do credit bureaus score loan repayment,Credit bureau scoring,Payment history and utilization feed risk models.,money
+2027-07-20,What is phishing email and how to spot it,Phishing emails,Fake senders lure clicks to steal credentials.,tech
+2027-07-21,How does yoga affect flexibility and stress,Yoga benefits,Breath and poses combine mobility with calm.,health
+2027-07-22,What is the Fermi paradox about alien life,Fermi paradox,Vast universe yet no clear contact — why?,science
+2027-07-23,How does the National Green Tribunal enforce rules,National Green Tribunal,Courts hear environmental cases with fast tracks.,india
+2027-07-24,India's UPI: how instant payments work,India UPI instant payments,Phone to phone in seconds — the rails behind India's payment revolution.,india
+2027-07-25,How do coral spawning events sync on full moons,Coral spawning,Light and temperature cues trigger mass release.,earth
+2027-07-26,What was the Renaissance and why start in Italy,Italian Renaissance,Wealthy city-states funded art and humanist inquiry.,history
+2027-07-27,Why does a rolling ball eventually stop,Friction stops balls,Contact forces dissipate kinetic energy as heat.,everyday
+2027-07-28,How does demat account hold shares electronically,Demat accounts,Securities sit in digital entries at depositories.,money
+2027-07-29,What is surveillance capitalism,Surveillance capitalism,Free services monetize behavioral data predictions.,society
+2027-07-30,How do braces straighten teeth over years,How braces work,Gentle force reshapes bone around moving teeth.,health
+2027-07-31,How does sound travel faster in water than air,Sound in water,Closer molecules pass vibrations more quickly.,science
+2027-08-01,How does the Chipko movement save forests,Chipko movement,Villagers hugged trees to block logging contracts.,india
+2027-08-02,How does active recall beat re-reading notes,Active recall,Testing yourself strengthens memory more than highlighting.,mind
+2027-08-03,What is acid rain and how is it reduced,Acid rain,Sulfur and nitrogen oxides acidify precipitation.,earth
+2027-08-04,How did the microscope reveal microorganisms,Microscope history,Lenses unveiled bacteria reshaping medicine.,history
+2027-08-05,Why does refrigeration slow food spoilage,Refrigeration slows spoilage,Cold slows microbe growth and chemical reactions.,everyday
+2027-08-06,How does SIP investing smooth market volatility,SIP investing,Regular small buys average purchase prices over time.,money
+2027-08-07,How sleep affects memory and learning,"Sleep, memory, and learning",Why all-nighters backfire and what your brain does while you sleep.,mind
+2027-08-08,What is insulin and who needs injections,Insulin basics,Hormone lowers blood sugar; some bodies lack it.,health
+2027-08-09,Why do rocket stages fall away during launch,Rocket staging,Shedding dead weight improves fuel efficiency.,science
+2027-08-10,How does ONDC aim to open ecommerce in India,ONDC open commerce,Interoperable protocols let sellers/list on many apps.,india
+2027-08-11,How does decision fatigue affect evening choices,Decision fatigue,Too many decisions erode willpower later in day.,mind
+2027-08-12,How do kelp forests store carbon underwater,Kelp carbon storage,Fast-growing algae lock carbon until they decay.,earth
+2027-08-13,What was the Meiji Restoration in Japan,Meiji Restoration,Modernization reforms ended feudal shogunate rule.,history
+2027-08-14,Why does soap cut grease on dishes,Soap and grease,Molecules hide oil in water-soluble micelles.,everyday
+2027-08-15,How do angel investors differ from VCs,Angels vs VCs,Individuals bet early; funds write bigger checks.,money
+2027-08-16,What is right to repair for gadgets,Right to repair,Owners want manuals and parts to fix devices.,society
+2027-08-17,How does the lymphatic system fight infection,Lymphatic system,Vessels carry immune cells and drain fluid.,health
+2027-08-18,What is Schrödinger's cat thought experiment,Schrödinger's cat,Quantum superposition illustrated with a fictional feline.,science
+2027-08-19,How does Vande Bharat express train upgrade speed,Vande Bharat trains,Indigenous sets cut journey time on key routes.,india
+2027-08-20,How does stereoscopic vision give depth perception,Depth perception,Two eyes triangulate distance from parallax.,mind
+2027-08-21,What is desertification in the Sahel,Sahel desertification,Overgrazing and drought push drylands southward.,earth
+2027-08-22,How did the Suez Canal change shipping routes,Suez Canal,Short cut linked Mediterranean to Red Sea trade.,history
+2027-08-23,Why does bread rise twice in some recipes,Double rise bread,Second ferment develops flavor and airy crumb.,everyday
+2027-08-24,How does EPF retirement savings work for salaried Indians,EPF savings,Employer and employee contributions compound tax-free.,money
+2027-08-25,How does TLS handshake secure websites,TLS handshake,Browsers and servers agree keys before HTTPS data.,tech
+2027-08-26,What blockchain is (beyond cryptocurrency),Blockchain beyond crypto,Shared ledgers and trust without a middleman — uses beyond coins.,tech
+2027-08-27,How do superconductors lose electrical resistance,Superconductors,Certain materials conduct perfectly below critical temp.,science
+2027-08-28,How does the Uniform Civil Code debate unfold,Uniform Civil Code debate,Single family law versus religious personal codes.,india
+2027-08-29,How does journaling help process emotions,Journaling benefits,Writing externalizes loops rumbling in your head.,mind
+2027-08-30,How do volcanoes form island chains like Hawaii,Volcanic island chains,Hotspots punch magma through moving tectonic plates.,earth
+2027-08-31,What was the Partition of India in 1947,Partition of 1947,Independence split British India amid mass migration.,history
+2027-09-01,Why does shaking ketchup help it pour,Ketchup rheology,Shear thins the sauce so it flows.,everyday
+2027-09-02,How does inflation index bonds protect savers,Inflation-indexed bonds,Principal adjusts with CPI to preserve buying power.,money
+2027-09-03,What is zero-day vulnerability in software,Zero-day exploits,Unknown flaws attackers use before patches ship.,tech
+2027-09-04,How does fiber internet differ from copper DSL,Fiber vs DSL,Light pulses beat electrical signals for speed.,tech
+2027-09-05,What is the microbiome on your skin,Skin microbiome,Bacteria communities defend and communicate with skin.,health
+2027-09-06,How does the James Webb Space Telescope see infrared,Webb infrared vision,Cold mirrors catch heat glow from early galaxies.,science
+2027-09-07,How does tiger conservation work in Indian reserves,Tiger reserves India,Corridors and patrols aim to stabilize populations.,india
+2027-09-08,How does the bandwagon effect sway elections,Bandwagon effect,People lean toward perceived winning sides.,mind
+2027-09-09,What is groundwater depletion in Punjab farms,Punjab groundwater,Free electricity pumps water faster than rain refills.,earth
+2027-09-10,How did the Enlightenment fuel democracy ideas,Enlightenment ideas,"Reason, rights, and science challenged divine rule.",history
+2027-09-11,Why does metal expand when heated,Thermal expansion,Atoms jiggle farther apart raising volume.,everyday
+2027-09-12,How do startups value themselves before revenue,Startup valuations,"Story, team, and comps justify pre-money tags.",money
+2027-09-13,What is hate speech law versus free speech,Hate speech debate,Societies draw lines between harm and dissent.,society
+2027-09-14,How does dialysis replace failing kidneys temporarily,Dialysis basics,Machines filter blood when kidneys can't.,health
+2027-09-15,What is the double slit experiment in quantum physics,Double slit experiment,Particles behave like waves when unobserved paths.,science
+2027-09-16,How does the Sardar Sarovar Dam balance water and displacement,Sardar Sarovar Dam,Irrigation gains versus communities relocated.,india
+2027-09-17,How does the bystander effect reduce helping,Bystander effect,Diffuse responsibility when crowds witness harm.,mind
+2027-09-18,How do peatlands store more carbon than forests,Peatland carbon,Waterlogged bogs limit decay locking carbon.,earth
+2027-09-19,What was the Rwandan genocide and aftermath,Rwandan genocide,1994 mass violence reshaped central African politics.,history
+2027-09-20,Why does whistling need narrowed lips,Whistling physics,Airstream edge tone sets resonant frequency.,everyday
+2027-09-21,How does reverse repo rate tool work for RBI,Reverse repo rate,RBI pays banks to park excess cash overnight.,money
+2027-09-22,How does GPS spoofing fool navigation systems,GPS spoofing,Fake signals trick receivers about location.,tech
+2027-09-23,What is omega-3 and do supplements help,Omega-3 fats,Fish oils support membranes; diet often enough.,health
+2027-09-24,How does CRISPR base editing differ from cutting,Base editing,Chemical swaps change letters without double breaks.,science
+2027-09-25,How does the Delhi Metro expand ridership,Delhi Metro growth,Ring lines and last-mile buses feed stations.,india
+2027-09-26,How does priming subtly influence behavior,Priming psychology,Earlier cues can nudge later choices unconsciously.,mind
+2027-09-27,What is ice sheet collapse risk in Greenland,Greenland ice sheet,Meltwater speeds sliding ice toward warming seas.,earth
+2027-09-28,How did penicillin discovery change medicine,Penicillin discovery,First antibiotic tamed once-deadly infections.,history
+2027-09-29,How weather forecasts are made,How weather forecasts work,"Models, satellites, and why the five-day outlook is never perfect.",earth
+2027-09-30,How does depreciation affect company taxes,Depreciation taxes,Spreading asset costs lowers taxable income.,money
+2027-10-01,What is AI alignment problem in plain terms,AI alignment,Making powerful systems pursue human-intended goals.,tech
+2027-10-02,How does asthma inflame airways,Asthma basics,Triggers tighten passages and swell lining.,health
+2027-10-03,Why is entropy linked to the arrow of time,Arrow of time,Macro events trend toward more probable disorder.,science
+2027-10-04,How does cooperative federalism work in India,Cooperative federalism,Centre and states share schemes and tax pools.,india
+2027-10-05,How does chunking help remember phone numbers,Memory chunking,Group digits into familiar patterns to recall.,mind
+2027-10-06,How do mangroves shelter fish nurseries,Mangrove nurseries,Roots hide juveniles from predators in brackish water.,earth
+2027-10-07,What was the Bronze Age collapse,Bronze Age collapse,Trade networks failed around 1200 BCE civilizations.,history
+2027-10-08,Why does aluminum foil shiny side matter little,Aluminum foil myth,Manufacturing shine side doesn't change heat much.,everyday
+2027-10-09,How does dollar cost averaging reduce regret,Dollar cost averaging,Steady investing avoids betting one bad day.,money
+2027-10-10,What is shadow banning on social platforms,Shadow banning,Reach quietly cut without notifying the poster.,society
+2027-10-11,How does melatonin regulate sleep timing,Melatonin and sleep,Darkness cues pineal gland to release hormone.,health
+2027-10-12,How do gravitational waves ripple spacetime,Gravitational waves,Massive mergers send distortions at light speed.,science
+2027-10-13,How does Namami Gange clean the Ganga river,Namami Gange,Sewage treatment and inspections along the basin.,india
+2027-10-14,How does the Dunning-Kruger effect misjudge skill,Dunning-Kruger effect,Low skill can inflate confidence before learning.,mind
+2027-10-15,What is coral triangle biodiversity hotspot,Coral Triangle,Indo-Pacific reefs hold richest marine species mix.,earth
+2027-10-16,How did the Abacus speed calculation in Asia,Abacus history,Beads on rods let merchants tally quickly.,history
+2027-10-17,Why does food microwave unevenly,Microwave hot spots,Standing waves create warm and cool zones.,everyday
+2027-10-18,How does bankruptcy law protect debtors and creditors,Bankruptcy basics,Courts restructure or liquidate to settle debts.,money
+2027-10-19,"How electric vehicles work (battery, motor, charging)",Electric vehicles explained,"Batteries store energy, motors spin wheels, chargers refill the pack.",tech
+2027-10-20,What is herd immunity threshold for measles,Measles herd threshold,Very high vaccination rates needed to block spread.,health
+2027-10-21,How does nuclear waste get stored long term,Nuclear waste storage,Shielded casks and geological repositories isolate heat.,science
+2027-10-22,How does the Smart Cities Mission upgrade urban India,Smart Cities Mission,Sensors and dashboards pilot better services.,india
+2027-10-23,How does mental rehearsal improve athletes,Mental rehearsal,Imagining moves primes motor pathways.,mind
+2027-10-24,How do pollinator declines threaten food supply,Pollinator decline,Fewer bees mean lower yields for many crops.,earth
+2027-10-25,What was the Battle of Plassey's role in British rule,Battle of Plassey,East India Company foothold grew after 1757.,history
+2027-10-26,Why does boiling egg yolk turn solid,Boiled egg chemistry,Heat denatures proteins into firm gel.,everyday
+2027-10-27,How does repo rate affect home loan EMIs in India,Repo rate and EMIs,RBI moves ripple into bank lending rates.,money
+2027-10-28,What is catfishing on dating apps,Catfishing online,Fake personas lure trust for scams or ego.,society
+2027-10-29,How does the appendix possibly help gut immunity,Appendix function,Reservoir for beneficial bacteria after illness.,health
+2027-10-30,What is the Great Red Spot on Jupiter,Jupiter's red spot,Giant storm swirling for centuries in clouds.,science
+2027-10-31,How does Kerala's literacy movement succeed,Kerala literacy,Grassroots campaigns raised India's highest literacy.,india
+2027-11-01,How does mindfulness-based stress reduction work,MBSR program,Eight-week curriculum blends meditation and yoga.,mind
+2027-11-02,What is urban heat island effect,Urban heat islands,Cities run hotter than countryside at night.,earth
+2027-11-03,How did the Titanic disaster change maritime law,Titanic safety laws,More lifeboats and iceberg patrols followed.,history
+2027-11-04,Why does cutting lemon smell strong instantly,Lemon oil release,Ruptured vesicles spray aromatic citrus oils.,everyday
+2027-11-05,How do sovereign bonds differ from corporate bonds,Sovereign vs corporate bonds,Governments versus companies borrow with different risk.,money
+2027-11-06,How does biometric Aadhaar authentication use fingerprints,Aadhaar biometrics,Hashed templates match live scans at service points.,india
+2027-11-07,What is doomscrolling and how to break it,Doomscrolling habit,Endless bad news feeds anxiety loops.,mind
+2027-11-08,How do hydroelectric dams generate electricity,Hydroelectric power,Stored water spins turbines through penstocks.,earth
+2027-11-09,What was the Magna Carta,Magna Carta,1215 charter limited English king's arbitrary power.,history
+2027-11-10,Why does pizza cheese stretch,Mozzarella stretch,Protein matrix traps fat and water when melted.,everyday
+2027-11-11,How does TDS on salary work in India,TDS on salary,Employers withhold tax at source each month.,money
+2027-11-12,How does OAuth let you log in with Google,OAuth login,Tokens grant access without sharing passwords.,tech
+2027-11-13,What is blue light and does night mode help sleep,Blue light sleep,Evening screens delay melatonin; dim warm tones help.,health
+2027-11-14,How does the periodic table organize elements,Periodic table,Atomic number patterns repeat chemical properties.,science
+2027-11-15,How does the Northeast India connectivity projects link states,Northeast connectivity,Bridges and rail reduce isolation in hills.,india
+2027-11-16,How misinformation spreads online,How misinformation spreads,"Algorithms, emotion, and why false stories can outrun facts.",society
+2027-11-17,What is ocean dead zone from fertilizer runoff,Ocean dead zones,Nutrients bloom algae that suffocate sea life.,earth
+2027-11-18,How did the transistor enable modern computing,Transistor history,Tiny switches replaced bulky vacuum tubes.,history
+2027-11-19,Why does cutting hot peppers burn hands,Capsaicin burn,Oil-soluble heat compound sticks to skin.,everyday
+2027-11-20,How does P/E ratio value a company,P/E ratio,Price divided by earnings hints growth expectations.,money
+2027-11-21,What is astroturfing fake grassroots online,Astroturfing,Sponsored campaigns mimic organic public support.,society
+2027-11-22,How does chiropractic care claim to help backs,Chiropractic basics,Spinal adjustments aim to relieve joint restrictions.,health
+2027-11-23,Why is water wet as a chemistry question,Why water feels wet,Hydrogen bonds let water cling to surfaces.,science
+2027-11-24,How does the Public Distribution System subsidize grain,PDS subsidies,Ration shops deliver discounted staples via FPS.,india
+2027-11-25,How does retrieval practice improve long-term memory,Retrieval practice,Pulling facts out strengthens pathways more than reading.,mind
+2027-11-26,How do sand dunes migrate in deserts,Moving sand dunes,Wind piles grains until slopes collapse forward.,earth
+2027-11-27,What was the Cuban Missile Crisis,Cuban Missile Crisis,1962 standoff nearly triggered US-Soviet nuclear war.,history
+2027-11-28,Why does a guitar string pitch rise when tightened,Guitar string tension,Tighter strings vibrate faster producing higher notes.,everyday
+2027-11-29,How does futures market discover commodity prices,Futures markets,Contracts aggregate expectations about tomorrow's supply.,money
+2027-11-30,How does password manager encryption work,Password managers,Master password unlocks vault of unique credentials.,tech
+2027-12-01,What is HPV vaccine and cancer prevention,HPV vaccine,Shots block viruses that cause cervical cancers.,health
+2027-12-02,How does time dilation work near light speed,Time dilation,Fast clocks tick slower relative to stationary observers.,science
+2027-12-03,How does Bengaluru lake rejuvenation fight foam,Lake rejuvenation,Sewage diversion and wetlands cut toxic froth.,india
+2027-12-04,How does emotional contagion spread in groups,Emotional contagion,Mimicry and tone copy mood across teams.,mind
+2027-12-05,What is permafrost carbon bomb hypothesis,Permafrost carbon risk,Thaw could release vast stored greenhouse gases.,earth
+2027-12-06,How did the Wright brothers achieve powered flight,Wright brothers flight,Wing warping and engine thrust at Kitty Hawk.,history
+2027-12-07,Why does rice expand when cooked,Cooking rice expansion,Starch granules absorb water and swell.,everyday
+2027-12-08,How does angel tax affect Indian startups,Angel tax India,Valuation scrutiny on early share premiums.,money
+2027-12-09,What is botnet and how devices get enrolled,Botnets,Malware herds hacked gadgets for spam or DDoS.,tech

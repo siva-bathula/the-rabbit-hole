@@ -38,7 +38,9 @@ import {
   saveMode, loadMode,
   saveExplainMode, loadExplainMode,
   loadColorTheme,
-  serializeShareSnap, deserializeShareSnap,
+  serializeShareSnap,
+  deserializeShareSnap,
+  deserializeStoredSnap,
   capSessionsByRecency,
   MAX_SAVED_SESSIONS,
   isStorageQuotaError,
@@ -46,10 +48,10 @@ import {
 import { graphPrimaryRootId } from './lib/graphRoot.js';
 import {
   FEATURED_EXPLORATION,
-  FEATURED_EXPLORATION_MODE,
   FEATURED_EXPLORATION_PATH,
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
+import { fetchFeaturedToday } from './lib/featuredApi.js';
 import { logSearchStart } from './lib/logSearch.js';
 import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
 
@@ -180,6 +182,9 @@ export default function App() {
   // Static topic picks — refreshed each time the user navigates to the search screen.
   // Held here (not inside SearchBar) so StrictMode double-mount doesn't reshuffle them.
   const [staticPicks, setStaticPicks] = useState(() => getRandomN(STATIC_TOPICS, 4));
+
+  /** Daily featured exploration from GET /api/featured/today (full snapshot when ready). */
+  const [featuredToday, setFeaturedToday] = useState(null);
 
   // Mode — initialised from localStorage (#4)
   const [mode, setMode] = useState(() => loadMode());
@@ -531,31 +536,93 @@ export default function App() {
     syncSessionFromLiveGraph();
   }, [graphData, pathIds, phase, isExploring, shareId, syncSessionFromLiveGraph]);
 
-  const openFeaturedExploration = useCallback(() => {
-    saveMode(FEATURED_EXPLORATION_MODE);
-    setMode(FEATURED_EXPLORATION_MODE);
+  useEffect(() => {
+    if (phase !== 'search') return;
+    let cancelled = false;
+    fetchFeaturedToday()
+      .then((data) => {
+        if (!cancelled) setFeaturedToday(data);
+      })
+      .catch((err) => {
+        console.warn('[featured] home load failed:', err);
+        if (!cancelled) setFeaturedToday(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [phase]);
 
-    const snap = getFeaturedExplorationSnap();
+  const featuredHomeCard = useMemo(() => {
+    if (featuredToday?.meta?.title) {
+      return {
+        title: featuredToday.meta.title,
+        blurb: featuredToday.meta.blurb,
+        nodeCount: featuredToday.ready ? featuredToday.meta.nodeCount : null,
+        ready: Boolean(featuredToday.ready),
+        dateKey: featuredToday.dateKey,
+      };
+    }
+    return {
+      ...FEATURED_EXPLORATION,
+      ready: true,
+      dateKey: null,
+    };
+  }, [featuredToday]);
+
+  const openFeaturedExploration = useCallback(() => {
+    const viewMode = loadMode();
+    saveMode(viewMode);
+    setMode(viewMode);
+
+    let useApi =
+      featuredToday?.ready && featuredToday.snapshot?.graphData?.nodes?.length;
+    let snap;
+    try {
+      snap = useApi
+        ? deserializeStoredSnap(featuredToday.snapshot)
+        : getFeaturedExplorationSnap();
+    } catch (err) {
+      console.error('[featured] restore snapshot failed:', err);
+      useApi = false;
+      snap = getFeaturedExplorationSnap();
+    }
+    const topic = useApi ? featuredToday.meta.topic : FEATURED_EXPLORATION.topic;
+    const pathIds = useApi
+      ? featuredToday.explorationPathIds || []
+      : FEATURED_EXPLORATION_PATH;
+
+    if (!useApi && featuredToday?.meta?.title && featuredToday.ready === false) {
+      showActionStatus('Today’s map is still preparing — opening the sample exploration');
+    }
+
     resetSessionPath();
+    restoredRef.current = true;
     restore(snap);
     setShareId(null);
-    setCurrentTopic(FEATURED_EXPLORATION.topic);
-    replacePath(
-      filterPathToGraph(FEATURED_EXPLORATION_PATH, snap.graphData.nodes),
-    );
+    setCurrentTopic(topic);
+    replacePath(filterPathToGraph(pathIds, snap.graphData.nodes));
     setPhase('graph');
     setActiveSessionId(null);
     setSelectedNode(null);
     setGraphInteractionEpoch((n) => n + 1);
     showActionStatus(
-      'Sample Slow Burn — use Next in the sidebar · Add subtopics to grow branches · Graph view in the toolbar',
+      viewMode === 'slow'
+        ? 'Today’s exploration — use Next in the sidebar or switch to graph view in the toolbar'
+        : 'Today’s exploration — tap nodes to read prefetched explanations',
     );
-    trackInteraction('sample_exploration_open');
-    window.setTimeout(() => {
-      setToolbarTourOpen(true);
-      trackInteraction('tour_start');
-    }, 550);
+    trackInteraction('featured_exploration_open', {
+      date_key: featuredToday?.dateKey || 'fallback',
+      ready: Boolean(useApi),
+    });
+    if (!useApi) {
+      trackInteraction('sample_exploration_open');
+      window.setTimeout(() => {
+        setToolbarTourOpen(true);
+        trackInteraction('tour_start');
+      }, 550);
+    }
   }, [
+    featuredToday,
     restore,
     resetSessionPath,
     replacePath,
@@ -1419,7 +1486,7 @@ export default function App() {
           searchHistory={searchHistory}
           onOpenSharedGraph={openSharedGraph}
           onOpenFeaturedExploration={openFeaturedExploration}
-          featuredExploration={FEATURED_EXPLORATION}
+          featuredExploration={featuredHomeCard}
           requestNotice={
             error
               ? {

@@ -99,10 +99,15 @@ function deserializeSnap(raw) {
     parentLabelOf: new Map(raw.parentLabelOf),
     originalPosition: new Map(raw.originalPosition),
     explanationCache: new Map(raw.explanationCache),
-    expandDataCache: new Map(raw.expandDataCache),
+    expandDataCache: new Map(raw.expandDataCache || []),
     comparisonSubjects: raw.comparisonSubjects ?? null,
     comparisonAlignment: raw.comparisonAlignment ?? null,
   };
+}
+
+/** Featured exploration / live persistence — API snapshot → restore(). */
+export function deserializeStoredSnap(raw) {
+  return deserializeSnap(raw);
 }
 
 // ─── Live graph ───────────────────────────────────────────────────────────────

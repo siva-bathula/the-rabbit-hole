@@ -420,13 +420,15 @@ export default function SearchBar({
 
             {featuredExploration && onOpenFeaturedExploration && (
               <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left">
-                <p className="rh-home-label text-center mb-2">See how it works</p>
+                <p className="rh-home-label text-center mb-2">Today&apos;s exploration</p>
                 <button
                   type="button"
-                  onClick={onOpenFeaturedExploration}
+                  onClick={() => onOpenFeaturedExploration()}
+                  aria-disabled={featuredExploration.ready === false}
                   className="rh-home-panel w-full px-4 py-3.5 rounded-2xl text-left transition-all
                     hover:border-purple-500/40 border border-purple-500/25
-                    bg-gradient-to-br from-purple-500/10 to-transparent active:scale-[0.99]"
+                    bg-gradient-to-br from-purple-500/10 to-transparent active:scale-[0.99]
+                    aria-disabled:opacity-70 aria-disabled:cursor-wait"
                 >
                   <div className="flex items-start gap-3">
                     <span
@@ -444,7 +446,9 @@ export default function SearchBar({
                         {featuredExploration.blurb}
                       </p>
                       <p className="text-[10px] font-medium text-purple-300/90 mt-2">
-                        {featuredExploration.nodeCount} nodes · sample explanations included · Open map →
+                        {featuredExploration.ready === false
+                          ? 'Map is still preparing — tap to try the sample map'
+                          : `${featuredExploration.nodeCount ?? '…'} nodes · explanations ready on root & subtopics · Open map →`}
                       </p>
                     </div>
                   </div>

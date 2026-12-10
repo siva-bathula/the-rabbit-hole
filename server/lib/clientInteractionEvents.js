@@ -4,6 +4,7 @@ export const CLIENT_EVENT_NAMES = new Set([
   'screen_view',
   'search_start',
   'sample_exploration_open',
+  'featured_exploration_open',
   'tour_start',
   'tour_exit',
   'tour_complete',
