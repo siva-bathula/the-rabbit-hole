@@ -631,6 +631,39 @@ export default function App() {
     setGraphInteractionEpoch,
   ]);
 
+  const openSampleExploration = useCallback(() => {
+    const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
+    saveMode(viewMode);
+    setMode(viewMode);
+    const snap = getFeaturedExplorationSnap();
+
+    resetSessionPath();
+    restoredRef.current = true;
+    restore(snap);
+    setShareId(null);
+    setCurrentTopic(FEATURED_EXPLORATION.topic);
+    replacePath(filterPathToGraph(FEATURED_EXPLORATION_PATH, snap.graphData.nodes));
+    setPhase('graph');
+    setActiveSessionId(null);
+    setSelectedNode(null);
+    setGraphInteractionEpoch((n) => n + 1);
+    showActionStatus(
+      'Sample map — use Next in the sidebar or switch to graph view in the toolbar',
+    );
+    trackInteraction('sample_exploration_open');
+    window.setTimeout(() => {
+      setToolbarTourOpen(true);
+      trackInteraction('tour_start');
+    }, 550);
+  }, [
+    restore,
+    resetSessionPath,
+    replacePath,
+    showActionStatus,
+    setSelectedNode,
+    setGraphInteractionEpoch,
+  ]);
+
   const openSharedGraph = useCallback((rawId) => {
     const shareId = String(rawId || '').trim();
     if (!/^[a-z0-9]{8}$/.test(shareId)) return false;
@@ -1486,6 +1519,7 @@ export default function App() {
           searchHistory={searchHistory}
           onOpenSharedGraph={openSharedGraph}
           onOpenFeaturedExploration={openFeaturedExploration}
+          onOpenSampleExploration={openSampleExploration}
           featuredExploration={featuredHomeCard}
           requestNotice={
             error

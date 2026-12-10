@@ -86,6 +86,7 @@ export default function SearchBar({
   searchHistory = [],
   onOpenSharedGraph,
   onOpenFeaturedExploration,
+  onOpenSampleExploration,
   featuredExploration = null,
   requestNotice = null,
   onCancelExplore,
@@ -342,12 +343,28 @@ export default function SearchBar({
             <p className="rh-text-muted text-[0.9375rem] sm:text-base mb-3 leading-snug max-w-md mx-auto text-balance">
               Not another answer box — an interactive map you click through, branch by branch.
             </p>
-            <a
-              href="/how-it-works.html"
-              className="inline-block mb-8 text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
-            >
-              How it works
-            </a>
+            <div className="mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <a
+                href="/how-it-works.html"
+                className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+              >
+                How it works
+              </a>
+              {onOpenSampleExploration && (
+                <>
+                  <span className="text-purple-500/35 text-sm select-none" aria-hidden>
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onOpenSampleExploration}
+                    className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+                  >
+                    Take A Tour
+                  </button>
+                </>
+              )}
+            </div>
 
             {/* Search form */}
             <form onSubmit={handleSubmit} className="relative">
@@ -447,7 +464,7 @@ export default function SearchBar({
                       </p>
                       <p className="text-[10px] font-medium text-purple-300/90 mt-2">
                         {featuredExploration.ready === false
-                          ? 'Map is still preparing — tap to try the sample map'
+                          ? 'Map is still preparing — check back soon'
                           : `${featuredExploration.nodeCount ?? '…'} nodes · explanations ready on root & subtopics · Open map →`}
                       </p>
                     </div>
