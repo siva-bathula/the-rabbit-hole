@@ -7,7 +7,7 @@ let todaySlot = { dateKey: null, pack: null, loaded: false };
 /** Optional ?date= previews — at most one Firestore read per date per process. */
 const previewByDate = new Map();
 
-const DAY_CHECK_MS = 30 * 60 * 1000;
+const RETRY_WARM_MS = 30 * 60 * 1000;
 
 function isTodayDateKey(dateKey) {
   return dateKey === getFeaturedDateKey();
@@ -15,7 +15,7 @@ function isTodayDateKey(dateKey) {
 
 export function isFeaturedCacheReadyForToday() {
   const dateKey = getFeaturedDateKey();
-  return todaySlot.dateKey === dateKey && todaySlot.loaded;
+  return todaySlot.dateKey === dateKey && todaySlot.loaded && todaySlot.pack != null;
 }
 
 /**
@@ -50,17 +50,23 @@ export async function warmFeaturedPackCache(dateKey) {
 }
 
 /**
- * Load today's pack into memory on boot; refresh when the IST calendar day changes.
+ * Boot + periodic re-read from Firestore. Calls `onTodayMissing(dateKey)` when today has no pack.
+ * @param {(dateKey: string) => void} [onTodayMissing]
  */
-export function startFeaturedPackCache() {
-  const tick = () =>
-    warmFeaturedPackCache(getFeaturedDateKey()).catch((err) => {
+export function startFeaturedPackCache(onTodayMissing) {
+  const tick = async () => {
+    const dateKey = getFeaturedDateKey();
+    try {
+      const pack = await warmFeaturedPackCache(dateKey);
+      if (!pack && onTodayMissing) onTodayMissing(dateKey);
+    } catch (err) {
       console.warn('[featured] Cache warm failed:', err?.message || err);
-      const dateKey = getFeaturedDateKey();
       if (todaySlot.dateKey !== dateKey || !todaySlot.loaded) {
         todaySlot = { dateKey, pack: null, loaded: true };
       }
-    });
+      if (onTodayMissing) onTodayMissing(dateKey);
+    }
+  };
 
   tick();
 
@@ -71,8 +77,10 @@ export function startFeaturedPackCache() {
     if (dayRolled || !todaySlot.loaded || stillMissing) {
       tick();
     }
-  }, DAY_CHECK_MS);
+  }, RETRY_WARM_MS);
 
   timer.unref();
-  console.log('[featured] In-memory cache enabled — today loaded on start / IST day rollover');
+  console.log(
+    '[featured] In-memory cache — load from Firestore on start; retry warm while today pack missing',
+  );
 }

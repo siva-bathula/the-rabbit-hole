@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getFeaturedDateKey, parseFeaturedDateKey } from '../lib/featuredIstDate.js';
 import { getFeaturedCatalogRow } from '../lib/featuredCatalog.js';
 import { getCachedFeaturedPack, warmFeaturedPackCache } from '../lib/featuredCache.js';
+import { requestFeaturedPackIfMissing } from '../services/featuredDaily.js';
 
 const router = Router();
 
@@ -49,6 +50,10 @@ router.get('/today', async (req, res) => {
   }
 
   res.json(body);
+
+  if (!ready && dateKey === getFeaturedDateKey()) {
+    requestFeaturedPackIfMissing(dateKey);
+  }
 });
 
 export default router;

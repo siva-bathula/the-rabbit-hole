@@ -8,15 +8,14 @@ import {
 } from '../lib/featuredStore.js';
 import { generateFeaturedPackFromTopic } from './featuredGenerator.js';
 import {
-  isFeaturedCacheReadyForToday,
+  getCachedFeaturedPack,
   setFeaturedPackCache,
   warmFeaturedPackCache,
+  startFeaturedPackCache,
 } from '../lib/featuredCache.js';
 
-/** How often to verify today's pack exists (idempotent; no LLM if already ready). */
-const CHECK_INTERVAL_MS = 30 * 60 * 1000;
-
-function featuredAutoGenerateEnabled() {
+/** Off only when FEATURED_AUTO_GENERATE=0. Production defaults on (no cron). */
+export function isFeaturedGenerationEnabled() {
   const raw = String(process.env.FEATURED_AUTO_GENERATE ?? '').trim();
   if (raw === '1' || raw.toLowerCase() === 'true') return true;
   if (raw === '0' || raw.toLowerCase() === 'false') return false;
@@ -33,7 +32,7 @@ function generationLeaseHolder() {
 }
 
 /**
- * Generate at most one pack per IST date. Stores in Firestore; skips if already ready.
+ * Read Firestore → if missing, claim lease → generate once → write Firestore.
  * @returns {{ ok: boolean, skipped?: boolean, reason?: string, nodeCount?: number }}
  */
 export async function ensureFeaturedPackForDate(dateKey, { force = false } = {}) {
@@ -81,21 +80,40 @@ export async function ensureFeaturedPackForDate(dateKey, { force = false } = {})
   }
 }
 
-let ensureInFlight = null;
+const ensureInFlightByDate = new Map();
 
-function runEnsureToday() {
-  if (ensureInFlight) return ensureInFlight;
+function logEnsureResult(dateKey, result) {
+  if (!result) return;
+  if (result.skipped && result.reason === 'exists') {
+    console.log(`[featured] Pack ready in Firestore for ${dateKey}`);
+  } else if (result.skipped && result.reason === 'generating') {
+    console.log(`[featured] Another instance is generating ${dateKey}`);
+  } else if (result.skipped) {
+    console.log(`[featured] Ensure skipped for ${dateKey}: ${result.reason}`);
+  } else if (!result.skipped) {
+    console.log(`[featured] Generated pack for ${dateKey} (${result.nodeCount} nodes)`);
+  }
+}
 
-  const dateKey = getFeaturedDateKey();
-  ensureInFlight = ensureFeaturedPackForDate(dateKey)
+/**
+ * If today's pack is not in memory / Firestore, start background ensure (Firestore lock).
+ */
+export function requestFeaturedPackIfMissing(dateKey) {
+  if (!isFeaturedGenerationEnabled()) return null;
+  if (dateKey !== getFeaturedDateKey()) return null;
+
+  const cached = getCachedFeaturedPack(dateKey);
+  if (cached) return null;
+
+  if (ensureInFlightByDate.has(dateKey)) {
+    return ensureInFlightByDate.get(dateKey);
+  }
+
+  const job = ensureFeaturedPackForDate(dateKey)
     .then((result) => {
+      logEnsureResult(dateKey, result);
       if (result.skipped && result.reason === 'exists') {
-        console.log(`[featured] Pack already ready for ${dateKey} (Firestore)`);
-        if (!isFeaturedCacheReadyForToday()) {
-          warmFeaturedPackCache(dateKey).catch(() => {});
-        }
-      } else if (result.skipped) {
-        console.log(`[featured] Ensure skipped for ${dateKey}: ${result.reason}`);
+        warmFeaturedPackCache(dateKey).catch(() => {});
       }
       return result;
     })
@@ -103,33 +121,31 @@ function runEnsureToday() {
       console.error('[featured] Ensure failed:', err?.message || err);
     })
     .finally(() => {
-      ensureInFlight = null;
+      ensureInFlightByDate.delete(dateKey);
     });
 
-  return ensureInFlight;
+  ensureInFlightByDate.set(dateKey, job);
+  return job;
 }
 
 /**
- * On server start + periodic check: create today's pack once if missing.
- * Safe with multiple Cloud Run instances (Firestore lease).
+ * Container lifecycle: warm cache from Firestore; generate on miss (distributed lock). No cron.
  */
-export function startFeaturedDailyGeneration() {
-  if (!featuredAutoGenerateEnabled()) {
+export function startFeaturedLifecycle() {
+  startFeaturedPackCache((dateKey) => {
+    requestFeaturedPackIfMissing(dateKey);
+  });
+
+  if (isFeaturedGenerationEnabled()) {
     console.log(
-      '[featured] Auto-generation disabled (set FEATURED_AUTO_GENERATE=1 to enable in dev)',
+      '[featured] On-demand generation enabled — read Firestore, lock in featured_calendar, then generate',
     );
-    return;
+  } else {
+    console.log('[featured] On-demand generation off (FEATURED_AUTO_GENERATE=0); use npm run featured:generate');
   }
+}
 
-  runEnsureToday();
-
-  const timer = setInterval(() => {
-    console.log('[featured] Scheduled ensure for today (IST)');
-    runEnsureToday();
-  }, CHECK_INTERVAL_MS);
-
-  timer.unref();
-  console.log(
-    `[featured] Auto-generation enabled — ensure today every ${CHECK_INTERVAL_MS / 60000} min (IST day key)`,
-  );
+/** @deprecated Use startFeaturedLifecycle */
+export function startFeaturedDailyGeneration() {
+  startFeaturedLifecycle();
 }

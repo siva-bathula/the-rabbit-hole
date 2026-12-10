@@ -19,8 +19,7 @@ import featuredRouter from './routes/featured.js';
 import { followupPostHandler } from './routes/followup.js';
 import { affiliateOffersHandler } from './routes/affiliateOffers.js';
 import { startTrendingRefresh } from './services/trending.js';
-import { startFeaturedDailyGeneration } from './services/featuredDaily.js';
-import { startFeaturedPackCache } from './lib/featuredCache.js';
+import { startFeaturedLifecycle } from './services/featuredDaily.js';
 import { probeGeminiFlashGraphOnStartup } from './services/deepseek.js';
 import { startLlmMetrics } from './lib/llmMetrics.js';
 import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
@@ -338,8 +337,7 @@ const server = app.listen(PORT, () => {
   console.log(`Rabbit Hole server running on http://127.0.0.1:${PORT} (and your LAN interface)`);
   // Warm the cache immediately, then refresh every 30 minutes
   startTrendingRefresh();
-  startFeaturedPackCache();
-  startFeaturedDailyGeneration();
+  startFeaturedLifecycle();
   if (useFirestoreRateLimit) startRateLimitFirestoreCleanup();
   startLlmMetrics();
   console.log(
