@@ -30,6 +30,14 @@ export function getCachedFeaturedPack(dateKey) {
   return previewByDate.get(dateKey);
 }
 
+/** Drop in-memory today slot when the IST calendar day changes. */
+export function resetTodayFeaturedCacheIfDayChanged() {
+  const dateKey = getFeaturedDateKey();
+  if (todaySlot.dateKey !== dateKey) {
+    todaySlot = { dateKey, pack: null, loaded: false };
+  }
+}
+
 export function setFeaturedPackCache(dateKey, pack) {
   if (isTodayDateKey(dateKey)) {
     todaySlot = { dateKey, pack: pack ?? null, loaded: true };

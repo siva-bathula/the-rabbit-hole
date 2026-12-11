@@ -37,8 +37,9 @@ Decisions captured here define how the home-page featured exploration is loaded,
 7. **Generation (server-only, once per day)**:
    - `featuredGenerator.js`: explore → explain root + all L1 → expand **two** L1 branches (L2 nodes only, no L2 explain).
    - `ensureFeaturedPackForDate()` checks Firestore first; if `ready`, **no LLM calls**. Otherwise claims a `generating` lease (multi-instance safe) and writes `featured_packs` + `featured_calendar`.
-   - **No cron required:** Each container warms from Firestore on start. If today’s pack is missing, it calls `ensureFeaturedPackForDate()` — **Firestore lease** on `featured_calendar/{date}` (`status: generating`) so only one instance runs LLM work — then writes `featured_packs` and sets `ready`.
-   - Triggers: server boot, `GET /api/featured/today` when `ready: false`, and periodic cache re-warm while still missing (30 min). First home visit after scale-from-zero can start generation.
+   - **No home page required:** Each container warms from Firestore on start and runs **proactive ensure** if today’s pack is missing (`ensureFeaturedPackForDate` + **Firestore lease** on `featured_calendar/{date}`).
+   - Triggers: **server boot**, **00:05 IST daily** in-process timer (`FEATURED_IST_HOUR` / `FEATURED_IST_MINUTE`), `GET /api/featured/today` when `ready: false`, cache retry every 30 min while missing.
+   - **Cloud Run scale-to-zero:** At 00:05 IST no instance may be running — add **Cloud Scheduler** once per day: `GET https://www.rabbitholeorg.org/api/health?featuredEnsure=1` (wakes the service, starts generation; no separate cron API). Or set **minimum instances = 1** so the IST timer runs in-container.
    - Default **on** in `NODE_ENV=production`; set `FEATURED_AUTO_GENERATE=0` to disable on-demand (CLI only).
    - **Manual:** `npm run featured:generate -- 2026-12-10` or `-- --force` to replace a day.
 

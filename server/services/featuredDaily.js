@@ -1,4 +1,9 @@
-import { getFeaturedDateKey, isFeaturedFirestoreCanonical } from '../lib/featuredIstDate.js';
+import {
+  getFeaturedDateKey,
+  isFeaturedFirestoreCanonical,
+  msUntilNextIstTime,
+  featuredIstMidnightSchedule,
+} from '../lib/featuredIstDate.js';
 import { getFeaturedCatalogRow } from '../lib/featuredCatalog.js';
 import {
   loadFeaturedPackFromFirestore,
@@ -12,6 +17,7 @@ import {
   setFeaturedPackCache,
   warmFeaturedPackCache,
   startFeaturedPackCache,
+  resetTodayFeaturedCacheIfDayChanged,
 } from '../lib/featuredCache.js';
 
 /** Off only when FEATURED_AUTO_GENERATE=0. Production defaults on (no cron). */
@@ -102,6 +108,7 @@ export function requestFeaturedPackIfMissing(dateKey) {
   if (!isFeaturedGenerationEnabled()) return null;
   if (dateKey !== getFeaturedDateKey()) return null;
 
+  resetTodayFeaturedCacheIfDayChanged();
   const cached = getCachedFeaturedPack(dateKey);
   if (cached) return null;
 
@@ -129,7 +136,38 @@ export function requestFeaturedPackIfMissing(dateKey) {
 }
 
 /**
- * Container lifecycle: warm cache from Firestore; generate on miss (distributed lock). No cron.
+ * Proactive ensure (IST new day, health wake, or boot). Does not require home page load.
+ */
+export async function proactiveFeaturedEnsureForToday() {
+  if (!isFeaturedGenerationEnabled()) return;
+  const dateKey = getFeaturedDateKey();
+  resetTodayFeaturedCacheIfDayChanged();
+  const pack = await warmFeaturedPackCache(dateKey);
+  if (!pack) requestFeaturedPackIfMissing(dateKey);
+}
+
+function scheduleFeaturedIstDailyEnsure() {
+  const { hour, minute } = featuredIstMidnightSchedule();
+
+  const arm = () => {
+    const ms = msUntilNextIstTime(hour, minute);
+    const timer = setTimeout(() => {
+      console.log(`[featured] IST scheduled ensure (${hour}:${String(minute).padStart(2, '0')} Asia/Kolkata)`);
+      proactiveFeaturedEnsureForToday().catch((err) => {
+        console.error('[featured] IST scheduled ensure failed:', err?.message || err);
+      });
+      arm();
+    }, ms);
+    timer.unref();
+    const mins = Math.round(ms / 60_000);
+    console.log(`[featured] Next IST ensure in ~${mins} min (${hour}:${String(minute).padStart(2, '0')} Asia/Kolkata)`);
+  };
+
+  arm();
+}
+
+/**
+ * Container lifecycle: warm cache from Firestore; generate on miss (distributed lock).
  */
 export function startFeaturedLifecycle() {
   startFeaturedPackCache((dateKey) => {
@@ -137,8 +175,10 @@ export function startFeaturedLifecycle() {
   });
 
   if (isFeaturedGenerationEnabled()) {
+    void proactiveFeaturedEnsureForToday();
+    scheduleFeaturedIstDailyEnsure();
     console.log(
-      '[featured] On-demand generation enabled — read Firestore, lock in featured_calendar, then generate',
+      '[featured] Generation enabled — Firestore lock; IST daily ensure + wake via GET /api/health?featuredEnsure=1',
     );
   } else {
     console.log('[featured] On-demand generation off (FEATURED_AUTO_GENERATE=0); use npm run featured:generate');

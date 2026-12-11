@@ -19,7 +19,10 @@ import featuredRouter from './routes/featured.js';
 import { followupPostHandler } from './routes/followup.js';
 import { affiliateOffersHandler } from './routes/affiliateOffers.js';
 import { startTrendingRefresh } from './services/trending.js';
-import { startFeaturedLifecycle } from './services/featuredDaily.js';
+import {
+  startFeaturedLifecycle,
+  proactiveFeaturedEnsureForToday,
+} from './services/featuredDaily.js';
 import { probeGeminiFlashGraphOnStartup } from './services/deepseek.js';
 import { startLlmMetrics } from './lib/llmMetrics.js';
 import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
@@ -267,7 +270,12 @@ app.use('/api/compare', requireTurnstile, compareRouter);
 app.post('/api/followup', requireTurnstile, followupPostHandler);
 app.get('/api/affiliate-offers', affiliateOffersHandler);
 app.use('/api/featured', featuredRouter);
-app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
+app.get('/api/health', (req, res) => {
+  if (req.query.featuredEnsure === '1') {
+    void proactiveFeaturedEnsureForToday();
+  }
+  res.json({ status: 'ok' });
+});
 
 // Block well-known vulnerability scanner paths before they hit the SPA fallback.
 const SCANNER_RE =
