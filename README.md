@@ -26,7 +26,7 @@ LLM routes (`/api/explore`, `/api/expand`, `/api/explain`, `/api/deepen`, `/api/
 
 All **`POST /api/*`** requests in production must send an **`Origin`** header that matches `ALLOWED_ORIGINS` (comma-separated) or the request host (same-site). **`localhost` origins are rejected in production** — local dev uses the Vite proxy to a local API only. Turnstile blocks most scripted abuse that spoofs `Origin`.
 
-**Rate limits:** `/api/*` stays at **10 requests per minute per IP** (shared Firestore counter in production by default). Tune in `server/index.js` if needed after Turnstile is live.
+**Rate limits:** **LLM routes only** (`explore`, `expand`, `explain`, `deepen`, `quiz`, `compare`, `followup`) — default **40 requests per minute per visitor IP** (`API_RATE_LIMIT_MAX`; keyed on **`CF-Connecting-IP`** behind Cloudflare). Reads (`featured`, `trending`, `client-event`, etc.) are not counted. Shared Firestore counter in production by default.
 
 **Rate-limit Firestore growth:** Each client IP gets a document in `api_rate_limits`. Every hit refreshes `expireAt` (~1 day after last request). The server runs a periodic job (default every 6 hours) that deletes documents where **`expireAt` ≤ now**. Disable with `RATE_LIMIT_CLEANUP_ENABLED=0`; interval via `RATE_LIMIT_CLEANUP_INTERVAL_MS` (minimum 60000).
 

@@ -28,6 +28,7 @@ import { startLlmMetrics } from './lib/llmMetrics.js';
 import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
 import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
+import { resolveClientIp } from './lib/clientIp.js';
 import { createRecordIpUsageMiddleware, isIpUsageLogEnabled } from './lib/ipUsageLog.js';
 import { FirestoreRateLimitStore } from './lib/rateLimitFirestoreStore.js';
 import { startRateLimitFirestoreCleanup } from './lib/rateLimitFirestoreCleanup.js';
@@ -185,16 +186,27 @@ console.log(
   useFirestoreRateLimit ? 'firestore (collection api_rate_limits)' : 'memory',
 );
 
+const parsedRateMax = parseInt(String(process.env.API_RATE_LIMIT_MAX ?? ''), 10);
+const apiRateLimitMax =
+  Number.isFinite(parsedRateMax) && parsedRateMax > 0 ? parsedRateMax : IS_DEV ? 80 : 40;
+
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: IS_DEV ? 60 : 10,
+  max: apiRateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests — please wait a minute before trying again.' },
+  keyGenerator: (req) => resolveClientIp(req) || req.ip || 'unknown',
   ...(useFirestoreRateLimit
     ? { store: new FirestoreRateLimitStore(), passOnStoreError: true }
     : {}),
 });
+
+console.log(
+  '[rate-limit] AI routes only — max %s per %ss per visitor IP (API_RATE_LIMIT_MAX; CF-Connecting-IP key)',
+  apiRateLimitMax,
+  60,
+);
 
 /** LLM-backed routes only — reads (featured, trending, analytics) do not share this bucket. */
 const RATE_LIMITED_API_PREFIXES = [
