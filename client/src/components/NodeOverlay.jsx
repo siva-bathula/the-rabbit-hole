@@ -717,25 +717,22 @@ export default function NodeOverlay({
                   disabled={isExpanding}
                   title={L.addSubtopicsHint}
                   aria-label={L.addSubtopics}
-                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all
                     bg-purple-600 hover:bg-purple-500 active:scale-95 text-white
                     disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
                 >
                   {isExpanding ? (
-                    <span className="flex items-center gap-2">
+                    <>
                       <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
                       {L.addSubtopicsProgress}
-                    </span>
+                    </>
                   ) : (
                     <>
-                      <span className="flex items-center gap-2">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M19 9l-7 7-7-7" />
-                        </svg>
-                        {L.addSubtopics}
-                      </span>
-                      <span className="text-[10px] font-normal rh-text-body">New nodes on the map</span>
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                          d="M19 9l-7 7-7-7" />
+                      </svg>
+                      {L.addSubtopics}
                     </>
                   )}
                 </button>
