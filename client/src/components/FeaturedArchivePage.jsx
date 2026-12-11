@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  fetchFeaturedArchive,
   fetchFeaturedCalendarMeta,
+  fetchFeaturedCalendarMonthTopics,
   getCachedFeaturedCalendarMeta,
 } from '../lib/featuredApi.js';
 import { FEATURED_FIRST_DATE_KEY, getIstDateKey } from '../lib/featuredConstants.js';
@@ -33,7 +33,7 @@ function isDateKeyEnabled(dateKey, first, last) {
 }
 
 export default function FeaturedArchivePage({
-  onOpenArchive,
+  onPickArchiveDate,
   colorTheme = 'dark',
   onColorThemeToggle,
 }) {
@@ -47,8 +47,33 @@ export default function FeaturedArchivePage({
   const [pickError, setPickError] = useState('');
   const [pickErrorKind, setPickErrorKind] = useState('error');
   const [viewInitialized, setViewInitialized] = useState(false);
+  const [monthTopics, setMonthTopics] = useState({});
+  const [desktopTooltips, setDesktopTooltips] = useState(false);
 
   const istToday = getIstDateKey();
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 640px) and (hover: hover)');
+    const sync = () => setDesktopTooltips(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const month = view.m + 1;
+    fetchFeaturedCalendarMonthTopics(view.y, month)
+      .then((topics) => {
+        if (!cancelled) setMonthTopics(topics);
+      })
+      .catch(() => {
+        if (!cancelled) setMonthTopics({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view.y, view.m]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,8 +149,7 @@ export default function FeaturedArchivePage({
       setPickErrorKind('error');
       setLoadingDate(dateKey);
       try {
-        const data = await fetchFeaturedArchive(dateKey);
-        onOpenArchive?.(data);
+        await onPickArchiveDate?.(dateKey);
       } catch (e) {
         const msg =
           e?.payload?.error ||
@@ -137,7 +161,7 @@ export default function FeaturedArchivePage({
         setLoadingDate(null);
       }
     },
-    [first, last, onOpenArchive],
+    [first, last, onPickArchiveDate],
   );
 
   useEffect(() => {
@@ -163,7 +187,7 @@ export default function FeaturedArchivePage({
         </a>
         <h1 className="text-2xl font-bold rh-text-heading mb-1">Featured Archive</h1>
         <p className="rh-home-hint text-sm mb-6">
-          Pick a date from {first} onward (IST). Each map is loaded fresh from the archive.
+          Pick a date from {first} onward (IST). On desktop, hover a date to preview its topic.
         </p>
 
         {metaError && (
@@ -207,6 +231,18 @@ export default function FeaturedArchivePage({
                 return <div key={cell.key} className="aspect-square" />;
               }
               const busy = loadingDate === cell.dateKey;
+              const catalog = monthTopics[cell.dateKey];
+              const topicHint =
+                catalog?.title?.trim() ||
+                catalog?.topic?.trim() ||
+                '';
+              let dayTitle = 'Not available';
+              if (cell.enabled) {
+                dayTitle = cell.dateKey;
+                if (desktopTooltips && topicHint) {
+                  dayTitle = `${topicHint}\n${cell.dateKey}`;
+                }
+              }
               return (
                 <button
                   key={cell.key}
@@ -219,7 +255,7 @@ export default function FeaturedArchivePage({
                       : 'opacity-25 cursor-not-allowed rh-text-muted'}
                     ${cell.isToday && cell.enabled ? 'ring-1 ring-purple-400/60' : ''}
                     ${busy ? 'animate-pulse' : ''}`}
-                  title={cell.enabled ? cell.dateKey : 'Not available'}
+                  title={dayTitle}
                 >
                   {cell.day}
                 </button>

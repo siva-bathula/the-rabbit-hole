@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { getFeaturedDateKey, parseFeaturedDateKey } from '../lib/featuredIstDate.js';
-import { getFeaturedCatalogRow, getFeaturedCatalogBounds } from '../lib/featuredCatalog.js';
+import {
+  getFeaturedCatalogRow,
+  getFeaturedCatalogBounds,
+  getFeaturedCatalogTopicsForMonth,
+} from '../lib/featuredCatalog.js';
 import { getCachedFeaturedPack, warmFeaturedPackCache } from '../lib/featuredCache.js';
 import { requestFeaturedPackIfMissing } from '../services/featuredDaily.js';
 import {
@@ -25,6 +29,23 @@ router.get('/calendar', (_req, res) => {
     lastSelectableDateKey: lastSelectable,
     todayDateKey: todayKey,
     catalogLastDateKey: catalogLast,
+  });
+});
+
+/**
+ * GET /api/featured/calendar/month?year=2026&month=12
+ * Catalog titles/topics for archive calendar tooltips (IST month).
+ */
+router.get('/calendar/month', (req, res) => {
+  const year = parseInt(String(req.query.year ?? ''), 10);
+  const month = parseInt(String(req.query.month ?? ''), 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) {
+    return res.status(400).json({ error: 'year and month (1–12) required' });
+  }
+  res.json({
+    year,
+    month,
+    topics: getFeaturedCatalogTopicsForMonth(year, month),
   });
 });
 

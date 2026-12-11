@@ -40,6 +40,27 @@ export async function fetchFeaturedCalendarMeta() {
   return data;
 }
 
+const calendarMonthTopicsCache = new Map();
+
+/** @returns {Promise<Record<string, { title: string, topic: string }>>} */
+export async function fetchFeaturedCalendarMonthTopics(year, month) {
+  const key = `${year}-${month}`;
+  if (calendarMonthTopicsCache.has(key)) {
+    return calendarMonthTopicsCache.get(key);
+  }
+  const res = await fetch(
+    `/api/featured/calendar/month?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`,
+    { credentials: 'same-origin' },
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || 'Failed to load calendar topics');
+  }
+  const topics = data.topics || {};
+  calendarMonthTopicsCache.set(key, topics);
+  return topics;
+}
+
 /** Past date — always hits server (Firestore on demand; not container cache). */
 export async function fetchFeaturedArchive(dateKey) {
   const res = await fetch(`/api/featured/archive/${encodeURIComponent(dateKey)}`, {

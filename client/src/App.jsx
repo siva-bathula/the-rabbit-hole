@@ -51,7 +51,7 @@ import {
   FEATURED_EXPLORATION_PATH,
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
-import { fetchFeaturedToday } from './lib/featuredApi.js';
+import { fetchFeaturedArchive, fetchFeaturedToday } from './lib/featuredApi.js';
 import { isFeaturedArchivePath } from './lib/featuredConstants.js';
 import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
@@ -62,7 +62,14 @@ import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
 const GRAPH_VIEW_ZOOM_IN = 1.32;
 const GRAPH_VIEW_ZOOM_OUT = 1 / GRAPH_VIEW_ZOOM_IN;
 
-function buildSession(topic, mode, snap, shareId = null, explorationPathIds = []) {
+function buildSession(
+  topic,
+  mode,
+  snap,
+  shareId = null,
+  explorationPathIds = [],
+  featuredDateKey = null,
+) {
   const primary = graphPrimaryRootId(snap.graphData.nodes);
   const previewNodes = snap.graphData.nodes
     .filter((n) => n.id !== primary)
@@ -80,6 +87,7 @@ function buildSession(topic, mode, snap, shareId = null, explorationPathIds = []
     nodeCount: snap.graphData.nodes.length,
     previewNodes,
     shareId: shareId || null,
+    featuredDateKey: featuredDateKey || null,
     explorationPathIds: [...path],
     // full restorable state
     graphData: snap.graphData,
@@ -461,6 +469,8 @@ export default function App() {
   // changes. Guard: don't save while a fetch is in-flight (graphData is empty
   // during explore) or before the restore-on-mount effect has run.
   const restoredRef = useRef(false);
+  /** IST date key when the live graph came from featured (today or archive); cleared on new search. */
+  const currentFeaturedDateKeyRef = useRef(null);
   const graphViewRef = useRef(null);
   const persistLive = useCallback(() => {
     if (!restoredRef.current) return;
@@ -551,7 +561,14 @@ export default function App() {
     const snap = snapshot();
     if (!snap.graphData.nodes.length) return;
 
-    const session = buildSession(currentTopic, mode, snap, shareId, pathIds);
+    const session = buildSession(
+      currentTopic,
+      mode,
+      snap,
+      shareId,
+      pathIds,
+      currentFeaturedDateKeyRef.current,
+    );
     const aid = activeSessionIdRef.current;
     let resolvedActiveId = aid;
 
@@ -604,6 +621,56 @@ export default function App() {
     };
   }, [featuredToday]);
 
+  const restoreFeaturedSavedSession = useCallback(
+    (saved, dateKey, statusMessage, source) => {
+      restoredRef.current = true;
+      currentFeaturedDateKeyRef.current = dateKey;
+      restore({
+        graphData: saved.graphData,
+        expandedNodes: saved.expandedNodes,
+        rootLabel: saved.rootLabel,
+        sessionTopic: saved.topic || '',
+        parentLabelOf: saved.parentLabelOf,
+        originalPosition: saved.originalPosition,
+        explanationCache: saved.explanationCache,
+        expandDataCache: saved.expandDataCache,
+        groundingContext: saved.groundingContext || '',
+        comparisonSubjects: saved.comparisonSubjects ?? null,
+        comparisonAlignment: saved.comparisonAlignment ?? null,
+      });
+      replacePath(
+        filterPathToGraph(saved.explorationPathIds, saved.graphData.nodes),
+      );
+      setCurrentTopic(saved.topic);
+      setMode(saved.mode);
+      setPhase('graph');
+      setActiveSessionId(saved.id);
+      setShareId(saved.shareId || null);
+      setSelectedNode(null);
+      setGraphInteractionEpoch((n) => n + 1);
+      setAppSurface('home');
+      commitSessions((prev) =>
+        prev.map((s) =>
+          s.id === saved.id ? { ...s, lastUsedAt: Date.now() } : s,
+        ),
+      );
+      showActionStatus(statusMessage);
+      trackInteraction('featured_exploration_open', {
+        date_key: dateKey,
+        ready: true,
+        source,
+      });
+    },
+    [
+      restore,
+      replacePath,
+      commitSessions,
+      showActionStatus,
+      setSelectedNode,
+      setGraphInteractionEpoch,
+    ],
+  );
+
   const openFeaturedExploration = useCallback(() => {
     const viewMode = loadMode();
     saveMode(viewMode);
@@ -611,6 +678,19 @@ export default function App() {
 
     let useApi =
       featuredToday?.ready && featuredToday.snapshot?.graphData?.nodes?.length;
+    const todayKey = featuredToday?.dateKey;
+    if (useApi && todayKey) {
+      const saved = sessions.find((s) => s.featuredDateKey === todayKey);
+      if (saved) {
+        restoreFeaturedSavedSession(
+          saved,
+          todayKey,
+          `${saved.displayName || saved.rootLabel || saved.topic} — from your saved session`,
+          'today_session',
+        );
+        return;
+      }
+    }
     let snap;
     try {
       snap = useApi
@@ -625,6 +705,8 @@ export default function App() {
     const pathIds = useApi
       ? featuredToday.explorationPathIds || []
       : FEATURED_EXPLORATION_PATH;
+
+    currentFeaturedDateKeyRef.current = useApi ? featuredToday?.dateKey || null : null;
 
     if (!useApi && featuredToday?.meta?.title && featuredToday.ready === false) {
       showActionStatus('Today’s map is still preparing — opening the sample exploration');
@@ -658,7 +740,9 @@ export default function App() {
     }
   }, [
     featuredToday,
+    sessions,
     restore,
+    restoreFeaturedSavedSession,
     resetSessionPath,
     replacePath,
     showActionStatus,
@@ -669,6 +753,8 @@ export default function App() {
   const openFeaturedFromArchive = useCallback(
     (data) => {
       if (!data?.ready || !data.snapshot?.graphData?.nodes?.length) return;
+
+      currentFeaturedDateKeyRef.current = data.dateKey || null;
 
       const viewMode = loadMode();
       saveMode(viewMode);
@@ -716,7 +802,28 @@ export default function App() {
     ],
   );
 
+  const openFeaturedArchiveByDate = useCallback(
+    async (dateKey) => {
+      const saved = sessions.find((s) => s.featuredDateKey === dateKey);
+      if (saved) {
+        restoreFeaturedSavedSession(
+          saved,
+          dateKey,
+          `${saved.displayName || saved.rootLabel || saved.topic} (${dateKey}) — from your saved session`,
+          'archive_session',
+        );
+        window.history.pushState({ featuredArchiveParent: dateKey }, '', '/');
+        return;
+      }
+
+      const data = await fetchFeaturedArchive(dateKey);
+      openFeaturedFromArchive(data);
+    },
+    [sessions, restoreFeaturedSavedSession, openFeaturedFromArchive],
+  );
+
   const openSampleExploration = useCallback(() => {
+    currentFeaturedDateKeyRef.current = null;
     const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
     saveMode(viewMode);
     setMode(viewMode);
@@ -857,6 +964,7 @@ export default function App() {
       snap,
       shareId,
       pathIds,
+      currentFeaturedDateKeyRef.current,
     );
     const aid = activeSessionIdRef.current;
     let resolvedActiveId = aid;
@@ -876,7 +984,14 @@ export default function App() {
     // Save current live graph back to its own session (only if there is one)
     if (graphData.nodes.length > 0 && activeSessionId) {
       const snap = snapshot();
-      const updated = buildSession(currentTopic, mode, snap, shareId, pathIds);
+      const updated = buildSession(
+        currentTopic,
+        mode,
+        snap,
+        shareId,
+        pathIds,
+        currentFeaturedDateKeyRef.current,
+      );
       commitSessions((prev) =>
         prev.map((s) =>
           s.id === activeSessionId
@@ -889,6 +1004,8 @@ export default function App() {
     commitSessions((prev) => {
       const target = prev.find((s) => s.id === id);
       if (!target) return prev;
+
+      currentFeaturedDateKeyRef.current = target.featuredDateKey || null;
 
       restore({
         graphData: target.graphData,
@@ -1087,7 +1204,14 @@ export default function App() {
   const handleForkHole = useCallback((nodeTopic) => {
     if (graphData.nodes.length > 0) {
       const snap = snapshot();
-      const session = buildSession(currentTopic, mode, snap, shareId, pathIds);
+      const session = buildSession(
+        currentTopic,
+        mode,
+        snap,
+        shareId,
+        pathIds,
+        currentFeaturedDateKeyRef.current,
+      );
       commitSessions((prev) => {
         if (activeSessionId) {
           const exists = prev.some((s) => s.id === activeSessionId);
@@ -1102,6 +1226,7 @@ export default function App() {
         return upsertSessionByTopic(prev, session);
       });
     }
+    currentFeaturedDateKeyRef.current = null;
     setSelectedNode(null);
     setPrefillTopic(nodeTopic);
     reset();
@@ -1172,6 +1297,7 @@ export default function App() {
         typeof input === 'string' ? '' : String(input.articleUrl || '').trim();
       const fromTrending = typeof input === 'object' && Boolean(input.fromTrending);
       saveToHistory(displayLabel);
+      currentFeaturedDateKeyRef.current = null;
       setPrefillTopic('');
       setCurrentTopic(query);
       resetSessionPath();
@@ -1323,7 +1449,14 @@ export default function App() {
     // Save live graph before going home
     if (graphData.nodes.length > 0) {
       const snap = snapshot();
-      const session = buildSession(currentTopic, mode, snap, shareId, pathIds);
+      const session = buildSession(
+        currentTopic,
+        mode,
+        snap,
+        shareId,
+        pathIds,
+        currentFeaturedDateKeyRef.current,
+      );
       commitSessions((prev) => {
         if (activeSessionId) {
           const exists = prev.some((s) => s.id === activeSessionId);
@@ -1338,6 +1471,7 @@ export default function App() {
         return upsertSessionByTopic(prev, session);
       });
     }
+    currentFeaturedDateKeyRef.current = null;
     clearLive(); // user explicitly left — don't auto-restore this graph
     reset();
     resetSessionPath();
@@ -1589,7 +1723,7 @@ export default function App() {
 
       {phase === 'search' && appSurface === 'featured-archive' && (
         <FeaturedArchivePage
-          onOpenArchive={openFeaturedFromArchive}
+          onPickArchiveDate={openFeaturedArchiveByDate}
           colorTheme={colorTheme}
           onColorThemeToggle={handleColorThemeToggle}
         />

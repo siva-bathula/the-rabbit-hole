@@ -76,3 +76,23 @@ export function getFeaturedCatalogBounds() {
   }
   return { first, last, count: rows.size };
 }
+
+/** @param {number} year @param {number} month 1–12 */
+export function getFeaturedCatalogTopicsForMonth(year, month) {
+  const y = Number(year);
+  const m = Number(month);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) {
+    return {};
+  }
+  const prefix = `${y}-${String(m).padStart(2, '0')}-`;
+  const rows = loadAllRows();
+  const out = {};
+  for (const [date, row] of rows) {
+    if (!date.startsWith(prefix)) continue;
+    out[date] = {
+      title: row.title || '',
+      topic: row.topic || '',
+    };
+  }
+  return out;
+}
