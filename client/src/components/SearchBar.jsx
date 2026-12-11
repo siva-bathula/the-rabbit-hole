@@ -37,36 +37,7 @@ const PLACEHOLDER_SUGGESTIONS = [
   'Game Theory',
 ];
 
-export const STATIC_TOPICS = [
-  'Macroeconomics',
-  'Quantum Mechanics',
-  'Artificial Intelligence',
-  'Machine Learning',
-  'Evolutionary Biology',
-  'Philosophy of Mind',
-  'Climate Change',
-  'Cryptography',
-  'Jazz Music',
-  'Behavioral Economics',
-  'Black Holes',
-  'The Human Genome',
-  'Nuclear Fusion',
-  'Ancient Indian Philosophy',
-  'Game Theory',
-  'The Internet Protocol',
-  'Renaissance Art',
-  'Stoicism',
-  'Neuroscience of Memory',
-  'The Stock Market',
-  'Blockchain Technology',
-  'The French Revolution',
-  'Linguistics',
-  'Vedic Mathematics',
-  'The Solar System',
-  'Geopolitics',
-  'Classical Mythology',
-  'Supply Chain Economics'
-];
+export { STATIC_TOPICS, pickWeightedPopularTopics } from '../lib/popularTopics.js';
 
 function sessionListTitle(s) {
   return (s.displayName && String(s.displayName).trim()) || s.topic;

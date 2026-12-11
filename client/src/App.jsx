@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
-import SearchBar, { getRandomN, STATIC_TOPICS } from './components/SearchBar.jsx';
+import SearchBar, { pickWeightedPopularTopics } from './components/SearchBar.jsx';
 import Graph from './components/Graph.jsx';
 import NodeOverlay from './components/NodeOverlay.jsx';
 import SlowBurnView from './components/SlowBurnView.jsx';
@@ -198,7 +198,7 @@ export default function App() {
 
   // Static topic picks — refreshed each time the user navigates to the search screen.
   // Held here (not inside SearchBar) so StrictMode double-mount doesn't reshuffle them.
-  const [staticPicks, setStaticPicks] = useState(() => getRandomN(STATIC_TOPICS, 4));
+  const [staticPicks, setStaticPicks] = useState(() => pickWeightedPopularTopics(4));
 
   /** Daily featured exploration from GET /api/featured/today (full snapshot when ready). */
   const [featuredToday, setFeaturedToday] = useState(null);
@@ -1074,7 +1074,7 @@ export default function App() {
     reset();
     resetSessionPath();
     setPhase('search');
-    setStaticPicks(getRandomN(STATIC_TOPICS, 4));
+    setStaticPicks(pickWeightedPopularTopics(4));
     setCurrentTopic('');
     setPrefillTopic('');
     setActiveSessionId(null);
@@ -1233,7 +1233,7 @@ export default function App() {
     resetSessionPath();
     bumpGraphEpoch();
     setPhase('search');
-    setStaticPicks(getRandomN(STATIC_TOPICS, 4));
+    setStaticPicks(pickWeightedPopularTopics(4));
     setCurrentTopic('');
     setActiveSessionId(null);
     setShareId(null);
@@ -1477,7 +1477,7 @@ export default function App() {
     resetSessionPath();
     bumpGraphEpoch();
     setPhase('search');
-    setStaticPicks(getRandomN(STATIC_TOPICS, 4));
+    setStaticPicks(pickWeightedPopularTopics(4));
     setCurrentTopic('');
     setPrefillTopic('');
     setActiveSessionId(null);
