@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Graph from './Graph.jsx';
+import { explainModeLabel } from '../lib/explainModes.js';
 import {
   excerptFromExplanation,
   getCachedExplanationEntry,
@@ -36,7 +37,7 @@ function recallForNode(node, explanationCache, explainMode) {
     hint: excerpt
       ? explainMode === 'normal'
         ? 'From your saved explanation'
-        : `From your saved explanation (${explainMode})`
+        : `From your saved explanation (${explainModeLabel(explainMode)})`
       : '',
   };
 }

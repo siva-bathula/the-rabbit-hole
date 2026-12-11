@@ -957,7 +957,8 @@ export async function explainNode(
   const needsCode = isCodeNode(nodeLabel) || isCodeRootTopic(rootTopic);
   const { systemExtra, userPrefix } = newsAnchoredAugmentation(sessionTopic, 'explain');
 
-  const codeField = needsCode
+  const includeCode = needsCode && mode !== 'eli5';
+  const codeField = includeCode
     ? `- "code": a working, well-commented code example string demonstrating "${nodeLabel}" (use the language implied by the context, default to JavaScript). Include only the code ??? no markdown fences.`
     : '';
 
@@ -965,7 +966,7 @@ export async function explainNode(
 
   const toneInstruction =
     mode === 'eli5'
-      ? `Write for a very smart, curious 10-year-old. Use simple everyday words; no jargon unless you define it in one short plain sentence. Short, punchy sentences. Explain ideas directly—no extended "it's like..." stories or forced metaphors.`
+      ? `Write as if you are talking to a curious 5-year-old. Use very short sentences and everyday words they would hear at home or preschool. One idea per sentence. Be warm, kind, and encouraging ("you", "we"). No jargon; if a bigger word is unavoidable, explain it in the same sentence with tiny words. You may use at most one brief comparison to something familiar (toys, animals, food, bedtime)—then move on. Do not lecture or sound like a textbook.`
       : mode === 'expert'
       ? `Write for a domain expert who already has strong foundational knowledge. Use precise technical terminology without simplification. Skip basic definitions and introductory context entirely. Focus on mechanisms, edge cases, performance characteristics, design trade-offs, and non-obvious nuances a senior practitioner would find genuinely insightful. Be direct and technically rigorous ? every sentence must add real value. Avoid filler metaphors; state mechanisms plainly.`
       : mode === 'layman'
@@ -975,33 +976,50 @@ export async function explainNode(
       : `Write in the voice of a warm, knowledgeable educator using natural Indian English: phrases like "basically", "actually", "you see", "only" for emphasis, and occasionally "isn't it?" or "right?". Be direct and conversational: put the idea in plain words first. Do not use extended analogies, whimsical comparisons, or stock "everyday life" metaphors (markets, vendors, traffic, etc.). If one concrete example truly helps, use at most one short factual line—not a story.`;
 
   const explainTemp =
-    mode === 'eli5' ? 0.68 : mode === 'expert' ? 0.72 : mode === 'layman' ? 0.52 : mode === 'verbose' ? 0.75 : 0.42;
+    mode === 'eli5' ? 0.65 : mode === 'expert' ? 0.72 : mode === 'layman' ? 0.52 : mode === 'verbose' ? 0.75 : 0.42;
 
   const isVerbose = mode === 'verbose';
+  const isEli5 = mode === 'eli5';
 
-  const summaryRootDesc = isVerbose
+  const summaryRootDesc = isEli5
+    ? `"summary": 1-2 very short sentences a 5-year-old could follow; each sentence under ~12 plain words when possible (string)`
+    : isVerbose
     ? `"summary": 4-5 sentence overview: what it is, why it matters, how it works at a high level, and why it is worth knowing (string)`
     : `"summary": 2-3 sentence overview of what this topic is and why it matters (string)`;
 
-  const summarySubDesc = isVerbose
+  const summarySubDesc = isEli5
+    ? `"summary": 1-2 very short sentences about "${nodeLabel}" in words a 5-year-old knows; no dictionary opener (string)`
+    : isVerbose
     ? `"summary": 4-5 sentences on "${nodeLabel}" for someone already exploring "${parentContext}"—definition, mechanism, why it matters here; write directly, no "In the context of…" or "refers to" opener (string)`
     : `"summary": 2-3 direct sentences on what "${nodeLabel}" is or does here (user already sees parent topic "${parentContext}" in the app); no dictionary lead-in (string)`;
 
-  const detailsRootDesc = isVerbose
+  const detailsRootDesc = isEli5
+    ? `"details": array of 3-5 very short insight strings; each one simple sentence a child could understand (array of strings)`
+    : isVerbose
     ? `"details": array of 8-10 insight strings. Each string is 1-2 sentences on a distinct dimension (mechanism, variants, uses, limits, or a common misconception). Hard cap 10. Do not write paragraphs. (array of strings)`
     : `"details": array of key insight strings (typically 4-6; use 6-8 when the topic is complex or genuinely needs that many distinct points; 3-4 is fine for simple/narrow nodes; max 8, no padding) that map what matters for this topic (array of strings)`;
 
-  const detailsSubDesc = isVerbose
+  const detailsSubDesc = isEli5
+    ? `"details": array of 3-5 very short strings about "${nodeLabel}"; each one simple sentence (array of strings)`
+    : isVerbose
     ? `"details": array of 8-10 insight strings about "${nodeLabel}" within "${parentContext}". Each string is 1-2 sentences on a distinct dimension. Hard cap 10. Do not write paragraphs. (array of strings)`
     : `"details": array of key insight strings, each non-obvious or important for "${nodeLabel}" in "${parentContext}" (typically 4-6; use 6-8 when the angle needs that many distinct points; 3-4 for simple cases; max 8, no padding) (array of strings)`;
 
-  const relatedRootDesc = isVerbose
+  const relatedRootDesc = isEli5
+    ? `"related": array of 2-4 fun next questions or simple topics a child might wonder about (array of strings)`
+    : isVerbose
     ? `"related": array of 5-7 subtopics or adjacent concepts worth exploring (array of strings)`
     : `"related": array of 3-5 subtopics or adjacent concepts worth exploring (array of strings)`;
 
-  const relatedSubDesc = isVerbose
+  const relatedSubDesc = isEli5
+    ? `"related": array of 2-4 simple related ideas to explore next (array of strings)`
+    : isVerbose
     ? `"related": array of 5-7 related concept labels the user might want to explore next (array of strings)`
     : `"related": array of 3-5 related concept labels the user might want to explore next (array of strings)`;
+
+  const eli5LengthOverride = isEli5
+    ? `\n\nLIKE-I-AM-5 MODE: keyTakeaway must be one short sentence a child could repeat. Keep the whole answer gentle and small; do not include code.`
+    : '';
 
   const verboseLengthOverride = isVerbose
     ? `\n\nVERBOSE MODE — this overrides the 8-bullet cap above. Write 8-10 "details" bullets, each 1-2 sentences, then stop. Do not exceed 10. If you include code, keep it under 25 lines.`
@@ -1012,7 +1030,7 @@ export async function explainNode(
 ${systemExtra}
 
 ${toneInstruction}
-${EXPLAIN_CLARITY_RULES}${verboseLengthOverride}
+${EXPLAIN_CLARITY_RULES}${eli5LengthOverride}${verboseLengthOverride}
 
 Return ONLY a valid JSON object with these fields (include every required key; omit optional learnMore if you cannot provide a verified https URL):
 - "title": the concept name (string)
@@ -1028,7 +1046,7 @@ Be specific and concrete. Write like a brilliant friend giving a first orientati
 ${systemExtra}
 
 ${toneInstruction}
-${EXPLAIN_CLARITY_RULES}${verboseLengthOverride}
+${EXPLAIN_CLARITY_RULES}${eli5LengthOverride}${verboseLengthOverride}
 
 CRITICAL RULES:
 1. Do NOT re-introduce or re-explain "${parentContext}" — assume the user already understands it (and sees it in the UI).
@@ -1098,7 +1116,7 @@ export async function deepenNode(
 
   const toneInstruction =
     mode === 'eli5'
-      ? `Still writing for a curious 10-year-old: the hidden "why" and surprising facts, but only in simple words. No jargon. No extended "it's like..." metaphors or stories.`
+      ? `Still talking to a 5-year-old: one or two "wow" facts or simple whys they would enjoy. Tiny words only. No jargon. No long stories.`
       : mode === 'expert'
       ? `Write for a deep domain expert. Advanced implementation details, subtle failure modes, performance nuances, and expert-level gotchas only. Technical precision above all ? no hand-holding. Avoid filler metaphors.`
       : mode === 'layman'
@@ -1110,13 +1128,16 @@ export async function deepenNode(
   const deepenTemp =
     mode === 'eli5' ? 0.72 : mode === 'expert' ? 0.78 : mode === 'layman' ? 0.58 : mode === 'verbose' ? 0.78 : 0.5;
 
-  const codeField = needsCode
+  const includeDeepenCode = needsCode && mode !== 'eli5';
+  const codeField = includeDeepenCode
     ? `- "code": a DIFFERENT, more advanced code example string (not a repeat of any basics already shown). Demonstrate an edge case, optimisation, or real-world pattern. No markdown fences.`
     : '';
 
   const deepenInsightsDesc = mode === 'verbose'
     ? `- "advancedInsights": array of 5-7 strings. Each is one distinct non-obvious point in 1-2 sentences (mechanism, failure mode, trade-off, or real-world implication). Hard cap 7. Do not write paragraphs.`
-    : `- "advancedInsights": array of 3-5 strings, each a meaty advanced insight (NOT obvious facts) ? these should feel like tips from a senior engineer or professor; write plainly without metaphor padding`;
+    : mode === 'eli5'
+      ? `- "advancedInsights": array of 2-3 strings, each one short "cool fact" or simple why in words a 5-year-old understands`
+      : `- "advancedInsights": array of 3-5 strings, each a meaty advanced insight (NOT obvious facts) ? these should feel like tips from a senior engineer or professor; write plainly without metaphor padding`;
 
   const systemPrompt =
     mode === 'layman'

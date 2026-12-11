@@ -1,7 +1,7 @@
 import './lib/loadServerEnv.js';
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -196,7 +196,11 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests — please wait a minute before trying again.' },
-  keyGenerator: (req) => resolveClientIp(req) || req.ip || 'unknown',
+  keyGenerator: (req) => {
+    const ip = resolveClientIp(req) || req.ip;
+    if (!ip || ip === 'unknown') return 'unknown';
+    return ipKeyGenerator(ip);
+  },
   ...(useFirestoreRateLimit
     ? { store: new FirestoreRateLimitStore(), passOnStoreError: true }
     : {}),

@@ -1,17 +1,11 @@
 import { graphPrimaryRootId } from './graphRoot.js';
 import { collectFollowUpMessages, linkIds } from './followUpGraph.js';
+import { explainModeLabel } from './explainModes.js';
 import { modeCacheKey } from './replayRecall.js';
 
 /** Lowest → highest; export picks the highest mode with cached content per node. */
-const EXPLAIN_MODES_BY_RANK = ['eli5', 'layman', 'normal', 'expert', 'verbose'];
 
-const EXPLAIN_MODE_LABELS = {
-  eli5: 'Simple',
-  layman: 'Layman',
-  normal: 'Normal',
-  expert: 'Expert',
-  verbose: 'Verbose',
-};
+const EXPLAIN_MODES_BY_RANK = ['eli5', 'layman', 'normal', 'expert', 'verbose'];
 
 function normalizeCache(cache) {
   if (cache instanceof Map) return cache;
@@ -183,7 +177,7 @@ function renderIndexTree(tree) {
 
     if (payload) {
       const { hasDeeper, followUps, explainMode } = payload;
-      const modeLabel = explainMode ? EXPLAIN_MODE_LABELS[explainMode] || explainMode : '';
+      const modeLabel = explainMode ? explainModeLabel(explainMode) : '';
       parts.push(`
         <li class="index-node index-node--explored" style="margin-left:${indent}px">
           <a href="#node-${escapeHtml(nodeId)}"><strong>${escapeHtml(label)}</strong></a>
@@ -241,7 +235,7 @@ function renderResources(explanation) {
 
 function renderExplanationSection(payload, depth) {
   const { nodeId, label, explanation, deeper, followUps, hasExplanation, explainMode } = payload;
-  const modeLabel = explainMode ? EXPLAIN_MODE_LABELS[explainMode] || explainMode : '';
+  const modeLabel = explainMode ? explainModeLabel(explainMode) : '';
   const parts = [
     `<section class="node-section" id="node-${escapeHtml(nodeId)}">`,
     `<h2 class="node-heading"><span class="depth-label">Level ${depth}</span>${modeLabel ? `<span class="mode-tag">${escapeHtml(modeLabel)}</span>` : ''} ${escapeHtml(label)}</h2>`,
@@ -519,7 +513,7 @@ export function buildExplorationHtml({ topic, rootLabel = '', snap }) {
       <h1>${escapeHtml(title)}</h1>
       ${rootLabel && rootLabel !== topic ? `<p class="meta"><strong>Root topic:</strong> ${escapeHtml(rootLabel)}</p>` : ''}
       <p class="meta"><strong>Exported:</strong> ${escapeHtml(exportedAt)}</p>
-      <p class="meta"><strong>Explain depth:</strong> highest cached mode per node (Simple → Verbose)</p>
+      <p class="meta"><strong>Explain depth:</strong> highest cached mode per node (Like I am 5 → Verbose)</p>
       <p class="disclaimer">AI-generated content exported from The Rabbit Hole. May be incomplete or inaccurate — verify important facts yourself. For personal reference only.</p>
     </header>
 

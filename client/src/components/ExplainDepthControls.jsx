@@ -1,16 +1,8 @@
 import RegenerateExplanationButton from './RegenerateExplanationButton.jsx';
-
-const MODES = [
-  { id: 'eli5', label: 'Simple' },
-  { id: 'layman', label: 'Layman' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'expert', label: 'Expert' },
-  { id: 'verbose', label: 'Verbose' },
-];
+import { EXPLAIN_MODES } from '../lib/explainModes.js';
 
 /**
- * Depth mode picker + regenerate. Mobile: 3-column grid + regen in header row.
- * Desktop: single compact row.
+ * Depth mode picker + regenerate. Five equal columns; full mode name in title/aria-label.
  */
 export default function ExplainDepthControls({
   explainMode,
@@ -39,22 +31,24 @@ export default function ExplainDepthControls({
       </div>
 
       <div
-        className="rh-depth-switcher grid grid-cols-3 gap-1 p-1 rounded-xl w-full sm:inline-flex sm:w-auto sm:gap-0.5 sm:rounded-lg"
+        className="rh-depth-switcher rh-depth-switcher-grid rounded-lg w-full max-w-full"
         role="group"
         aria-label="Explanation depth"
       >
-        {MODES.map(({ id, label }) => (
+        {EXPLAIN_MODES.map(({ id, label, shortLabel }) => (
           <button
             key={id}
             type="button"
+            title={label}
+            aria-label={label}
             onClick={() => onExplainModeChange?.(id)}
-            className={`px-2 py-1.5 sm:px-3 sm:py-1 rounded-lg sm:rounded-md text-xs font-medium text-center transition-all ${
+            className={`rh-depth-chip rounded-md font-medium transition-all ${
               explainMode === id
                 ? 'bg-purple-600 text-white shadow-sm'
                 : 'rh-depth-opt'
             }`}
           >
-            {label}
+            {shortLabel ?? label}
           </button>
         ))}
       </div>

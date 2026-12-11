@@ -321,6 +321,39 @@ html[data-theme='light'] .rh-copy-link-btn {
   background: var(--rh-depth-switcher-bg);
 }
 
+.rh-depth-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.125rem;
+  padding: 0.125rem;
+}
+
+.rh-depth-chip {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 380px) {
+  .rh-depth-chip {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .rh-depth-chip {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    min-height: 1.75rem;
+  }
+}
+
 .rh-depth-opt {
   color: var(--rh-muted);
 }

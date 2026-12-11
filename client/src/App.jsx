@@ -53,6 +53,7 @@ import {
 } from './lib/featuredExploration.js';
 import { fetchFeaturedToday } from './lib/featuredApi.js';
 import { isFeaturedArchivePath } from './lib/featuredConstants.js';
+import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
 import { logSearchStart } from './lib/logSearch.js';
 import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
@@ -1034,7 +1035,7 @@ export default function App() {
     if (!canPullLevel) {
       return 'Every sibling at this level already has an explanation for the current mode (or this node has no siblings)';
     }
-    return `Explain ${pullPendingCount} sibling topic(s) at this level (${explainMode} mode)`;
+    return `Explain ${pullPendingCount} sibling topic(s) at this level (${explainModeLabel(explainMode)})`;
   }, [
     isPullingLevel,
     pullProgress,
