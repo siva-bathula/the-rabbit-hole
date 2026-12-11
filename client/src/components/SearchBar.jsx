@@ -364,6 +364,15 @@ export default function SearchBar({
                   </button>
                 </>
               )}
+              <span className="text-purple-500/35 text-sm select-none" aria-hidden>
+                ·
+              </span>
+              <a
+                href="/featured"
+                className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+              >
+                Featured Archive
+              </a>
             </div>
 
             {/* Search form */}

@@ -187,7 +187,7 @@ console.log(
 
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 10,
+  max: IS_DEV ? 60 : 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests — please wait a minute before trying again.' },
@@ -195,6 +195,23 @@ const apiLimiter = rateLimit({
     ? { store: new FirestoreRateLimitStore(), passOnStoreError: true }
     : {}),
 });
+
+/** LLM-backed routes only — reads (featured, trending, analytics) do not share this bucket. */
+const RATE_LIMITED_API_PREFIXES = [
+  '/api/explore',
+  '/api/expand',
+  '/api/explain',
+  '/api/deepen',
+  '/api/quiz',
+  '/api/compare',
+  '/api/followup',
+];
+
+function isRateLimitedApiPath(path) {
+  return RATE_LIMITED_API_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+}
 
 const disableTurnstile = String(process.env.DISABLE_TURNSTILE ?? '').trim() === '1';
 const turnstileSecret = String(process.env.TURNSTILE_SECRET_KEY ?? '').trim();
@@ -251,9 +268,8 @@ app.use((req, res, next) => {
 
 app.use(createRecordIpUsageMiddleware());
 
-// Apply limiter to every /api request (explicit guard — same as mount, avoids edge cases with sub-mount paths).
 app.use((req, res, next) => {
-  if (!req.path.startsWith('/api')) return next();
+  if (!isRateLimitedApiPath(req.path)) return next();
   return apiLimiter(req, res, next);
 });
 
@@ -317,6 +333,10 @@ if (hasSpaBuild) {
   app.get(['/learn', '/learn/'], (_req, res) => {
     if (fs.existsSync(learnIndex)) return res.sendFile(learnIndex);
     return send404(res);
+  });
+
+  app.get(['/featured', '/featured/'], (_req, res) => {
+    res.sendFile(publicIndex);
   });
 
   app.use(express.static(staticPath, { index: false, fallthrough: true }));

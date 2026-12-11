@@ -52,6 +52,8 @@ import {
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
 import { fetchFeaturedToday } from './lib/featuredApi.js';
+import { isFeaturedArchivePath } from './lib/featuredConstants.js';
+import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
 import { logSearchStart } from './lib/logSearch.js';
 import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
 
@@ -177,6 +179,12 @@ function applySessionSync(prev, session, activeId) {
 
 export default function App() {
   const [phase, setPhase] = useState('search'); // 'search' | 'graph'
+  const [appSurface, setAppSurface] = useState(() =>
+    typeof window !== 'undefined' && isFeaturedArchivePath(window.location.pathname)
+      ? 'featured-archive'
+      : 'home',
+  );
+
   const [currentTopic, setCurrentTopic] = useState('');
 
   // Static topic picks — refreshed each time the user navigates to the search screen.
@@ -310,6 +318,19 @@ export default function App() {
     comparisonSubjects,
     comparisonAlignment,
   } = useGraph();
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const onArchive = isFeaturedArchivePath(window.location.pathname);
+      setAppSurface(onArchive ? 'featured-archive' : 'home');
+      if (onArchive) {
+        setPhase('search');
+        setSelectedNode(null);
+      }
+    };
+    window.addEventListener('popstate', syncFromLocation);
+    return () => window.removeEventListener('popstate', syncFromLocation);
+  }, [setSelectedNode]);
 
   useEffect(() => {
     if (!comparisonSubjects?.length) setComparePanelOpen(false);
@@ -630,6 +651,56 @@ export default function App() {
     setSelectedNode,
     setGraphInteractionEpoch,
   ]);
+
+  const openFeaturedFromArchive = useCallback(
+    (data) => {
+      if (!data?.ready || !data.snapshot?.graphData?.nodes?.length) return;
+
+      const viewMode = loadMode();
+      saveMode(viewMode);
+      setMode(viewMode);
+
+      let snap;
+      try {
+        snap = deserializeStoredSnap(data.snapshot);
+      } catch (err) {
+        console.error('[featured] archive snapshot failed:', err);
+        showActionStatus('Could not open that exploration');
+        return;
+      }
+
+      resetSessionPath();
+      restoredRef.current = true;
+      restore(snap);
+      setShareId(null);
+      setCurrentTopic(data.meta.topic);
+      replacePath(
+        filterPathToGraph(data.explorationPathIds || [], snap.graphData.nodes),
+      );
+      setPhase('graph');
+      setActiveSessionId(null);
+      setSelectedNode(null);
+      setGraphInteractionEpoch((n) => n + 1);
+      setAppSurface('home');
+      window.history.pushState({ featuredArchiveParent: data.dateKey }, '', '/');
+      showActionStatus(
+        `${data.meta.title} (${data.dateKey}) — archived exploration`,
+      );
+      trackInteraction('featured_exploration_open', {
+        date_key: data.dateKey,
+        ready: true,
+        source: 'archive',
+      });
+    },
+    [
+      restore,
+      resetSessionPath,
+      replacePath,
+      showActionStatus,
+      setSelectedNode,
+      setGraphInteractionEpoch,
+    ],
+  );
 
   const openSampleExploration = useCallback(() => {
     const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
@@ -1502,7 +1573,15 @@ export default function App() {
         />
       )}
 
-      {phase === 'search' && (
+      {phase === 'search' && appSurface === 'featured-archive' && (
+        <FeaturedArchivePage
+          onOpenArchive={openFeaturedFromArchive}
+          colorTheme={colorTheme}
+          onColorThemeToggle={handleColorThemeToggle}
+        />
+      )}
+
+      {phase === 'search' && appSurface === 'home' && (
         <SearchBar
           onSearch={handleSearch}
           isLoading={isExploring}

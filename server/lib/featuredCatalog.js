@@ -65,3 +65,14 @@ function loadAllRows() {
 export function getFeaturedCatalogRow(dateKey) {
   return loadAllRows().get(dateKey) || null;
 }
+
+export function getFeaturedCatalogBounds() {
+  const rows = loadAllRows();
+  let first = null;
+  let last = null;
+  for (const date of rows.keys()) {
+    if (!first || date < first) first = date;
+    if (!last || date > last) last = date;
+  }
+  return { first, last, count: rows.size };
+}

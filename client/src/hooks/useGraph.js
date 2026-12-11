@@ -161,7 +161,7 @@ export function useGraph() {
         signal: controller.signal,
       });
       const data = await res.json();
-      if (!res.ok) throw apiErrorFromPayload(data, 'Server error');
+      if (!res.ok) throw apiErrorFromPayload(data, 'Server error', res.status);
 
       if (typeof data.groundingContext === 'string') {
         groundingContextRef.current = data.groundingContext;
@@ -275,7 +275,7 @@ export function useGraph() {
         body: JSON.stringify(body),
       });
       const parsed = await res.json();
-      if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error');
+      if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error', res.status);
 
       const newNodes = (parsed.nodes || []).map((n) => ({
         ...n,
@@ -346,7 +346,7 @@ export function useGraph() {
             body: JSON.stringify(expandBody),
           });
           const parsed = await res.json();
-          if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error');
+          if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error', res.status);
           data = parsed;
           expandDataCacheRef.current.set(node.id, data);
         }

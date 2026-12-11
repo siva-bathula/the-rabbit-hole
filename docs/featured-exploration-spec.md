@@ -43,7 +43,12 @@ Decisions captured here define how the home-page featured exploration is loaded,
    - Default **on** in `NODE_ENV=production`; set `FEATURED_AUTO_GENERATE=0` to disable on-demand (CLI only).
    - **Manual:** `npm run featured:generate -- 2026-12-10` or `-- --force` to replace a day.
 
-8. **Client reads (all day)**:
+8. **Archive (past days)**:
+   - Page: `/featured` — calendar; dates before **2026-12-10** disabled; through today (IST) enabled.
+   - `GET /api/featured/archive/:dateKey` — **always reads Firestore** (`loadFeaturedPackForArchive`); does not use container cache. `Cache-Control: no-store`.
+   - `GET /api/featured/calendar` — `firstDateKey`, `lastSelectableDateKey`, `todayDateKey`.
+
+9. **Client reads (today)**:
    - Each container **warms an in-memory cache** on start (one Firestore read for today’s IST `dateKey` if the pack exists). `GET /api/featured/today` serves from that cache — no per-request Firestore reads.
    - Cache refreshes on IST day rollover and after this instance generates or discovers a ready pack. Restart pulls the latest from Firestore again.
    - Dev warm may fall back to `server/data/featured-packs/{date}.json` when Firestore is unavailable.

@@ -1,5 +1,5 @@
 /**
- * Inline notice for API failures — amber for content-policy refusals, red for other errors.
+ * Inline notice for API failures — theme-aware (light + dark).
  */
 export default function RequestNotice({
   kind = 'error',
@@ -12,24 +12,17 @@ export default function RequestNotice({
   if (!message) return null;
 
   const isSafety = kind === 'content_safety';
-  const heading = title || (isSafety ? 'Misuse warning' : null);
+  const isRateLimit = kind === 'rate_limit';
+  const isWarn = isSafety || isRateLimit;
+  const heading =
+    title ||
+    (isSafety ? 'Misuse warning' : isRateLimit ? 'Slow down a moment' : null);
+
+  const variantClass = isWarn ? 'rh-request-notice--warn' : 'rh-request-notice--error';
 
   return (
     <div
-      className={`rounded-xl p-4 text-sm ${className}`}
-      style={
-        isSafety
-          ? {
-              background: 'rgba(251,191,36,0.08)',
-              border: '1px solid rgba(251,191,36,0.28)',
-              color: 'rgba(253,230,138,0.95)',
-            }
-          : {
-              background: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.22)',
-              color: 'rgba(252,165,165,0.95)',
-            }
-      }
+      className={`rh-request-notice ${variantClass} rounded-xl p-4 text-sm ${className}`}
       role="alert"
     >
       <div className="flex gap-3">
@@ -40,7 +33,7 @@ export default function RequestNotice({
           stroke="currentColor"
           aria-hidden
         >
-          {isSafety ? (
+          {isWarn ? (
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -58,21 +51,14 @@ export default function RequestNotice({
         </svg>
         <div className="min-w-0 flex-1">
           {heading && (
-            <p
-              className={`font-semibold leading-snug mb-1.5 ${
-                isSafety ? 'text-amber-50/95' : 'text-white/90'
-              }`}
-            >
-              {heading}
-            </p>
+            <p className="rh-request-notice__title font-semibold leading-snug mb-1.5">{heading}</p>
           )}
           <p className="leading-relaxed">{message}</p>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors
-                hover:bg-white/10 border border-white/10"
+              className="rh-request-notice__retry mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
