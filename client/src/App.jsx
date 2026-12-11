@@ -442,7 +442,20 @@ export default function App() {
   }, [phase, mode, currentTopic]);
 
   // #2 — Save sessions whenever they change
-  useEffect(() => { saveSessions(sessions); }, [sessions]);
+  useEffect(() => {
+    const result = saveSessions(sessions, { activeSessionId: activeSessionIdRef.current });
+    if (result.ok && result.evicted > 0) {
+      setSessions(result.sessions);
+      const n = result.evicted;
+      showActionStatus(
+        n === 1
+          ? 'An older session was removed to make room for this one'
+          : `${n} older sessions were removed to make room for this one`,
+      );
+    } else if (!result.ok) {
+      showActionStatus('Could not save sessions — browser storage may be full');
+    }
+  }, [sessions, showActionStatus]);
 
   // #1 + #3 — Save live graph (including explanation cache) whenever graphData
   // changes. Guard: don't save while a fetch is in-flight (graphData is empty
@@ -1566,7 +1579,7 @@ export default function App() {
     >
       <FeedbackBanner visible={feedbackBannerVisible} onDismiss={dismissFeedbackBanner} />
 
-      {phase === 'graph' && (
+      {actionStatusMessage && (
         <ActionStatusOverlay
           message={actionStatusMessage}
           fading={actionStatusFading}

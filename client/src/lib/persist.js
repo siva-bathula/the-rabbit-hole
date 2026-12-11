@@ -8,7 +8,7 @@
  *  3. localStorage can be full → try/catch with QuotaExceeded retry (slim payload)
  */
 
-export const MAX_SAVED_SESSIONS = 25;
+export const MAX_SAVED_SESSIONS = 100;
 
 const KEYS = {
   LIVE: 'rabbit-hole-live',
@@ -211,29 +211,71 @@ function deserializeSession(raw) {
   };
 }
 
-/**
- * @returns {{ ok: true, strippedCaches?: boolean } | { ok: false, quotaExceeded?: boolean }}
- */
-export function saveSessions(sessions) {
-  const full = JSON.stringify(sessions.map(serializeSession));
-  try {
-    localStorage.setItem(KEYS.SESSIONS, full);
-    return { ok: true };
-  } catch (e) {
-    if (!isStorageQuotaError(e)) {
-      console.warn('[persist] saveSessions failed', e);
-      return { ok: false };
-    }
-    try {
-      const slim = JSON.stringify(sessions.map(serializeSessionSlim));
-      localStorage.setItem(KEYS.SESSIONS, slim);
-      console.warn('[persist] saveSessions: storage quota — saved without explanation caches');
-      return { ok: true, strippedCaches: true };
-    } catch (e2) {
-      console.warn('[persist] saveSessions: quota retry failed', e2);
-      return { ok: false, quotaExceeded: true };
-    }
+function dropOldestSession(sessions, activeSessionId = null) {
+  if (!sessions.length) return sessions;
+  const sorted = [...sessions].sort((a, b) => sessionRecency(a) - sessionRecency(b));
+  let dropId = sorted[0].id;
+  if (activeSessionId && dropId === activeSessionId && sorted.length > 1) {
+    dropId = sorted[1].id;
   }
+  return sessions.filter((s) => s.id !== dropId);
+}
+
+function writeSessionsToStorage(sessions, slim) {
+  const payload = JSON.stringify(sessions.map(slim ? serializeSessionSlim : serializeSession));
+  localStorage.setItem(KEYS.SESSIONS, payload);
+}
+
+/**
+ * @param {unknown[]} sessions
+ * @param {{ activeSessionId?: string | null }} [options]
+ * @returns {{ ok: true, sessions: unknown[], evicted: number, strippedCaches: boolean } | { ok: false, quotaExceeded?: boolean, evicted: number }}
+ */
+export function saveSessions(sessions, options = {}) {
+  const { activeSessionId = null } = options;
+  let working = Array.isArray(sessions) ? sessions : [];
+  let evicted = 0;
+
+  const tryPersist = () => {
+    for (const slim of [false, true]) {
+      try {
+        writeSessionsToStorage(working, slim);
+        return { slim };
+      } catch (e) {
+        if (!isStorageQuotaError(e)) {
+          console.warn('[persist] saveSessions failed', e);
+          return null;
+        }
+      }
+    }
+    return null;
+  };
+
+  while (working.length > 0) {
+    const wrote = tryPersist();
+    if (wrote) {
+      if (wrote.slim) {
+        console.warn('[persist] saveSessions: saved without explanation caches');
+      }
+      if (evicted > 0) {
+        console.warn('[persist] saveSessions: removed %s oldest session(s) for quota', evicted);
+      }
+      return {
+        ok: true,
+        sessions: working,
+        evicted,
+        strippedCaches: wrote.slim,
+      };
+    }
+    if (working.length <= 1) {
+      console.warn('[persist] saveSessions: quota exceeded — cannot save even one session');
+      return { ok: false, quotaExceeded: true, evicted };
+    }
+    working = dropOldestSession(working, activeSessionId);
+    evicted += 1;
+  }
+
+  return { ok: false, quotaExceeded: true, evicted };
 }
 
 export function loadSessions() {
