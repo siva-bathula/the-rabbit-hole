@@ -9,7 +9,17 @@ RUN npm ci --prefix client
 # Copy source and build (vite outDir is '../server/public')
 COPY client/ ./client/
 COPY server/ ./server/
-RUN npm run build --prefix client
+RUN rm -rf ./server/public && npm run build --prefix client
+RUN node --input-type=module -e "\
+  import fs from 'fs';\
+  const html = fs.readFileSync('server/public/index.html','utf8');\
+  const js = html.match(/\\/assets\\/(index-[^\\\"']+\\.js)/)?.[1];\
+  const css = html.match(/\\/assets\\/(index-[^\\\"']+\\.css)/)?.[1];\
+  if (!js || !css || !fs.existsSync('server/public/assets/'+js) || !fs.existsSync('server/public/assets/'+css)) {\
+    console.error('[build] index.html asset mismatch', { js, css });\
+    process.exit(1);\
+  }\
+"
 
 # ── Stage 2: production server ──────────────────────────────────────────────
 FROM node:26-alpine
