@@ -6,6 +6,10 @@ import {
 import { getFeaturedDateKey } from './featuredIstDate.js';
 import { FEATURED_FIRST_DATE_KEY } from './featuredConstants.js';
 import {
+  featuredArchiveJsonLd,
+  injectJsonLdIntoHtml,
+} from './structuredData.js';
+import {
   getSpaIndexTemplateGeneration,
   readSpaIndexTemplate,
   reconcileSpaIndexAssetRefs,
@@ -141,6 +145,7 @@ export function renderFeaturedArchiveHtml(publicIndexPath) {
   let html = patchHeadMeta(template);
   html = html.replace('</head>', `${crawlStyles}\n</head>`);
   html = html.replace('<div id="root"></div>', `${indexHtml}\n    <div id="root"></div>`);
+  html = injectJsonLdIntoHtml(html, featuredArchiveJsonLd(rows));
 
   renderedCache = { todayKey, templateGen, html };
   return html;

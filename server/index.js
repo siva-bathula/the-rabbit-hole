@@ -30,6 +30,7 @@ import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
 import { sendFeaturedArchivePage } from './lib/featuredPageHtml.js';
 import { sendHomePage } from './lib/homePageHtml.js';
+import { sendLearnGuidePage, sendLearnIndexPage } from './lib/learnPageHtml.js';
 import {
   getSpaAssetManifest,
   repairSpaIndexFileIfNeeded,
@@ -375,8 +376,15 @@ if (hasSpaBuild) {
 
   const learnIndex = path.join(staticPath, 'learn', 'index.html');
   app.get(['/learn', '/learn/'], (_req, res) => {
-    if (fs.existsSync(learnIndex)) return res.sendFile(learnIndex);
+    if (fs.existsSync(learnIndex)) return sendLearnIndexPage(res, learnIndex);
     return send404(res);
+  });
+
+  app.get(/^\/learn\/[a-z0-9-]+\.html$/i, (req, res, next) => {
+    const base = path.basename(req.path);
+    const filePath = path.join(staticPath, 'learn', base);
+    if (!fs.existsSync(filePath)) return next();
+    return sendLearnGuidePage(res, filePath, req.path);
   });
 
   app.get(['/featured', '/featured/'], (_req, res) => {

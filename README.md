@@ -92,6 +92,10 @@ npm start
 ```
 Express serves the React SPA at `/` and the API at `/api/*` — one process, one port, one dyno.
 
+### SEO structured data (Phase 2)
+
+Home (`/`), Featured (`/featured`), and learn guides inject **JSON-LD** (`WebSite`, `Organization`, `BreadcrumbList`, `Article` / `CollectionPage`, `ItemList` on the archive). Validate with [Google Rich Results Test](https://search.google.com/test/rich-results) after deploy.
+
 ### Deploy to Cloud Run (required for code changes)
 
 Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container.
