@@ -5,6 +5,11 @@ import {
 } from './featuredCatalog.js';
 import { getFeaturedDateKey } from './featuredIstDate.js';
 import { FEATURED_FIRST_DATE_KEY } from './featuredConstants.js';
+import {
+  getSpaIndexTemplateGeneration,
+  readSpaIndexTemplate,
+  SPA_HTML_CACHE_CONTROL,
+} from './spaIndexTemplate.js';
 
 const SITE_ORIGIN =
   String(process.env.PUBLIC_SITE_ORIGIN || 'https://rabbitholeorg.org').replace(/\/$/, '');
@@ -13,9 +18,7 @@ const FEATURED_TITLE = 'Featured Archive — daily explorations | The Rabbit Hol
 const FEATURED_DESCRIPTION =
   'Calendar of daily featured knowledge-graph explorations on The Rabbit Hole. Browse topics by date (IST) — science, history, tech, and more.';
 
-let spaTemplate = null;
-let spaTemplatePath = '';
-/** @type {{ todayKey: string, html: string } | null} */
+/** @type {{ todayKey: string, templateGen: number, html: string } | null} */
 let renderedCache = null;
 
 function escapeHtml(text) {
@@ -111,24 +114,19 @@ function lastSelectableDateKey() {
   return catalogLast;
 }
 
-function loadSpaTemplate(publicIndexPath) {
-  if (spaTemplate && spaTemplatePath === publicIndexPath) return spaTemplate;
-  spaTemplate = fs.readFileSync(publicIndexPath, 'utf8');
-  spaTemplatePath = publicIndexPath;
-  renderedCache = null;
-  return spaTemplate;
-}
-
 /**
  * SPA shell + server-rendered topic index (tooltip text) for crawlers and no-JS clients.
  */
 export function renderFeaturedArchiveHtml(publicIndexPath) {
   const todayKey = getFeaturedDateKey();
-  if (renderedCache?.todayKey === todayKey) {
+  const template = readSpaIndexTemplate(publicIndexPath);
+  const templateGen = getSpaIndexTemplateGeneration();
+  if (
+    renderedCache?.todayKey === todayKey &&
+    renderedCache?.templateGen === templateGen
+  ) {
     return renderedCache.html;
   }
-
-  const template = loadSpaTemplate(publicIndexPath);
   const last = lastSelectableDateKey();
   const rows = listFeaturedCatalogRows({
     firstDateKey: FEATURED_FIRST_DATE_KEY,
@@ -143,12 +141,12 @@ export function renderFeaturedArchiveHtml(publicIndexPath) {
   html = html.replace('</head>', `${crawlStyles}\n</head>`);
   html = html.replace('<div id="root"></div>', `${indexHtml}\n    <div id="root"></div>`);
 
-  renderedCache = { todayKey, html };
+  renderedCache = { todayKey, templateGen, html };
   return html;
 }
 
 export function sendFeaturedArchivePage(res, publicIndexPath) {
   const html = renderFeaturedArchiveHtml(publicIndexPath);
-  res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.set('Cache-Control', SPA_HTML_CACHE_CONTROL);
   res.type('html').send(html);
 }

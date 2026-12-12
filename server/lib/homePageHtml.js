@@ -3,6 +3,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getFeaturedCatalogRow } from './featuredCatalog.js';
 import { getFeaturedDateKey } from './featuredIstDate.js';
+import {
+  getSpaIndexTemplateGeneration,
+  readSpaIndexTemplate,
+  SPA_HTML_CACHE_CONTROL,
+} from './spaIndexTemplate.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SITE_ORIGIN =
@@ -44,9 +49,7 @@ const CRAWL_STYLE = `<style>
 .rh-home-crawl-index{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>`;
 
-let spaTemplate = null;
-let spaTemplatePath = '';
-/** @type {{ todayKey: string, html: string } | null} */
+/** @type {{ todayKey: string, templateGen: number, html: string } | null} */
 let renderedCache = null;
 
 function escapeHtml(text) {
@@ -133,21 +136,16 @@ ${topicItems}
 </section>`;
 }
 
-function loadSpaTemplate(publicIndexPath) {
-  if (spaTemplate && spaTemplatePath === publicIndexPath) return spaTemplate;
-  spaTemplate = fs.readFileSync(publicIndexPath, 'utf8');
-  spaTemplatePath = publicIndexPath;
-  renderedCache = null;
-  return spaTemplate;
-}
-
 export function renderHomePageHtml(publicIndexPath) {
   const todayKey = getFeaturedDateKey();
-  if (renderedCache?.todayKey === todayKey) {
+  const template = readSpaIndexTemplate(publicIndexPath);
+  const templateGen = getSpaIndexTemplateGeneration();
+  if (
+    renderedCache?.todayKey === todayKey &&
+    renderedCache?.templateGen === templateGen
+  ) {
     return renderedCache.html;
   }
-
-  const template = loadSpaTemplate(publicIndexPath);
   const crawlHtml = buildHomeCrawlSection();
   let html = template;
   if (!html.includes('rh-home-crawl-index')) {
@@ -158,12 +156,12 @@ export function renderHomePageHtml(publicIndexPath) {
     );
   }
 
-  renderedCache = { todayKey, html };
+  renderedCache = { todayKey, templateGen, html };
   return html;
 }
 
 export function sendHomePage(res, publicIndexPath) {
   const html = renderHomePageHtml(publicIndexPath);
-  res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.set('Cache-Control', SPA_HTML_CACHE_CONTROL);
   res.type('html').send(html);
 }

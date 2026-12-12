@@ -357,6 +357,10 @@ if (hasSpaBuild) {
     sendFeaturedArchivePage(res, publicIndex);
   });
 
+  app.use('/assets', (_req, res, next) => {
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    next();
+  });
   app.use(express.static(staticPath, { index: false, fallthrough: true }));
 
   app.get('/', (_req, res) => {
