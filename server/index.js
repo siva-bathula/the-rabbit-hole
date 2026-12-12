@@ -383,11 +383,23 @@ if (hasSpaBuild) {
     sendFeaturedArchivePage(res, publicIndex);
   });
 
+  // Immutable cache only on real hashed files (setHeaders runs only when the file exists),
+  // so a missing /assets/* 404 is never cached by the CDN for a year.
+  app.use(
+    express.static(staticPath, {
+      index: false,
+      fallthrough: true,
+      setHeaders(res, filePath) {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.set('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    }),
+  );
   app.use('/assets', (_req, res, next) => {
-    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('Cache-Control', 'no-store');
     next();
   });
-  app.use(express.static(staticPath, { index: false, fallthrough: true }));
 
   app.get('/', (_req, res) => {
     sendHomePage(res, publicIndex);

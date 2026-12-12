@@ -1,0 +1,2 @@
+Placeholder so `firebase deploy --only hosting` has a non-empty public dir.
+Every request is rewritten to Cloud Run (service: the-rabbit-hole) via firebase.json.
