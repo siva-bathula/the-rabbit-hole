@@ -55,6 +55,7 @@ export default function SearchBar({
   prefillTopic = '',
   staticPicks = [],
   searchHistory = [],
+  onRecentSearch,
   onOpenSharedGraph,
   onOpenFeaturedExploration,
   onOpenSampleExploration,
@@ -200,6 +201,32 @@ export default function SearchBar({
     () => sortedSessions.filter((s) => s.shareId),
     [sortedSessions],
   );
+
+  const normTopicKey = (t) => String(t || '').trim().toLowerCase();
+
+  const sessionByRecentKey = useMemo(() => {
+    const map = new Map();
+    for (const s of sessions) {
+      if (!s?.graphData?.nodes?.length) continue;
+      for (const label of [s.topic, s.displayName, s.rootLabel]) {
+        const key = normTopicKey(label);
+        if (!key) continue;
+        const prev = map.get(key);
+        const score = (x) => x?.lastUsedAt ?? x?.createdAt ?? 0;
+        if (!prev || score(s) >= score(prev)) map.set(key, s);
+      }
+    }
+    return map;
+  }, [sessions]);
+
+  const recentSearchChips = useMemo(() => {
+    const continueKeys = new Set(
+      sortedSessions.slice(0, 2).map((s) => normTopicKey(sessionListTitle(s))),
+    );
+    return searchHistory
+      .slice(0, 5)
+      .filter((q) => !continueKeys.has(normTopicKey(q)));
+  }, [searchHistory, sortedSessions]);
 
   const parseShareId = (text) => {
     const raw = String(text || '').trim();
@@ -397,20 +424,35 @@ export default function SearchBar({
               </div>
             )}
 
-            {searchHistory.length > 0 && (
+            {recentSearchChips.length > 0 && (
               <div className="mt-5">
                 <p className="rh-home-label mb-2 text-center">Recent searches</p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {searchHistory.slice(0, 5).map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => runSearch(q)}
-                      className="rh-home-chip"
-                    >
-                      {q}
-                    </button>
-                  ))}
+                  {recentSearchChips.map((q) => {
+                    const saved = sessionByRecentKey.get(normTopicKey(q));
+                    return (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() =>
+                          onRecentSearch ? onRecentSearch(q) : runSearch(q)
+                        }
+                        title={
+                          saved
+                            ? `Continue your map (${saved.nodeCount} nodes)`
+                            : 'Search again'
+                        }
+                        className="rh-home-chip"
+                      >
+                        {q}
+                        {saved ? (
+                          <span className="ml-1.5 text-[10px] text-purple-300/80 tabular-nums">
+                            · {saved.nodeCount}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -139,6 +139,27 @@ function findSessionByShareId(sessions, shareId) {
   return sessions.find((s) => s.shareId === id) ?? null;
 }
 
+/** Match a recent-search chip to a saved session (topic, display name, or root label). */
+function findSessionForRecentQuery(sessions, query) {
+  const key = normalizeTopicKey(query);
+  if (!key || !Array.isArray(sessions)) return null;
+  let best = null;
+  let bestScore = -1;
+  for (const s of sessions) {
+    if (!s?.graphData?.nodes?.length) continue;
+    const keys = new Set(
+      [s.topic, s.displayName, s.rootLabel].map(normalizeTopicKey).filter(Boolean),
+    );
+    if (!keys.has(key)) continue;
+    const score = s.lastUsedAt ?? s.createdAt ?? 0;
+    if (score > bestScore) {
+      best = s;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /** Merge live graph into the sessions list; returns updated list + session id to mark active. */
 function applySessionSync(prev, session, activeId) {
   const sharedId = String(session.shareId || '').trim();
@@ -1322,6 +1343,34 @@ export default function App() {
     [explore, resetSessionPath, saveToHistory, mode, setSelectedNode, bumpGraphEpoch],
   );
 
+  const handleRecentSearch = useCallback(
+    (query) => {
+      const trimmed = String(query || '').trim();
+      if (!trimmed || isExploring) return;
+      const saved = findSessionForRecentQuery(sessions, trimmed);
+      if (saved) {
+        trackInteraction('search_restore', { source: 'recent_chip' });
+        saveToHistory(trimmed);
+        currentFeaturedDateKeyRef.current = null;
+        setPrefillTopic('');
+        switchToSession(saved.id);
+        showActionStatus(
+          `Picked up where you left off — ${saved.nodeCount} nodes`,
+        );
+        return;
+      }
+      handleSearch(trimmed);
+    },
+    [
+      sessions,
+      isExploring,
+      saveToHistory,
+      switchToSession,
+      showActionStatus,
+      handleSearch,
+    ],
+  );
+
   const handleNodeClick = useCallback(
     (node) => {
       setSelectedNode((prev) => {
@@ -1744,6 +1793,7 @@ export default function App() {
           prefillTopic={prefillTopic}
           staticPicks={staticPicks}
           searchHistory={searchHistory}
+          onRecentSearch={handleRecentSearch}
           onOpenSharedGraph={openSharedGraph}
           onOpenFeaturedExploration={openFeaturedExploration}
           onOpenSampleExploration={openSampleExploration}
