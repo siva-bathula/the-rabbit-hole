@@ -373,6 +373,43 @@ export default function SearchBar({
               </a>
             </div>
 
+            {/* Mode — above search */}
+            <div className="mb-5 flex flex-col items-center gap-2">
+              <div
+                className="inline-flex p-1 rounded-2xl border gap-0.5 rh-mode-switcher"
+                role="group"
+                aria-label="Exploration mode"
+              >
+                <button
+                  type="button"
+                  onClick={() => onModeChange('fast')}
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                    mode === 'fast'
+                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
+                      : 'text-white/45 hover:text-white/70'
+                  }`}
+                >
+                  Graph view
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onModeChange('slow')}
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                    mode === 'slow'
+                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
+                      : 'text-white/45 hover:text-white/70'
+                  }`}
+                >
+                  Slow Burn
+                </button>
+              </div>
+              <p className="rh-text-muted text-xs opacity-80">
+                {mode === 'slow'
+                  ? 'One concept at a time, guided reading'
+                  : 'Full graph — explore freely'}
+              </p>
+            </div>
+
             {/* Search form */}
             <form onSubmit={handleSubmit} className="relative">
               <input
@@ -618,17 +655,30 @@ export default function SearchBar({
             <div className="mt-5 space-y-3">
               {trendingTopics.length > 0 ? (
                 <>
-                  {/* News explainer lane */}
+                  <div>
+                    <p className="rh-home-label mb-2 text-center">Popular</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {staticPicks.map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => handleSuggestionClick(s)}
+                          className="rh-home-chip"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div>
                     <p className="rh-home-label mb-1 flex items-center justify-center gap-1.5">
                       <span>📰</span> Today&apos;s news — explained
                     </p>
                     <p className="rh-home-hint text-[10px] mb-2 text-center max-w-xs mx-auto">
-                      Maps grounded in headlines. For evergreen topics, use Popular below.
+                      Maps grounded in headlines. For evergreen topics, try Popular above.
                     </p>
                     <div className="flex flex-wrap justify-center gap-2">
                       {trendingTopics.map((t) => {
-                        // Support both old string format and new {label, headline, grounding?} format
                         const label = typeof t === 'string' ? t : t.label;
                         const headline = typeof t === 'string' ? t : (t.headline || t.label);
                         const groundingContext = typeof t === 'string' ? '' : (t.grounding || '');
@@ -656,22 +706,6 @@ export default function SearchBar({
                       })}
                     </div>
                   </div>
-
-                  {/* Static picks row */}
-                  <div>
-                    <p className="rh-home-label mb-2 text-center">Popular</p>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {staticPicks.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => handleSuggestionClick(s)}
-                          className="rh-home-chip"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 </>
               ) : (
                 /* Fallback: show static picks while trending cache is warming */
@@ -690,43 +724,6 @@ export default function SearchBar({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Mode — two named options */}
-            <div className="mt-8 flex flex-col items-center gap-2">
-              <div
-                className="inline-flex p-1 rounded-2xl border gap-0.5 rh-mode-switcher"
-                role="group"
-                aria-label="Exploration mode"
-              >
-                <button
-                  type="button"
-                  onClick={() => onModeChange('fast')}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                    mode === 'fast'
-                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
-                      : 'text-white/45 hover:text-white/70'
-                  }`}
-                >
-                  Graph view
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onModeChange('slow')}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                    mode === 'slow'
-                      ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
-                      : 'text-white/45 hover:text-white/70'
-                  }`}
-                >
-                  Slow Burn
-                </button>
-              </div>
-              <p className="rh-text-muted text-xs opacity-80">
-                {mode === 'slow'
-                  ? 'One concept at a time, guided reading'
-                  : 'Full graph — explore freely'}
-              </p>
             </div>
 
           </>
