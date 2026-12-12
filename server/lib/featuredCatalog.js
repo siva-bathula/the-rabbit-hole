@@ -78,6 +78,21 @@ export function getFeaturedCatalogBounds() {
 }
 
 /** @param {number} year @param {number} month 1–12 */
+/** Sorted catalog rows between firstDateKey and lastDateKey (inclusive). */
+export function listFeaturedCatalogRows({ firstDateKey, lastDateKey }) {
+  const rows = loadAllRows();
+  const first = firstDateKey ? String(firstDateKey) : '';
+  const last = lastDateKey ? String(lastDateKey) : '';
+  const out = [];
+  for (const row of rows.values()) {
+    if (first && row.date < first) continue;
+    if (last && row.date > last) continue;
+    out.push(row);
+  }
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  return out;
+}
+
 export function getFeaturedCatalogTopicsForMonth(year, month) {
   const y = Number(year);
   const m = Number(month);
@@ -92,6 +107,7 @@ export function getFeaturedCatalogTopicsForMonth(year, month) {
     out[date] = {
       title: row.title || '',
       topic: row.topic || '',
+      blurb: row.blurb || '',
     };
   }
   return out;

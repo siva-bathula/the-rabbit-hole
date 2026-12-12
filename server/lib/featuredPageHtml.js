@@ -1,0 +1,154 @@
+import fs from 'fs';
+import {
+  getFeaturedCatalogBounds,
+  listFeaturedCatalogRows,
+} from './featuredCatalog.js';
+import { getFeaturedDateKey } from './featuredIstDate.js';
+import { FEATURED_FIRST_DATE_KEY } from './featuredConstants.js';
+
+const SITE_ORIGIN =
+  String(process.env.PUBLIC_SITE_ORIGIN || 'https://rabbitholeorg.org').replace(/\/$/, '');
+
+const FEATURED_TITLE = 'Featured Archive — daily explorations | The Rabbit Hole';
+const FEATURED_DESCRIPTION =
+  'Calendar of daily featured knowledge-graph explorations on The Rabbit Hole. Browse topics by date (IST) — science, history, tech, and more.';
+
+let spaTemplate = null;
+let spaTemplatePath = '';
+/** @type {{ todayKey: string, html: string } | null} */
+let renderedCache = null;
+
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function patchHeadMeta(html) {
+  const canonical = `${SITE_ORIGIN}/featured`;
+  let out = html;
+  out = out.replace(/<title>[^<]*<\/title>/i, `<title>${FEATURED_TITLE}</title>`);
+  out = out.replace(
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="description" content="${escapeHtml(FEATURED_DESCRIPTION)}" />`,
+  );
+  out = out.replace(
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    `<link rel="canonical" href="${canonical}" />`,
+  );
+  out = out.replace(
+    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:url" content="${canonical}" />`,
+  );
+  out = out.replace(
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:title" content="${escapeHtml(FEATURED_TITLE)}" />`,
+  );
+  out = out.replace(
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:description" content="${escapeHtml(FEATURED_DESCRIPTION)}" />`,
+  );
+  out = out.replace(
+    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:url" content="${canonical}" />`,
+  );
+  out = out.replace(
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:title" content="${escapeHtml(FEATURED_TITLE)}" />`,
+  );
+  out = out.replace(
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:description" content="${escapeHtml(FEATURED_DESCRIPTION)}" />`,
+  );
+  return out;
+}
+
+function buildTopicIndexSection(rows) {
+  const items = rows
+    .map((row) => {
+      const title = row.title?.trim() || row.topic?.trim() || 'Featured exploration';
+      const topic = row.topic?.trim() || '';
+      const blurb = row.blurb?.trim() || '';
+      const parts = [
+        `<article id="featured-${row.date}">`,
+        `<h2><time datetime="${escapeHtml(row.date)}">${escapeHtml(row.date)}</time> — ${escapeHtml(title)}</h2>`,
+      ];
+      if (topic && topic !== title) {
+        parts.push(`<p>${escapeHtml(topic)}</p>`);
+      }
+      if (blurb) {
+        parts.push(`<p>${escapeHtml(blurb)}</p>`);
+      }
+      if (row.category) {
+        parts.push(
+          `<p><small>${escapeHtml(row.category)}</small></p>`,
+        );
+      }
+      parts.push('</article>');
+      return parts.join('\n');
+    })
+    .join('\n');
+
+  return `<!--
+  Crawlable topic index for /featured (matches calendar tooltip titles).
+  Rendered server-side from featured-topics CSV; React calendar mounts in #root.
+-->
+<section class="rh-featured-crawl-index" aria-label="Featured exploration topics by date">
+  <h1>Featured Archive</h1>
+  <p>Daily knowledge-graph explorations (IST). Open the interactive calendar in The Rabbit Hole to explore a date.</p>
+  <div>
+${items}
+  </div>
+</section>`;
+}
+
+function lastSelectableDateKey() {
+  const todayKey = getFeaturedDateKey();
+  const { last: catalogLast } = getFeaturedCatalogBounds();
+  if (!catalogLast || todayKey <= catalogLast) return todayKey;
+  return catalogLast;
+}
+
+function loadSpaTemplate(publicIndexPath) {
+  if (spaTemplate && spaTemplatePath === publicIndexPath) return spaTemplate;
+  spaTemplate = fs.readFileSync(publicIndexPath, 'utf8');
+  spaTemplatePath = publicIndexPath;
+  renderedCache = null;
+  return spaTemplate;
+}
+
+/**
+ * SPA shell + server-rendered topic index (tooltip text) for crawlers and no-JS clients.
+ */
+export function renderFeaturedArchiveHtml(publicIndexPath) {
+  const todayKey = getFeaturedDateKey();
+  if (renderedCache?.todayKey === todayKey) {
+    return renderedCache.html;
+  }
+
+  const template = loadSpaTemplate(publicIndexPath);
+  const last = lastSelectableDateKey();
+  const rows = listFeaturedCatalogRows({
+    firstDateKey: FEATURED_FIRST_DATE_KEY,
+    lastDateKey: last,
+  });
+  const indexHtml = buildTopicIndexSection(rows);
+  const crawlStyles = `<style>
+.rh-featured-crawl-index{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>`;
+
+  let html = patchHeadMeta(template);
+  html = html.replace('</head>', `${crawlStyles}\n</head>`);
+  html = html.replace('<div id="root"></div>', `${indexHtml}\n    <div id="root"></div>`);
+
+  renderedCache = { todayKey, html };
+  return html;
+}
+
+export function sendFeaturedArchivePage(res, publicIndexPath) {
+  const html = renderFeaturedArchiveHtml(publicIndexPath);
+  res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.type('html').send(html);
+}

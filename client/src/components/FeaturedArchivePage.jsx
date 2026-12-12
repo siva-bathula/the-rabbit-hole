@@ -48,17 +48,7 @@ export default function FeaturedArchivePage({
   const [pickErrorKind, setPickErrorKind] = useState('error');
   const [viewInitialized, setViewInitialized] = useState(false);
   const [monthTopics, setMonthTopics] = useState({});
-  const [desktopTooltips, setDesktopTooltips] = useState(false);
-
   const istToday = getIstDateKey();
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 640px) and (hover: hover)');
-    const sync = () => setDesktopTooltips(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -232,15 +222,19 @@ export default function FeaturedArchivePage({
               }
               const busy = loadingDate === cell.dateKey;
               const catalog = monthTopics[cell.dateKey];
-              const topicHint =
-                catalog?.title?.trim() ||
-                catalog?.topic?.trim() ||
-                '';
+              const titleHint = catalog?.title?.trim() || '';
+              const topicHint = catalog?.topic?.trim() || '';
+              const blurbHint = catalog?.blurb?.trim() || '';
+              const labelHint = titleHint || topicHint;
               let dayTitle = 'Not available';
               if (cell.enabled) {
-                dayTitle = cell.dateKey;
-                if (desktopTooltips && topicHint) {
-                  dayTitle = `${topicHint}\n${cell.dateKey}`;
+                if (labelHint) {
+                  const detail = blurbHint || (topicHint && topicHint !== titleHint ? topicHint : '');
+                  dayTitle = detail
+                    ? `${labelHint} — ${detail} (${cell.dateKey})`
+                    : `${labelHint} (${cell.dateKey})`;
+                } else {
+                  dayTitle = cell.dateKey;
                 }
               }
               return (
