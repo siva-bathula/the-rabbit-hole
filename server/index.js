@@ -29,6 +29,7 @@ import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
 import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
 import { sendFeaturedArchivePage } from './lib/featuredPageHtml.js';
+import { sendHomePage } from './lib/homePageHtml.js';
 import { resolveClientIp } from './lib/clientIp.js';
 import { createRecordIpUsageMiddleware, isIpUsageLogEnabled } from './lib/ipUsageLog.js';
 import { FirestoreRateLimitStore } from './lib/rateLimitFirestoreStore.js';
@@ -359,7 +360,7 @@ if (hasSpaBuild) {
   app.use(express.static(staticPath, { index: false, fallthrough: true }));
 
   app.get('/', (_req, res) => {
-    res.sendFile(publicIndex);
+    sendHomePage(res, publicIndex);
   });
 
   app.get('*', (req, res, next) => {
