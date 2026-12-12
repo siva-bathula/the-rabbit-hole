@@ -33,6 +33,8 @@ RUN npm ci --prefix server --omit=dev
 COPY server/ ./server/
 COPY --from=builder /app/server/public ./server/public
 
+ARG RH_BUILD_ID=unknown
+ENV RH_BUILD_ID=$RH_BUILD_ID
 ENV NODE_ENV=production
 # Cloud Run injects PORT=8080; the server falls back to 4000 locally
 ENV PORT=8080

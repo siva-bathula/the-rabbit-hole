@@ -14,6 +14,34 @@ export function getSpaIndexTemplateGeneration() {
   return templateGeneration;
 }
 
+export function resetSpaIndexTemplateCache() {
+  template = '';
+  templatePath = '';
+  templateMtime = 0;
+  templateGeneration += 1;
+}
+
+/** Current hashed bundle filenames on disk (for /api/build-info). */
+export function getSpaAssetManifest(publicIndexPath) {
+  const publicDir = path.dirname(publicIndexPath);
+  const assetsDir = path.join(publicDir, 'assets');
+  return {
+    js: pickHashedAsset(assetsDir, 'index-', '.js'),
+    css: pickHashedAsset(assetsDir, 'index-', '.css'),
+  };
+}
+
+/** Patch index.html on disk when it references missing hashed bundles. */
+export function repairSpaIndexFileIfNeeded(publicIndexPath) {
+  if (!fs.existsSync(publicIndexPath)) return false;
+  const raw = fs.readFileSync(publicIndexPath, 'utf8');
+  const fixed = reconcileSpaIndexAssetRefs(raw, publicIndexPath);
+  if (fixed === raw) return false;
+  fs.writeFileSync(publicIndexPath, fixed, 'utf8');
+  resetSpaIndexTemplateCache();
+  return true;
+}
+
 function pickHashedAsset(assetsDir, prefix, ext) {
   if (!fs.existsSync(assetsDir)) return null;
   const files = fs.readdirSync(assetsDir).filter((f) => f.startsWith(prefix) && f.endsWith(ext));

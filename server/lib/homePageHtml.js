@@ -6,6 +6,7 @@ import { getFeaturedDateKey } from './featuredIstDate.js';
 import {
   getSpaIndexTemplateGeneration,
   readSpaIndexTemplate,
+  reconcileSpaIndexAssetRefs,
   SPA_HTML_CACHE_CONTROL,
 } from './spaIndexTemplate.js';
 
@@ -161,7 +162,9 @@ export function renderHomePageHtml(publicIndexPath) {
 }
 
 export function sendHomePage(res, publicIndexPath) {
-  const html = renderHomePageHtml(publicIndexPath);
+  let html = renderHomePageHtml(publicIndexPath);
+  html = reconcileSpaIndexAssetRefs(html, publicIndexPath);
   res.set('Cache-Control', SPA_HTML_CACHE_CONTROL);
+  res.set('X-RH-Spa-Shell', '1');
   res.type('html').send(html);
 }

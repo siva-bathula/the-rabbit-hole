@@ -92,6 +92,23 @@ npm start
 ```
 Express serves the React SPA at `/` and the API at `/api/*` — one process, one port, one dyno.
 
+### Deploy to Cloud Run (required for code changes)
+
+Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container.
+
+```bash
+chmod +x scripts/deploy-cloud-run.sh
+./scripts/deploy-cloud-run.sh
+```
+
+After deploy, confirm the live revision (not an old cached shell):
+
+```bash
+curl -s https://rabbitholeorg.org/api/build-info
+curl -s https://rabbitholeorg.org/ | grep -o 'assets/index-[^"]*\\.js'
+curl -sI https://rabbitholeorg.org/ | grep -i cache-control   # expect: no-cache, must-revalidate
+```
+
 ### Google Ad Manager (optional)
 
 The explain overlay can show a **GAM** slot that **refreshes when the user opens another node** (targeting keys: `rh_topic`, `rh_root`, `rh_session`, `rh_node`).

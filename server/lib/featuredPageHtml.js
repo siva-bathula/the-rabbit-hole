@@ -8,6 +8,7 @@ import { FEATURED_FIRST_DATE_KEY } from './featuredConstants.js';
 import {
   getSpaIndexTemplateGeneration,
   readSpaIndexTemplate,
+  reconcileSpaIndexAssetRefs,
   SPA_HTML_CACHE_CONTROL,
 } from './spaIndexTemplate.js';
 
@@ -146,7 +147,9 @@ export function renderFeaturedArchiveHtml(publicIndexPath) {
 }
 
 export function sendFeaturedArchivePage(res, publicIndexPath) {
-  const html = renderFeaturedArchiveHtml(publicIndexPath);
+  let html = renderFeaturedArchiveHtml(publicIndexPath);
+  html = reconcileSpaIndexAssetRefs(html, publicIndexPath);
   res.set('Cache-Control', SPA_HTML_CACHE_CONTROL);
+  res.set('X-RH-Spa-Shell', '1');
   res.type('html').send(html);
 }

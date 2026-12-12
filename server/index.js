@@ -30,6 +30,11 @@ import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
 import { sendFeaturedArchivePage } from './lib/featuredPageHtml.js';
 import { sendHomePage } from './lib/homePageHtml.js';
+import {
+  getSpaAssetManifest,
+  repairSpaIndexFileIfNeeded,
+  SPA_HTML_CACHE_CONTROL,
+} from './lib/spaIndexTemplate.js';
 import { resolveClientIp } from './lib/clientIp.js';
 import { createRecordIpUsageMiddleware, isIpUsageLogEnabled } from './lib/ipUsageLog.js';
 import { FirestoreRateLimitStore } from './lib/rateLimitFirestoreStore.js';
@@ -311,6 +316,24 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+/** Deploy smoke test — confirms Cloud Run revision + SPA asset filenames match. */
+app.get('/api/build-info', (_req, res) => {
+  const publicIndex = path.join(__dirname, 'public', 'index.html');
+  const hasIndex = fs.existsSync(publicIndex);
+  let indexHtmlScript = null;
+  if (hasIndex) {
+    const html = fs.readFileSync(publicIndex, 'utf8');
+    indexHtmlScript = html.match(/\/assets\/(index-[^"']+\.js)/)?.[1] ?? null;
+  }
+  res.json({
+    buildId: process.env.RH_BUILD_ID || process.env.K_REVISION || 'local',
+    spaIndexPresent: hasIndex,
+    assetsOnDisk: hasIndex ? getSpaAssetManifest(publicIndex) : null,
+    indexHtmlScript,
+    htmlCacheControl: SPA_HTML_CACHE_CONTROL,
+  });
+});
+
 // Block well-known vulnerability scanner paths before they hit the SPA fallback.
 const SCANNER_RE =
   /\.(php|asp|aspx|jsp|cgi|env|git|sql|bak|log|cfg|ini|yaml|yml|sh|bash)$|\/wp-|\/wordpress|\/phpinfo|\/xmlrpc|\/\.env|\/admin\/|\/phpmyadmin|\/cgi-bin/i;
@@ -341,6 +364,9 @@ const publicIndex = path.join(staticPath, 'index.html');
 const hasSpaBuild = fs.existsSync(publicIndex);
 
 if (hasSpaBuild) {
+  if (repairSpaIndexFileIfNeeded(publicIndex)) {
+    console.log('[spa] Repaired server/public/index.html to match hashed assets');
+  }
   const notFoundPage = path.join(staticPath, '404.html');
   const send404 = (res) => {
     if (fs.existsSync(notFoundPage)) res.status(404).sendFile(notFoundPage);
