@@ -40,10 +40,30 @@ export function clientCountryFromRequest(req) {
 }
 
 function searchQuery(nodeLabel, rootTopic, sessionTopic) {
-  const primary = String(nodeLabel || '').trim();
+  const primary = normalizeAffiliateQuery(nodeLabel);
   if (primary.length >= 2) return primary.slice(0, 80);
-  const root = String(rootTopic || sessionTopic || '').trim();
+  const root = normalizeAffiliateQuery(rootTopic || sessionTopic);
   return root.slice(0, 80) || 'learning';
+}
+
+/** Strip question phrasing so Amazon gets a title/topic, not a full sentence. */
+function normalizeAffiliateQuery(raw) {
+  let q = String(raw || '').trim().replace(/\?+$/, '').trim();
+  q = q.replace(
+    /^(what is|how (?:does|do)|why (?:is|are|do)|when (?:is|were|did)|where (?:is|are|did)|who (?:is|was|were))\s+(the\s+)?/i,
+    '',
+  );
+  return q.trim();
+}
+
+/** Books dept search: avoid redundant “… book” when the label is already title-like. */
+function amazonBookSearchKeyword(query) {
+  const q = normalizeAffiliateQuery(query);
+  if (!q) return 'books';
+  if (/\bbooks?\b/i.test(q)) return q;
+  const wordCount = q.split(/\s+/).filter(Boolean).length;
+  if (wordCount >= 5) return q;
+  return `${q} book`;
 }
 
 function contextHay(nodeLabel, parentContext, rootTopic, sessionTopic) {
@@ -61,10 +81,12 @@ function classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic) {
   };
 }
 
-function amazonSearchUrl(domain, tag, query) {
+function amazonSearchUrl(domain, tag, query, { books = false } = {}) {
   const k = encodeURIComponent(query);
   const t = encodeURIComponent(tag);
-  return `https://www.${domain}/s?k=${k}&tag=${t}`;
+  let url = `https://www.${domain}/s?k=${k}&tag=${t}`;
+  if (books) url += '&i=stripbooks';
+  return url;
 }
 
 function flipkartSearchUrl(query, affiliateId) {
@@ -155,7 +177,9 @@ export function buildAffiliateOffers({
         id: 'amazon_in_books',
         title: `Books on Amazon: “${query}”`,
         subtitle: 'Book search (affiliate)',
-        url: amazonSearchUrl('amazon.in', amazonInTag, `${query} book`),
+        url: amazonSearchUrl('amazon.in', amazonInTag, amazonBookSearchKeyword(query), {
+          books: true,
+        }),
         partner: 'amazon_in',
       });
     }
@@ -164,7 +188,9 @@ export function buildAffiliateOffers({
         id: 'amazon_us_books',
         title: `Books on Amazon: “${query}”`,
         subtitle: 'Book search (affiliate)',
-        url: amazonSearchUrl('amazon.com', amazonUsTag, `${query} book`),
+        url: amazonSearchUrl('amazon.com', amazonUsTag, amazonBookSearchKeyword(query), {
+          books: true,
+        }),
         partner: 'amazon_us',
       });
     }

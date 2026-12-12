@@ -120,7 +120,7 @@ Use `https://rabbitholeorg.org/privacy.html` (or your domain) in the AdSense app
 
 ### Affiliate links (optional)
 
-Explain responses can include **automated search deeplinks** (Amazon, Flipkart, Udemy, etc.) from the node label + visitor country. Configure in `server/.env` — see `server/.env.example` (`AMAZON_IN_ASSOC_TAG`, …). Links appear under **Resources → Explore & shop** when at least one partner id is set. Local dev: `AFFILIATE_DEV_COUNTRY=IN`.
+Explain responses can include **automated search deeplinks** (Amazon Books category when relevant, Flipkart, Udemy, etc.) from the node label + visitor country. Configure in `server/.env` — see `server/.env.example` (`AMAZON_IN_ASSOC_TAG`, …). Links appear under **Resources → Explore & shop** when at least one partner id is set. Local dev: `AFFILIATE_DEV_COUNTRY=IN`.
 
 ## How to Use
 
