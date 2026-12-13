@@ -52,12 +52,6 @@ export default function FeaturedArchivePage({
   const istToday = getIstDateKey();
 
   useEffect(() => {
-    const landing = document.getElementById('featured-day-landing');
-    if (landing) landing.setAttribute('hidden', '');
-    return () => landing?.removeAttribute('hidden');
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
     const month = view.m + 1;
     fetchFeaturedCalendarMonthTopics(view.y, month)

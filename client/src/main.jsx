@@ -8,6 +8,10 @@ import { loadAndApplyColorTheme } from './lib/theme.js';
 import { trackInteraction } from './lib/appAnalytics.js';
 
 loadAndApplyColorTheme();
+
+/** Server-injected featured-day copy is for crawlers; remove before paint so it never stacks on the SPA. */
+document.getElementById('featured-day-landing')?.remove();
+
 void initFirebaseAnalytics().then(() => {
   trackInteraction('app_open');
 });

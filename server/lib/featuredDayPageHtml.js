@@ -107,10 +107,7 @@ function buildDayLandingSection(row) {
 }
 
 const LANDING_STYLES = `<style>
-.rh-featured-day-landing{max-width:42rem;margin:1rem auto 0;padding:0 1rem 1rem;font-family:system-ui,sans-serif;line-height:1.5;color:#e9e0f5}
-.rh-featured-day-landing a{color:#c4b5fd}
-.rh-featured-day-landing h1{font-size:1.35rem;margin:0.5rem 0}
-@media (prefers-color-scheme:light){.rh-featured-day-landing{color:#1e1033}}
+.rh-featured-day-landing{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>`;
 
 /**
