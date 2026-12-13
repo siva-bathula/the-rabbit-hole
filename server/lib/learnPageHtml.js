@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { LEARN_FLAGSHIP_GUIDES, LEARN_GUIDES } from './learnGuidesSeo.js';
 import {
   getSiteOrigin,
   injectJsonLdIntoHtml,
@@ -30,8 +31,42 @@ export function parseLearnStaticMeta(html) {
   return { title, description, canonical };
 }
 
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Ensure /learn/ lists flagship guides first (single source: learnGuidesSeo.js). */
+export function applyLearnIndexGuideSections(rawHtml) {
+  const flagshipHrefs = new Set(LEARN_FLAGSHIP_GUIDES.map((g) => g.href));
+  const rest = LEARN_GUIDES.filter((g) => !flagshipHrefs.has(g.href));
+  const li = (g) =>
+    `        <li>\n          <a href="${g.href}">${escapeHtml(g.label)}</a>\n        </li>`;
+  const flagshipBlock = LEARN_FLAGSHIP_GUIDES.map(li).join('\n');
+  const restBlock = rest.map(li).join('\n');
+  const replacement = `      <h2>Start here</h2>
+      <p>Five readable guides that pair well with exploring a map in the app.</p>
+      <ul>
+${flagshipBlock}
+      </ul>
+
+      <h2>All guides</h2>
+      <ul>
+${restBlock}
+      </ul>`;
+
+  const guidesRe = /      <h2>Guides<\/h2>\s*<ul>[\s\S]*?<\/ul>/;
+  if (!guidesRe.test(rawHtml)) return rawHtml;
+  return rawHtml.replace(guidesRe, replacement);
+}
+
 export function enrichLearnIndexHtml(rawHtml) {
-  return injectJsonLdIntoHtml(rawHtml, learnIndexJsonLd());
+  let html = applyLearnIndexGuideSections(rawHtml);
+  html = injectJsonLdIntoHtml(html, learnIndexJsonLd());
+  return html;
 }
 
 export function enrichLearnGuideHtml(rawHtml, fallbackCanonicalPath) {

@@ -111,7 +111,7 @@ export function featuredArchiveJsonLd(rows) {
       '@type': 'ListItem',
       position: i + 1,
       name,
-      url: `${pageUrl}#featured-${row.date}`,
+      url: `${SITE_ORIGIN}/featured/${row.date}`,
     };
   });
 
@@ -138,6 +138,41 @@ export function featuredArchiveJsonLd(rows) {
         name: 'Featured explorations by date',
         numberOfItems: itemListElement.length,
         itemListElement,
+      },
+    ],
+  };
+}
+
+/**
+ * @param {{ date: string, title?: string, topic?: string, blurb?: string, category?: string }} row
+ */
+export function featuredDayJsonLd(row) {
+  const headline = row.title?.trim() || row.topic?.trim() || `Featured exploration ${row.date}`;
+  const pageUrl = `${SITE_ORIGIN}/featured/${row.date}`;
+  const description =
+    row.blurb?.trim() ||
+    `Daily featured knowledge-graph exploration for ${row.date} on The Rabbit Hole.`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      organizationEntity(),
+      breadcrumbListEntity([
+        { name: 'Home', url: `${SITE_ORIGIN}/` },
+        { name: 'Featured archive', url: `${SITE_ORIGIN}/featured` },
+        { name: headline, url: pageUrl },
+      ]),
+      {
+        '@type': 'Article',
+        '@id': `${pageUrl}#article`,
+        headline,
+        name: headline,
+        description,
+        url: pageUrl,
+        datePublished: row.date,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+        mainEntityOfPage: pageUrl,
       },
     ],
   };

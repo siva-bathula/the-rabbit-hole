@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import RequestNotice from './RequestNotice.jsx';
 import LandingGraphDemo from './LandingGraphDemo.jsx';
+import { LEARN_FLAGSHIP_GUIDES } from '../data/learnFlagshipGuides.js';
 import HomeFooterAd from './HomeFooterAd.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -371,6 +372,32 @@ export default function SearchBar({
               >
                 Featured Archive
               </a>
+              <span className="text-purple-500/35 text-sm select-none" aria-hidden>
+                ·
+              </span>
+              <a
+                href="/learn/"
+                className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+              >
+                Topic guides
+              </a>
+            </div>
+
+            <div className="mb-6 max-w-md mx-auto text-center">
+              <p className="text-[11px] uppercase tracking-wide rh-text-muted opacity-80 mb-2">
+                Read before you explore
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
+                {LEARN_FLAGSHIP_GUIDES.map((g) => (
+                  <a
+                    key={g.href}
+                    href={g.href}
+                    className="text-xs font-medium text-purple-400/85 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+                  >
+                    {g.label}
+                  </a>
+                ))}
+              </div>
             </div>
 
             {/* Mode — above search */}

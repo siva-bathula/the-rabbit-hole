@@ -1,3 +1,15 @@
+/** Flagship guides — shown first on /learn/ and on the home screen (keep client data in sync). */
+export const LEARN_FLAGSHIP_GUIDES = [
+  { href: '/learn/how-llms-work.html', label: 'How LLMs (like ChatGPT) generate text' },
+  { href: '/learn/how-vaccines-train-immunity.html', label: 'How vaccines train your immune system' },
+  { href: '/learn/inflation-explained.html', label: 'Inflation: why prices rise and what RBI/Fed do' },
+  { href: '/learn/quantum-computing-in-plain-english.html', label: 'Quantum computing in plain English' },
+  {
+    href: '/learn/how-misinformation-spreads-online.html',
+    label: 'How misinformation spreads online',
+  },
+];
+
 /** Canonical learn guide list (matches client/public/learn/). */
 export const LEARN_GUIDES = [
   { href: '/learn/how-vaccines-train-immunity.html', label: 'How vaccines train your immune system' },

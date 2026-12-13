@@ -52,7 +52,10 @@ import {
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
 import { fetchFeaturedArchive, fetchFeaturedToday } from './lib/featuredApi.js';
-import { isFeaturedArchivePath } from './lib/featuredConstants.js';
+import {
+  isFeaturedArchivePath,
+  parseFeaturedPathname,
+} from './lib/featuredConstants.js';
 import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
 import { logSearchStart } from './lib/logSearch.js';
@@ -214,6 +217,9 @@ export default function App() {
       ? 'featured-archive'
       : 'home',
   );
+  const [featuredPathInfo, setFeaturedPathInfo] = useState(() =>
+    typeof window !== 'undefined' ? parseFeaturedPathname(window.location.pathname) : null,
+  );
 
   const [currentTopic, setCurrentTopic] = useState('');
 
@@ -351,7 +357,9 @@ export default function App() {
 
   useEffect(() => {
     const syncFromLocation = () => {
-      const onArchive = isFeaturedArchivePath(window.location.pathname);
+      const parsed = parseFeaturedPathname(window.location.pathname);
+      setFeaturedPathInfo(parsed);
+      const onArchive = parsed !== null;
       setAppSurface(onArchive ? 'featured-archive' : 'home');
       if (onArchive) {
         setPhase('search');
@@ -1773,6 +1781,9 @@ export default function App() {
       {phase === 'search' && appSurface === 'featured-archive' && (
         <FeaturedArchivePage
           onPickArchiveDate={openFeaturedArchiveByDate}
+          deepLinkDateKey={
+            featuredPathInfo?.mode === 'day' ? featuredPathInfo.dateKey : null
+          }
           colorTheme={colorTheme}
           onColorThemeToggle={handleColorThemeToggle}
         />

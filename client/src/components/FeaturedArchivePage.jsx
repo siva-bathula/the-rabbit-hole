@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchFeaturedCalendarMeta,
   fetchFeaturedCalendarMonthTopics,
@@ -34,6 +34,7 @@ function isDateKeyEnabled(dateKey, first, last) {
 
 export default function FeaturedArchivePage({
   onPickArchiveDate,
+  deepLinkDateKey = null,
   colorTheme = 'dark',
   onColorThemeToggle,
 }) {
@@ -49,6 +50,12 @@ export default function FeaturedArchivePage({
   const [viewInitialized, setViewInitialized] = useState(false);
   const [monthTopics, setMonthTopics] = useState({});
   const istToday = getIstDateKey();
+
+  useEffect(() => {
+    const landing = document.getElementById('featured-day-landing');
+    if (landing) landing.setAttribute('hidden', '');
+    return () => landing?.removeAttribute('hidden');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,10 +163,32 @@ export default function FeaturedArchivePage({
 
   useEffect(() => {
     if (!meta || viewInitialized) return;
-    const { y, m } = parseDateKey(todayKey);
+    const anchorKey =
+      deepLinkDateKey &&
+      isDateKeyEnabled(deepLinkDateKey, first, last)
+        ? deepLinkDateKey
+        : todayKey;
+    const { y, m } = parseDateKey(anchorKey);
     setView({ y, m });
     setViewInitialized(true);
-  }, [meta, todayKey, viewInitialized]);
+  }, [meta, todayKey, viewInitialized, deepLinkDateKey, first, last]);
+
+  const deepLinkCatalog = deepLinkDateKey ? monthTopics[deepLinkDateKey] : null;
+  const deepLinkTitle =
+    deepLinkCatalog?.title?.trim() ||
+    deepLinkCatalog?.topic?.trim() ||
+    (deepLinkDateKey ? deepLinkDateKey : '');
+  const deepLinkBlurb = deepLinkCatalog?.blurb?.trim() || '';
+
+  const autoOpenTriedRef = useRef(false);
+  useEffect(() => {
+    if (autoOpenTriedRef.current) return;
+    if (!deepLinkDateKey || !meta) return;
+    if (window.location.hash !== '#open') return;
+    if (!isDateKeyEnabled(deepLinkDateKey, first, last)) return;
+    autoOpenTriedRef.current = true;
+    onPickDate(deepLinkDateKey);
+  }, [deepLinkDateKey, meta, first, last, onPickDate]);
 
   return (
     <div className="min-h-screen flex flex-col rh-page-bg px-4 py-10 relative">
@@ -179,6 +208,27 @@ export default function FeaturedArchivePage({
         <p className="rh-home-hint text-sm mb-6">
           Pick a date from {first} onward (IST). On desktop, hover a date to preview its topic.
         </p>
+
+        {deepLinkDateKey && isDateKeyEnabled(deepLinkDateKey, first, last) && (
+          <div className="rh-home-panel rounded-2xl p-4 border border-purple-500/25 mb-6">
+            <p className="text-[10px] uppercase tracking-wide rh-home-hint mb-1">
+              Featured exploration
+            </p>
+            <h2 className="text-lg font-semibold rh-text-heading mb-1">{deepLinkTitle}</h2>
+            <p className="text-xs rh-home-hint mb-2">{deepLinkDateKey} (IST)</p>
+            {deepLinkBlurb && (
+              <p className="text-sm rh-text-body mb-3 leading-snug">{deepLinkBlurb}</p>
+            )}
+            <button
+              type="button"
+              disabled={loadingDate === deepLinkDateKey}
+              onClick={() => onPickDate(deepLinkDateKey)}
+              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-60 transition-colors"
+            >
+              {loadingDate === deepLinkDateKey ? 'Opening map…' : 'Open interactive map'}
+            </button>
+          </div>
+        )}
 
         {metaError && (
           <p className="text-red-400/90 text-sm mb-4" role="alert">

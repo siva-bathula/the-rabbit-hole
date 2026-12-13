@@ -79,9 +79,10 @@ function buildTopicIndexSection(rows) {
       const title = row.title?.trim() || row.topic?.trim() || 'Featured exploration';
       const topic = row.topic?.trim() || '';
       const blurb = row.blurb?.trim() || '';
+      const dayUrl = `${SITE_ORIGIN}/featured/${row.date}`;
       const parts = [
         `<article id="featured-${row.date}">`,
-        `<h2><time datetime="${escapeHtml(row.date)}">${escapeHtml(row.date)}</time> — ${escapeHtml(title)}</h2>`,
+        `<h2><a href="${dayUrl}"><time datetime="${escapeHtml(row.date)}">${escapeHtml(row.date)}</time> — ${escapeHtml(title)}</a></h2>`,
       ];
       if (topic && topic !== title) {
         parts.push(`<p>${escapeHtml(topic)}</p>`);

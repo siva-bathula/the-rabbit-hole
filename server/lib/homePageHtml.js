@@ -86,7 +86,7 @@ function buildHomeCrawlSection() {
     const line = featured.topic
       ? `${featured.title} — ${featured.topic}`
       : featured.title;
-    featuredBlock = `<p>Today&apos;s featured exploration (${escapeHtml(todayKey)}): ${escapeHtml(line)}. <a href="${SITE_ORIGIN}/featured">Browse the featured archive</a>.</p>`;
+    featuredBlock = `<p>Today&apos;s featured exploration (${escapeHtml(todayKey)}): ${escapeHtml(line)}. <a href="${SITE_ORIGIN}/featured/${escapeHtml(todayKey)}">Read today&apos;s featured page</a> or <a href="${SITE_ORIGIN}/featured">browse the archive</a>.</p>`;
   }
 
   return `<!--

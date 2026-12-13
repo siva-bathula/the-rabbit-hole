@@ -29,6 +29,11 @@ import { isEndpointMetricsEnabled } from './lib/endpointMetrics.js';
 import { isMisuseLogEnabled } from './lib/misuseLog.js';
 import { isSearchLogEnabled } from './lib/searchLog.js';
 import { sendFeaturedArchivePage } from './lib/featuredPageHtml.js';
+import {
+  isValidFeaturedDayDateKey,
+  sendFeaturedDayPage,
+} from './lib/featuredDayPageHtml.js';
+import { sendSitemapXml } from './lib/sitemapXml.js';
 import { sendHomePage } from './lib/homePageHtml.js';
 import { sendLearnGuidePage, sendLearnIndexPage } from './lib/learnPageHtml.js';
 import {
@@ -374,6 +379,10 @@ if (hasSpaBuild) {
     else res.status(404).type('text/plain').send('Not Found');
   };
 
+  app.get('/sitemap.xml', (_req, res) => {
+    sendSitemapXml(res);
+  });
+
   const learnIndex = path.join(staticPath, 'learn', 'index.html');
   app.get(['/learn', '/learn/'], (_req, res) => {
     if (fs.existsSync(learnIndex)) return sendLearnIndexPage(res, learnIndex);
@@ -389,6 +398,12 @@ if (hasSpaBuild) {
 
   app.get(['/featured', '/featured/'], (_req, res) => {
     sendFeaturedArchivePage(res, publicIndex);
+  });
+
+  app.get(/^\/featured\/(\d{4}-\d{2}-\d{2})\/?$/i, (req, res) => {
+    const dateKey = req.params[0];
+    if (!isValidFeaturedDayDateKey(dateKey)) return send404(res);
+    if (!sendFeaturedDayPage(res, publicIndex, dateKey)) return send404(res);
   });
 
   // Immutable cache only on real hashed files (setHeaders runs only when the file exists),
