@@ -19,9 +19,9 @@ import {
 const SITE_ORIGIN =
   String(process.env.PUBLIC_SITE_ORIGIN || 'https://rabbitholeorg.org').replace(/\/$/, '');
 
-const FEATURED_TITLE = 'Featured Archive — daily explorations | The Rabbit Hole';
+const FEATURED_TITLE = 'Featured exploration archive — daily rabbit-hole maps | The Rabbit Hole';
 const FEATURED_DESCRIPTION =
-  'Calendar of daily featured knowledge-graph explorations on The Rabbit Hole. Browse topics by date (IST) — science, history, tech, and more.';
+  'Daily featured explorations on The Rabbit Hole: pick a date (IST) and open a ready-made knowledge-map exploration—science, history, tech, and more.';
 
 /** @type {{ todayKey: string, templateGen: number, html: string } | null} */
 let renderedCache = null;

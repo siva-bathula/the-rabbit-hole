@@ -340,7 +340,7 @@ export default function SearchBar({
               The Rabbit Hole
             </h1>
             <p className="rh-text-muted text-[0.9375rem] sm:text-base mb-3 leading-snug max-w-md mx-auto text-balance">
-              Not another answer box — an interactive map you click through, branch by branch.
+              Not another answer box — a rabbit-hole exploration map you click through, branch by branch.
             </p>
             <div className="mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
               <a

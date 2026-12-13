@@ -25,10 +25,12 @@ export function webSiteEntity() {
     '@type': 'WebSite',
     '@id': `${SITE_ORIGIN}/#website`,
     name: SITE_NAME,
+    alternateName: ['Rabbit Hole', 'The Rabbit Hole exploration app'],
     url: SITE_ORIGIN,
     description:
-      'Ask a question or name a topic — explore ideas as an interactive AI knowledge graph.',
+      'The Rabbit Hole is an interactive exploration app: ask questions, follow curiosity, and branch through AI knowledge graphs—plus daily featured explorations.',
     publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+    keywords: 'rabbit hole, knowledge exploration, curiosity, knowledge graph, interactive learning',
   };
 }
 
