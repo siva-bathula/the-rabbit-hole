@@ -66,6 +66,7 @@ export default function SearchBar({
   onClearRequestNotice,
   colorTheme = 'dark',
   onColorThemeToggle,
+  explorationLocked = false,
 }) {
   const [topic, setTopic] = useState(prefillTopic);
   const [submittedTopic, setSubmittedTopic] = useState('');
@@ -177,12 +178,12 @@ export default function SearchBar({
   const runSearch = useCallback(
     (query) => {
       const trimmed = String(query || '').trim();
-      if (!trimmed || isLoading) return;
+      if (!trimmed || isLoading || explorationLocked) return;
       setTopic(trimmed);
       setSubmittedTopic(trimmed);
       onSearch(trimmed);
     },
-    [isLoading, onSearch],
+    [isLoading, explorationLocked, onSearch],
   );
 
   const handleSubmit = (e) => {
@@ -192,7 +193,7 @@ export default function SearchBar({
 
   const handleSuggestionClick = (s) => {
     const label = String(s || '').trim();
-    if (!label || isLoading) return;
+    if (!label || isLoading || explorationLocked) return;
     setTopic(label);
     setSubmittedTopic(label);
     onSearch({ query: label, displayLabel: label, source: 'popular_chip' });
@@ -245,6 +246,7 @@ export default function SearchBar({
 
   const handleOpenShareLink = (e) => {
     e.preventDefault();
+    if (explorationLocked) return;
     const id = parseShareId(shareLinkInput);
     if (!id) {
       setShareLinkError('Paste a link like yoursitename.org/?share=abcd1234');
@@ -349,7 +351,7 @@ export default function SearchBar({
               >
                 How it works
               </a>
-              {onOpenSampleExploration && (
+              {onOpenSampleExploration && !explorationLocked && (
                 <>
                   <span className="text-purple-500/35 text-sm select-none" aria-hidden>
                     ·
@@ -447,9 +449,17 @@ export default function SearchBar({
                   setTopic(e.target.value);
                   onClearRequestNotice?.();
                 }}
-                placeholder="Ask a question or enter a topic…"
-                autoFocus
-                className="rh-search-input w-full px-5 py-4 pr-14 rounded-2xl text-base font-medium outline-none transition-all"
+                placeholder={
+                  explorationLocked
+                    ? 'Guided tour starts shortly — search unlocks after'
+                    : 'Ask a question or enter a topic…'
+                }
+                disabled={explorationLocked}
+                readOnly={explorationLocked}
+                autoFocus={!explorationLocked}
+                aria-disabled={explorationLocked}
+                className="rh-search-input w-full px-5 py-4 pr-14 rounded-2xl text-base font-medium outline-none transition-all
+                  disabled:opacity-55 disabled:cursor-not-allowed"
                 style={{
                   boxShadow: topic
                     ? '0 0 0 2px rgba(168,85,247,0.4), 0 20px 40px rgba(0,0,0,0.15)'
@@ -465,7 +475,7 @@ export default function SearchBar({
 
               <button
                 type="submit"
-                disabled={!topic.trim()}
+                disabled={explorationLocked || !topic.trim()}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl
                   flex items-center justify-center transition-all
                   bg-purple-600 hover:bg-purple-500 active:scale-95
@@ -501,12 +511,15 @@ export default function SearchBar({
                         onClick={() =>
                           onRecentSearch ? onRecentSearch(q) : runSearch(q)
                         }
+                        disabled={explorationLocked}
                         title={
-                          saved
-                            ? `Continue your map (${saved.nodeCount} nodes)`
-                            : 'Search again'
+                          explorationLocked
+                            ? 'Finish the guided tour to explore'
+                            : saved
+                              ? `Continue your map (${saved.nodeCount} nodes)`
+                              : 'Search again'
                         }
-                        className="rh-home-chip"
+                        className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         {q}
                         {saved ? (
@@ -527,10 +540,12 @@ export default function SearchBar({
                 <button
                   type="button"
                   onClick={() => onOpenFeaturedExploration()}
-                  aria-disabled={featuredExploration.ready === false}
+                  disabled={explorationLocked}
+                  aria-disabled={explorationLocked || featuredExploration.ready === false}
                   className="rh-home-panel w-full px-4 py-3.5 rounded-2xl text-left transition-all
                     hover:border-purple-500/40 border border-purple-500/25
                     bg-gradient-to-br from-purple-500/10 to-transparent active:scale-[0.99]
+                    disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:border-purple-500/25
                     aria-disabled:opacity-70 aria-disabled:cursor-wait"
                 >
                   <div className="flex items-start gap-3">
@@ -577,7 +592,8 @@ export default function SearchBar({
                       <button
                         type="button"
                         onClick={() => onOpenSharedGraph?.(s.shareId)}
-                        className="w-full sm:flex-1 min-w-0 max-w-full text-left"
+                        disabled={explorationLocked}
+                        className="w-full sm:flex-1 min-w-0 max-w-full text-left disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         <span className="text-xs font-semibold rh-text-body truncate block max-w-full">
                           {sessionListTitle(s)}
@@ -605,12 +621,16 @@ export default function SearchBar({
                     setShareLinkError('');
                   }}
                   placeholder="Paste a friend’s ?share= link"
-                  className="rh-home-inline-input flex-1 min-w-0 px-3 py-2 rounded-xl text-xs outline-none"
+                  disabled={explorationLocked}
+                  className="rh-home-inline-input flex-1 min-w-0 px-3 py-2 rounded-xl text-xs outline-none
+                    disabled:opacity-45 disabled:cursor-not-allowed"
                 />
                 <button
                   type="submit"
+                  disabled={explorationLocked}
                   className="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white
-                    bg-purple-600 hover:bg-purple-500 transition-colors"
+                    bg-purple-600 hover:bg-purple-500 transition-colors
+                    disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   Open
                 </button>
@@ -643,7 +663,9 @@ export default function SearchBar({
                         key={s.id}
                         type="button"
                         onClick={() => onSwitchSession?.(s.id)}
-                        className={`flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem] ${
+                        disabled={explorationLocked}
+                        className={`flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem]
+                          disabled:opacity-45 disabled:cursor-not-allowed ${
                           isActive ? 'rh-home-panel rh-home-panel-active' : 'rh-home-panel'
                         }`}
                       >
@@ -659,8 +681,10 @@ export default function SearchBar({
                   <button
                     type="button"
                     onClick={() => onOpenSessions?.()}
+                    disabled={explorationLocked}
                     className="rh-sessions-drawer-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
-                      border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch w-full sm:w-auto min-w-0"
+                      border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch w-full sm:w-auto min-w-0
+                      disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                   >
                     <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -689,7 +713,8 @@ export default function SearchBar({
                         <button
                           key={s}
                           onClick={() => handleSuggestionClick(s)}
-                          className="rh-home-chip"
+                          disabled={explorationLocked}
+                          className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           {s}
                         </button>
@@ -724,8 +749,13 @@ export default function SearchBar({
                                 fromTrending: true,
                               })
                             }
-                            title={headline}
-                            className="rh-home-chip-trending"
+                            disabled={explorationLocked}
+                            title={
+                              explorationLocked
+                                ? 'Finish the guided tour to explore'
+                                : headline
+                            }
+                            className="rh-home-chip-trending disabled:opacity-45 disabled:cursor-not-allowed"
                           >
                             {label}
                           </button>
@@ -743,7 +773,8 @@ export default function SearchBar({
                       <button
                         key={s}
                         onClick={() => handleSuggestionClick(s)}
-                        className="rh-home-chip"
+                        disabled={explorationLocked}
+                        className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         {s}
                       </button>

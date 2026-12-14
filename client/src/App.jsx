@@ -22,7 +22,9 @@ import FeedbackBanner from './components/FeedbackBanner.jsx';
 import RequestNotice from './components/RequestNotice.jsx';
 import ActionStatusOverlay from './components/ActionStatusOverlay.jsx';
 import ToolbarFeatureTour from './components/ToolbarFeatureTour.jsx';
+import MandatoryTourGate from './components/MandatoryTourGate.jsx';
 import { getToolbarTourSteps } from './lib/toolbarTourSteps.js';
+import { isGuidedTourCompleted, markGuidedTourCompleted } from './lib/mandatoryTour.js';
 import { useActionStatus } from './hooks/useActionStatus.js';
 import { useFeedbackBanner } from './hooks/useFeedbackBanner.js';
 import { errorKindFromError } from './lib/apiErrors.js';
@@ -289,7 +291,10 @@ export default function App() {
   const [comparePanelOpen, setComparePanelOpen] = useState(false);
   const [mobileGraphToolbarOpen, setMobileGraphToolbarOpen] = useState(false);
   const [toolbarTourOpen, setToolbarTourOpen] = useState(false);
+  const [mandatoryTourActive, setMandatoryTourActive] = useState(false);
+  const [guidedTourDone, setGuidedTourDone] = useState(() => isGuidedTourCompleted());
   const slowBurnTourApiRef = useRef(null);
+  const mandatoryTourLaunchRef = useRef(false);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
   );
@@ -706,6 +711,7 @@ export default function App() {
   );
 
   const openFeaturedExploration = useCallback(() => {
+    if (!guidedTourDone) return;
     const viewMode = loadMode();
     saveMode(viewMode);
     setMode(viewMode);
@@ -782,6 +788,7 @@ export default function App() {
     showActionStatus,
     setSelectedNode,
     setGraphInteractionEpoch,
+    guidedTourDone,
   ]);
 
   const openFeaturedFromArchive = useCallback(
@@ -857,6 +864,7 @@ export default function App() {
   );
 
   const openSampleExploration = useCallback(() => {
+    if (!guidedTourDone && !mandatoryTourLaunchRef.current) return;
     currentFeaturedDateKeyRef.current = null;
     const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
     saveMode(viewMode);
@@ -888,7 +896,21 @@ export default function App() {
     showActionStatus,
     setSelectedNode,
     setGraphInteractionEpoch,
+    guidedTourDone,
   ]);
+
+  const beginMandatoryTour = useCallback(() => {
+    if (mandatoryTourLaunchRef.current) return;
+    mandatoryTourLaunchRef.current = true;
+    setMandatoryTourActive(true);
+    openSampleExploration();
+  }, [openSampleExploration]);
+
+  useEffect(() => {
+    if (phase === 'search' && appSurface === 'home' && !guidedTourDone) {
+      mandatoryTourLaunchRef.current = false;
+    }
+  }, [phase, appSurface, guidedTourDone]);
 
   const openSharedGraph = useCallback((rawId) => {
     const shareId = String(rawId || '').trim();
@@ -996,7 +1018,11 @@ export default function App() {
     }
 
     const saved = loadLive();
-    if (saved && saved.snap.graphData.nodes.length > 0) {
+    if (
+      saved &&
+      saved.snap.graphData.nodes.length > 0 &&
+      isGuidedTourCompleted()
+    ) {
       restore(saved.snap);
       replacePath(
         filterPathToGraph(saved.explorationPathIds, saved.snap.graphData.nodes),
@@ -1042,6 +1068,7 @@ export default function App() {
 
   // Switch to a saved session (saves current first)
   const switchToSession = useCallback((id) => {
+    if (!guidedTourDone) return;
     // Save current live graph back to its own session (only if there is one)
     if (graphData.nodes.length > 0 && activeSessionId) {
       const snap = snapshot();
@@ -1106,6 +1133,7 @@ export default function App() {
     shareId,
     pathIds,
     commitSessions,
+    guidedTourDone,
   ]);
 
   const deleteSession = useCallback((id) => {
@@ -1333,6 +1361,7 @@ export default function App() {
 
   const handleSearch = useCallback(
     async (input) => {
+      if (!guidedTourDone) return;
       // Plain string, or chip payload: { query, displayLabel, source?, groundingContext?, articleUrl?, fromTrending? }
       const displayLabel = typeof input === 'string' ? input : input.displayLabel;
       const query = typeof input === 'string' ? input : input.query;
@@ -1380,11 +1409,12 @@ export default function App() {
       setPhase('graph');
       setActiveSessionId(null);
     },
-    [explore, resetSessionPath, saveToHistory, mode, setSelectedNode, bumpGraphEpoch],
+    [explore, resetSessionPath, saveToHistory, mode, setSelectedNode, bumpGraphEpoch, guidedTourDone],
   );
 
   const handleRecentSearch = useCallback(
     (query) => {
+      if (!guidedTourDone) return;
       const trimmed = String(query || '').trim();
       if (!trimmed || isExploring) return;
       const saved = findSessionForRecentQuery(sessions, trimmed);
@@ -1408,6 +1438,7 @@ export default function App() {
       switchToSession,
       showActionStatus,
       handleSearch,
+      guidedTourDone,
     ],
   );
 
@@ -1534,6 +1565,7 @@ export default function App() {
   }, [mobileGraphToolbarOpen, feedbackBannerVisible]);
 
   const handleNewSearch = () => {
+    if (mandatoryTourActive && toolbarTourOpen) return;
     trackInteraction('new_search');
     // Save live graph before going home
     if (graphData.nodes.length > 0) {
@@ -1613,8 +1645,28 @@ export default function App() {
   const closeToolbarTour = useCallback((reason = 'exit') => {
     setToolbarTourOpen(false);
     if (isMobileViewport) setMobileGraphToolbarOpen(false);
+    if (reason === 'complete') {
+      markGuidedTourCompleted();
+      setGuidedTourDone(true);
+      setMandatoryTourActive(false);
+      currentFeaturedDateKeyRef.current = null;
+      clearLive();
+      reset();
+      resetSessionPath();
+      bumpGraphEpoch();
+      setAppSurface('home');
+      setPhase('search');
+      setStaticPicks(pickWeightedPopularTopics(4));
+      setCurrentTopic('');
+      setPrefillTopic('');
+      setActiveSessionId(null);
+      setShareId(null);
+      setSlowBurnAnchor(null);
+      setExplainMode('normal');
+      setSelectedNode(null);
+    }
     trackInteraction(reason === 'complete' ? 'tour_complete' : 'tour_exit');
-  }, [isMobileViewport]);
+  }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode]);
 
   const graphToolbarButtons = (
     <>
@@ -1822,37 +1874,41 @@ export default function App() {
       )}
 
       {phase === 'search' && appSurface === 'home' && (
-        <SearchBar
-          onSearch={handleSearch}
-          isLoading={isExploring}
-          mode={mode}
-          onModeChange={setMode}
-          colorTheme={colorTheme}
-          onColorThemeToggle={handleColorThemeToggle}
-          sessions={sessions}
-          activeSessionId={activeSessionId}
-          onSwitchSession={switchToSession}
-          onOpenSessions={() => setSessionsOpen(true)}
-          prefillTopic={prefillTopic}
-          staticPicks={staticPicks}
-          searchHistory={searchHistory}
-          onRecentSearch={handleRecentSearch}
-          onOpenSharedGraph={openSharedGraph}
-          onOpenFeaturedExploration={openFeaturedExploration}
-          onOpenSampleExploration={openSampleExploration}
-          featuredExploration={featuredHomeCard}
-          requestNotice={
-            error
-              ? {
-                  message: error,
-                  kind: errorKindFromError({ code: errorCode }),
-                  title: errorTitle || undefined,
-                }
-              : null
-          }
-          onCancelExplore={cancelExplore}
-          onClearRequestNotice={clearError}
-        />
+        <>
+          <SearchBar
+            onSearch={handleSearch}
+            isLoading={isExploring}
+            mode={mode}
+            onModeChange={setMode}
+            colorTheme={colorTheme}
+            onColorThemeToggle={handleColorThemeToggle}
+            sessions={sessions}
+            activeSessionId={activeSessionId}
+            onSwitchSession={switchToSession}
+            onOpenSessions={() => setSessionsOpen(true)}
+            prefillTopic={prefillTopic}
+            staticPicks={staticPicks}
+            searchHistory={searchHistory}
+            onRecentSearch={handleRecentSearch}
+            onOpenSharedGraph={openSharedGraph}
+            onOpenFeaturedExploration={openFeaturedExploration}
+            onOpenSampleExploration={openSampleExploration}
+            featuredExploration={featuredHomeCard}
+            explorationLocked={!guidedTourDone}
+            requestNotice={
+              error
+                ? {
+                    message: error,
+                    kind: errorKindFromError({ code: errorCode }),
+                    title: errorTitle || undefined,
+                  }
+                : null
+            }
+            onCancelExplore={cancelExplore}
+            onClearRequestNotice={clearError}
+          />
+          {!guidedTourDone && <MandatoryTourGate onStart={beginMandatoryTour} />}
+        </>
       )}
 
       {phase === 'graph' && (
@@ -2121,6 +2177,7 @@ export default function App() {
             onMobileTrayOpen={setMobileGraphToolbarOpen}
             onPrepareStep={handleTourPrepareStep}
             isMobile={isMobileViewport}
+            allowExit={!mandatoryTourActive}
           />
         </>
       )}
