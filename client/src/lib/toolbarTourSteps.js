@@ -115,6 +115,13 @@ export function getToolbarTourSteps(ctx) {
   });
 
   steps.push({
+    targetId: 'preload-ring',
+    title: 'Preload first hop',
+    body: 'Separate from Graph vs Slow Burn: turn Preload on to fetch the centre topic and every first-ring branch together when you search. Tap again for load-on-click.',
+    requiresMobileTray: isMobile,
+  });
+
+  steps.push({
     targetId: 'export',
     title: 'Export HTML',
     body: 'Download a readable HTML file of explanations you have already loaded in this session.',

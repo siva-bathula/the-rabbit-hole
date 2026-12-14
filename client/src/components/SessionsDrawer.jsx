@@ -122,7 +122,7 @@ export default function SessionsDrawer({
                             s.mode === 'slow' ? 'text-purple-400/70' : 'text-cyan-400/70'
                           }`}
                         >
-                          {s.mode === 'slow' ? 'Slow Burn' : 'Fast'}
+                          {s.mode === 'slow' ? 'Slow Burn' : 'Graph'}
                         </span>
                       </div>
                       <p className="rh-text-heading font-semibold text-sm leading-tight truncate">

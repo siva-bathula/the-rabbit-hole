@@ -14,6 +14,7 @@ const KEYS = {
   LIVE: 'rabbit-hole-live',
   SESSIONS: 'rabbit-hole-sessions',
   MODE: 'rabbit-hole-mode',
+  PRELOAD_RING: 'rabbit-hole-preload-ring-v1',
   EXPLAIN_MODE: 'rabbit-hole-explain-mode',
   COLOR_THEME: 'rabbit-hole-color-theme',
 };
@@ -364,7 +365,38 @@ export function saveMode(mode) {
 }
 
 export function loadMode() {
-  return localStorage.getItem(KEYS.MODE) || 'slow';
+  const stored = localStorage.getItem(KEYS.MODE);
+  if (stored === 'preload') {
+    try {
+      localStorage.setItem(KEYS.MODE, 'fast');
+      localStorage.setItem(KEYS.PRELOAD_RING, '1');
+    } catch {
+      /* quota */
+    }
+    return 'fast';
+  }
+  return stored || 'slow';
+}
+
+export function savePreloadRingEnabled(enabled) {
+  try {
+    localStorage.setItem(KEYS.PRELOAD_RING, enabled ? '1' : '0');
+  } catch (e) {
+    if (isStorageQuotaError(e)) console.warn('[persist] savePreloadRingEnabled: quota');
+    else console.warn('[persist] savePreloadRingEnabled failed', e);
+  }
+}
+
+export function loadPreloadRingEnabled() {
+  try {
+    if (localStorage.getItem(KEYS.MODE) === 'preload') {
+      localStorage.setItem(KEYS.MODE, 'fast');
+      localStorage.setItem(KEYS.PRELOAD_RING, '1');
+    }
+    return localStorage.getItem(KEYS.PRELOAD_RING) === '1';
+  } catch {
+    return false;
+  }
 }
 
 // ─── Explain depth preference ─────────────────────────────────────────────────

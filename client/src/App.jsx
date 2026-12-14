@@ -12,6 +12,8 @@ import { countRootLevelChildren } from './lib/rootRingLayout.js';
 import { useExplorationPath } from './hooks/useExplorationPath.js';
 import { usePullLevel } from './hooks/usePullLevel.js';
 import { usePrefetchRootExplanation } from './hooks/usePrefetchRootExplanation.js';
+import { usePrefetchRingOneExplanations } from './hooks/usePrefetchRingOneExplanations.js';
+import { isGraphViewMode } from './lib/explorationMode.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
 import ContactDeveloperButton from './components/ContactDeveloperButton.jsx';
@@ -38,6 +40,7 @@ import {
   saveLive, loadLive, clearLive,
   saveSessions, loadSessions,
   saveMode, loadMode,
+  savePreloadRingEnabled, loadPreloadRingEnabled,
   saveExplainMode, loadExplainMode,
   loadColorTheme,
   serializeShareSnap,
@@ -239,6 +242,7 @@ export default function App() {
 
   // Mode — initialised from localStorage (#4)
   const [mode, setMode] = useState(() => loadMode());
+  const [preloadRingEnabled, setPreloadRingEnabled] = useState(() => loadPreloadRingEnabled());
   const [colorTheme, setColorTheme] = useState(() => loadColorTheme());
 
   // Explain depth (ELI5 / Normal / Expert) — session-level, persisted
@@ -361,6 +365,7 @@ export default function App() {
     addFollowUpNode,
     getFollowUpThreadMessages,
     getFollowUpLeafId,
+    getParentLabelForNode,
     comparisonSubjects,
     comparisonAlignment,
   } = useGraph();
@@ -445,7 +450,7 @@ export default function App() {
   }, [pathIds.length, showActionStatus]);
 
   useEffect(() => {
-    if (phase !== 'graph' || mode !== 'fast') return;
+    if (phase !== 'graph' || !isGraphViewMode(mode)) return;
     if (selectedNode?.id) recordExplorationStep(selectedNode.id);
   }, [phase, mode, selectedNode?.id, recordExplorationStep]);
 
@@ -455,6 +460,7 @@ export default function App() {
 
   // #4 — Save mode whenever it changes
   useEffect(() => { saveMode(mode); }, [mode]);
+  useEffect(() => { savePreloadRingEnabled(preloadRingEnabled); }, [preloadRingEnabled]);
 
   // Save explain depth whenever it changes
   useEffect(() => { saveExplainMode(explainMode); }, [explainMode]);
@@ -547,7 +553,10 @@ export default function App() {
   });
 
   usePrefetchRootExplanation({
-    enabled: phase === 'graph' && graphData.nodes.length > 0,
+    enabled:
+      phase === 'graph' &&
+      graphData.nodes.length > 0 &&
+      !preloadRingEnabled,
     graphData,
     graphSessionKey: graphInteractionEpoch,
     explainMode,
@@ -557,6 +566,20 @@ export default function App() {
     explanationCache,
     onCached: persistLive,
   });
+
+  const { running: isPreloadingRing, progress: preloadProgress } =
+    usePrefetchRingOneExplanations({
+      enabled: phase === 'graph' && preloadRingEnabled,
+      graphData,
+      graphSessionKey: graphInteractionEpoch,
+      explainMode,
+      rootLabel,
+      sessionTopic: currentTopic,
+      groundingContext,
+      explanationCache,
+      getParentLabelForNode,
+      onCached: persistLive,
+    });
 
   useEffect(() => {
     if (isPullingLevel) {
@@ -576,6 +599,24 @@ export default function App() {
       );
     }
   }, [isPullingLevel, pullProgress, pullLevelError, showActionStatus]);
+
+  const wasPreloadingRingRef = useRef(false);
+  useEffect(() => {
+    if (isPreloadingRing) {
+      wasPreloadingRingRef.current = true;
+      const { done, total, label } = preloadProgress;
+      const step = total > 0 ? Math.min(done + 1, total) : 0;
+      const msg = label
+        ? `Preloading “${label}” (${step}/${total})…`
+        : `Preloading first-hop explanations (${done}/${total})…`;
+      showActionStatus(msg, { persist: true });
+      return;
+    }
+    if (wasPreloadingRingRef.current) {
+      wasPreloadingRingRef.current = false;
+      showActionStatus('First-hop explanations ready — open any topic on the map');
+    }
+  }, [isPreloadingRing, preloadProgress, showActionStatus]);
 
   useEffect(() => {
     if (isAddingRootLevel) {
@@ -1245,7 +1286,7 @@ export default function App() {
       return `Explaining siblings (${done}/${total}) — click to cancel`;
     }
     if (pullLevelError) return pullLevelError;
-    if (mode === 'fast' && !pullAnchorNode) {
+    if (isGraphViewMode(mode) && !pullAnchorNode) {
       return 'Select a node to explain its sibling topics on the map';
     }
     if (!pullAnchorNode) {
@@ -1403,7 +1444,7 @@ export default function App() {
       const result = await explore(payload);
       if (!result) return;
       bumpGraphEpoch();
-      if (result?.fromTrending && mode === 'fast' && result.rootNode) {
+      if (result?.fromTrending && isGraphViewMode(mode) && result.rootNode) {
         setSelectedNode(result.rootNode);
       }
       setPhase('graph');
@@ -1489,12 +1530,33 @@ export default function App() {
 
   const handleModeToggle = useCallback(() => {
     setMode((m) => {
-      const next = m === 'fast' ? 'slow' : 'fast';
+      const next = m === 'slow' ? 'fast' : 'slow';
       trackInteraction('mode_change', { view_mode: next });
       showActionStatus(next === 'slow' ? 'Switching to Slow Burn…' : 'Switching to Graph view…');
       return next;
     });
   }, [showActionStatus]);
+
+  const handlePreloadToggle = useCallback(() => {
+    setPreloadRingEnabled((on) => {
+      const next = !on;
+      trackInteraction('preload_ring_toggle', { enabled: next });
+      showActionStatus(
+        next
+          ? 'Preload on — hub + first hop load when you search (or now on this map)'
+          : 'Preload off — explanations load when you open nodes',
+      );
+      return next;
+    });
+  }, [showActionStatus]);
+
+  const preloadToolbarTitle = useMemo(() => {
+    if (isPreloadingRing) return 'Preloading hub and first-hop explanations…';
+    if (preloadRingEnabled) {
+      return 'Preload on — tap to load explanations on click instead';
+    }
+    return 'Preload off — tap to fetch hub + first-hop topics at once';
+  }, [preloadRingEnabled, isPreloadingRing]);
 
   const handleOpenCompare = useCallback(() => {
     trackInteraction('compare_open');
@@ -1726,6 +1788,38 @@ export default function App() {
 
       <button
         type="button"
+        onClick={handlePreloadToggle}
+        disabled={isExploring || graphData.nodes.length === 0 || isPreloadingRing}
+        data-toolbar-tour="preload-ring"
+        title={preloadToolbarTitle}
+        aria-label={preloadToolbarTitle}
+        aria-pressed={preloadRingEnabled}
+        className={`rh-toolbar-icon rh-toolbar-amber disabled:opacity-35 ${
+          preloadRingEnabled ? 'rh-toolbar-preload-active' : ''
+        }`}
+      >
+        {isPreloadingRing ? (
+          <div className="w-4 h-4 rounded-full border-2 border-amber-400/30 border-t-amber-200 animate-spin" />
+        ) : (
+          <svg
+            className="w-4 h-4 flex-shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden
+          >
+            <circle cx="12" cy="12" r="2.5" strokeWidth={2} />
+            <circle cx="6" cy="8" r="2" strokeWidth={2} />
+            <circle cx="18" cy="8" r="2" strokeWidth={2} />
+            <circle cx="6" cy="16" r="2" strokeWidth={2} />
+            <circle cx="18" cy="16" r="2" strokeWidth={2} />
+            <path strokeLinecap="round" strokeWidth={2} d="M12 9.5V6M8.2 9.4l-1.5-2M15.8 9.4l1.5-2" />
+          </svg>
+        )}
+      </button>
+
+      <button
+        type="button"
         onClick={handlePullLevelClick}
         disabled={pullLevelDisabled}
         data-toolbar-tour="pull-level"
@@ -1880,6 +1974,8 @@ export default function App() {
             isLoading={isExploring}
             mode={mode}
             onModeChange={setMode}
+            preloadRingEnabled={preloadRingEnabled}
+            onPreloadRingChange={setPreloadRingEnabled}
             colorTheme={colorTheme}
             onColorThemeToggle={handleColorThemeToggle}
             sessions={sessions}
@@ -1914,7 +2010,7 @@ export default function App() {
       {phase === 'graph' && (
         <>
           {/* Graph View: full-screen interactive graph */}
-          {mode === 'fast' && (
+          {isGraphViewMode(mode) && (
             <>
               <Graph
                 ref={graphViewRef}

@@ -49,6 +49,8 @@ export default function SearchBar({
   isLoading,
   mode,
   onModeChange,
+  preloadRingEnabled = false,
+  onPreloadRingChange,
   sessions = [],
   activeSessionId,
   onSwitchSession,
@@ -402,41 +404,90 @@ export default function SearchBar({
               </div>
             </div>
 
-            {/* Mode — above search */}
-            <div className="mb-5 flex flex-col items-center gap-2">
+            {/* View mode + preload (independent toggles) */}
+            <div className="mb-5 flex flex-col items-center gap-3 w-full max-w-md mx-auto px-1">
               <div
-                className="inline-flex p-1 rounded-2xl border gap-0.5 rh-mode-switcher"
+                className="grid grid-cols-2 w-full p-1 rounded-2xl border gap-1 rh-mode-switcher"
                 role="group"
-                aria-label="Exploration mode"
+                aria-label="Exploration view"
               >
                 <button
                   type="button"
                   onClick={() => onModeChange('fast')}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  disabled={explorationLocked}
+                  className={`min-w-0 px-2 py-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all leading-tight
+                    disabled:opacity-45 disabled:cursor-not-allowed ${
                     mode === 'fast'
                       ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
                       : 'text-white/45 hover:text-white/70'
                   }`}
                 >
-                  Graph view
+                  <span className="sm:hidden">Graph</span>
+                  <span className="hidden sm:inline">Graph view</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onModeChange('slow')}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                  disabled={explorationLocked}
+                  className={`min-w-0 px-2 py-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all leading-tight
+                    disabled:opacity-45 disabled:cursor-not-allowed ${
                     mode === 'slow'
                       ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
                       : 'text-white/45 hover:text-white/70'
                   }`}
                 >
-                  Slow Burn
+                  <span className="sm:hidden">Slow</span>
+                  <span className="hidden sm:inline">Slow Burn</span>
                 </button>
               </div>
-              <p className="rh-text-muted text-xs opacity-80">
+              <p className="rh-text-muted text-xs opacity-80 text-center px-1 -mt-1">
                 {mode === 'slow'
                   ? 'One concept at a time, guided reading'
-                  : 'Full graph — explore freely'}
+                  : 'Pan and zoom the full map — open nodes to read'}
               </p>
+
+              <div className="w-full">
+                <p className="rh-home-label text-center mb-2">Preload first hop</p>
+                <div
+                  className="grid grid-cols-2 w-full p-1 rounded-2xl border gap-1 rh-mode-switcher"
+                  role="group"
+                  aria-label="Preload hub and first-ring explanations"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onPreloadRingChange?.(false)}
+                    disabled={explorationLocked}
+                    className={`min-w-0 px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all
+                      disabled:opacity-45 disabled:cursor-not-allowed ${
+                      !preloadRingEnabled
+                        ? 'bg-purple-600/90 text-white shadow-md shadow-purple-900/30'
+                        : 'text-white/45 hover:text-white/70'
+                    }`}
+                    aria-pressed={!preloadRingEnabled}
+                  >
+                    Off
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPreloadRingChange?.(true)}
+                    disabled={explorationLocked}
+                    className={`min-w-0 px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all
+                      disabled:opacity-45 disabled:cursor-not-allowed ${
+                      preloadRingEnabled
+                        ? 'bg-amber-500 text-white shadow-lg shadow-amber-900/35'
+                        : 'text-white/45 hover:text-white/70'
+                    }`}
+                    aria-pressed={preloadRingEnabled}
+                  >
+                    On
+                  </button>
+                </div>
+                <p className="rh-text-muted text-[11px] sm:text-xs opacity-75 text-center mt-2 px-1 leading-snug">
+                  {preloadRingEnabled
+                    ? 'When you search, the centre topic and every first-ring branch load together'
+                    : 'Explanations load when you open a node (less data up front)'}
+                </p>
+              </div>
             </div>
 
             {/* Search form */}

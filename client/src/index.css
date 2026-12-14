@@ -194,11 +194,11 @@ html[data-theme='light'] .rh-theme-toggle:hover {
   border-color: var(--rh-chip-border);
 }
 
-html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600) {
+html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600):not(.bg-amber-500) {
   color: rgba(16, 16, 16, 0.55);
 }
 
-html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600):hover {
+html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600):not(.bg-amber-500):hover {
   color: rgba(16, 16, 16, 0.85);
 }
 
@@ -701,6 +701,12 @@ html[data-theme='light'] .rh-toolbar-tour-card {
   background: rgba(168, 85, 247, 0.18);
 }
 
+.rh-toolbar-preload-active {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.22);
+}
+
 html[data-theme='light'] .rh-toolbar-cyan {
   color: #0e7490;
   border-color: rgba(14, 116, 144, 0.35);
@@ -740,6 +746,12 @@ html[data-theme='light'] .rh-toolbar-purple-active {
 
 html[data-theme='light'] .rh-toolbar-purple-active {
   background: rgba(124, 58, 237, 0.16);
+}
+
+html[data-theme='light'] .rh-toolbar-preload-active {
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.45);
+  background: rgba(251, 191, 36, 0.22);
 }
 
 .rh-toolbar-topic {
