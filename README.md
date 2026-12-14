@@ -100,6 +100,8 @@ Home (`/`), Featured (`/featured`), and learn guides inject **JSON-LD** (`WebSit
 
 Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container.
 
+**Site verification** (e.g. `BingSiteAuth.xml`): keep a copy under repo `public/` (Firebase static) **and** `client/public/` (Vite → `server/public/` + allowlist in `server/index.js`). After adding a file, run hosting deploy and/or Cloud Run deploy so production returns 200.
+
 ```bash
 chmod +x scripts/deploy-cloud-run.sh
 ./scripts/deploy-cloud-run.sh

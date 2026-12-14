@@ -1,2 +1,3 @@
-Placeholder so `firebase deploy --only hosting` has a non-empty public dir.
-Every request is rewritten to Cloud Run (service: the-rabbit-hole) via firebase.json.
+Static files in this folder are served by Firebase Hosting before the Cloud Run rewrite.
+Keep site-verification files here (e.g. BingSiteAuth.xml) and copy from client/public when adding new ones.
+Other paths still rewrite to Cloud Run (the-rabbit-hole) per firebase.json.

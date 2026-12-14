@@ -1,6 +1,6 @@
 import { trackInteraction } from './appAnalytics.js';
 
-const SOURCES = new Set(['search_bar', 'popular_chip', 'trending_chip']);
+const SOURCES = new Set(['search_bar', 'popular_chip', 'trending_chip', 'learn_guide']);
 
 /**
  * Log when the user starts a search from the home search bar or topic chips.

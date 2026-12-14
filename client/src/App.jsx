@@ -59,6 +59,11 @@ import {
 import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
 import { logSearchStart } from './lib/logSearch.js';
+import {
+  claimLearnTopicForExplore,
+  learnTopicExploreInProgress,
+  releaseLearnTopicExploreClaim,
+} from './lib/learnTopicDeeplink.js';
 import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
 
 /** Same step as PathReplayOverlay — graph view zoom buttons */
@@ -951,7 +956,7 @@ export default function App() {
   }, [restore, resetSessionPath, replacePath, commitSessions, setGraphInteractionEpoch]);
 
   // #1 — Restore live graph on first mount (runs once)
-  // If a ?share= param is present, load that graph from the API instead.
+  // ?share= shared map; ?topic= / ?q= from learn guides → start exploration.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const shareId = params.get('share');
@@ -959,6 +964,33 @@ export default function App() {
     if (shareId) {
       window.history.replaceState({}, '', window.location.pathname);
       openSharedGraph(shareId);
+      restoredRef.current = true;
+      return;
+    }
+
+    const topicFromLearn = claimLearnTopicForExplore();
+    if (topicFromLearn) {
+      restoredRef.current = true;
+      setAppSurface('home');
+      setPhase('search');
+      logSearchStart({ query: topicFromLearn, source: 'learn_guide' });
+      currentFeaturedDateKeyRef.current = null;
+      setPrefillTopic('');
+      setCurrentTopic(topicFromLearn);
+      resetSessionPath();
+      saveToHistory(topicFromLearn);
+      explore(topicFromLearn)
+        .then((result) => {
+          if (!result) return;
+          bumpGraphEpoch();
+          setPhase('graph');
+          setActiveSessionId(null);
+        })
+        .finally(() => releaseLearnTopicExploreClaim());
+      return;
+    }
+
+    if (learnTopicExploreInProgress()) {
       restoredRef.current = true;
       return;
     }

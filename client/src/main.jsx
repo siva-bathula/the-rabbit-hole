@@ -6,8 +6,10 @@ import { prefetchRhTurnstileSession } from './lib/turnstileSession.js';
 import App from './App.jsx';
 import { loadAndApplyColorTheme } from './lib/theme.js';
 import { trackInteraction } from './lib/appAnalytics.js';
+import { captureLearnTopicFromUrl } from './lib/learnTopicDeeplink.js';
 
 loadAndApplyColorTheme();
+captureLearnTopicFromUrl();
 
 /** Server-injected featured-day copy is for crawlers; remove before paint so it never stacks on the SPA. */
 document.getElementById('featured-day-landing')?.remove();

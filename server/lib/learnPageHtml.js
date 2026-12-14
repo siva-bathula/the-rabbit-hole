@@ -69,8 +69,29 @@ export function enrichLearnIndexHtml(rawHtml) {
   return html;
 }
 
+function normalizeLearnGuidePath(urlPath) {
+  const p = String(urlPath || '').split('?')[0];
+  if (p.startsWith('/learn/')) return p;
+  if (p.startsWith('learn/')) return `/${p}`;
+  return p;
+}
+
+/** Point “explore on the map” CTAs at /?topic=… (handled by App.jsx). */
+export function applyLearnGuideCtaLinks(rawHtml, urlPath) {
+  const path = normalizeLearnGuidePath(urlPath);
+  const guide = LEARN_GUIDES.find((g) => g.href === path);
+  if (!guide) return rawHtml;
+  const topic = guide.exploreTopic ?? guide.label;
+  const href = `/?topic=${encodeURIComponent(topic)}`;
+  return rawHtml.replace(
+    /<a class="learn-cta" href="[^"]*">/g,
+    `<a class="learn-cta" href="${href}" rel="nofollow">`,
+  );
+}
+
 export function enrichLearnGuideHtml(rawHtml, fallbackCanonicalPath) {
-  const meta = parseLearnStaticMeta(rawHtml);
+  let html = applyLearnGuideCtaLinks(rawHtml, fallbackCanonicalPath);
+  const meta = parseLearnStaticMeta(html);
   const origin = getSiteOrigin();
   const pageUrl =
     meta.canonical ||
@@ -80,7 +101,7 @@ export function enrichLearnGuideHtml(rawHtml, fallbackCanonicalPath) {
     description: meta.description,
     pageUrl,
   });
-  return injectJsonLdIntoHtml(rawHtml, data);
+  return injectJsonLdIntoHtml(html, data);
 }
 
 export function sendLearnIndexPage(res, learnIndexPath) {
@@ -91,6 +112,6 @@ export function sendLearnIndexPage(res, learnIndexPath) {
 
 export function sendLearnGuidePage(res, filePath, urlPath) {
   const raw = fs.readFileSync(filePath, 'utf8');
-  res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+  res.set('Cache-Control', 'no-cache, must-revalidate');
   res.type('html').send(enrichLearnGuideHtml(raw, urlPath));
 }
