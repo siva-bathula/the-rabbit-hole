@@ -1,5 +1,9 @@
 import fs from 'fs';
-import { LEARN_FLAGSHIP_GUIDES, LEARN_GUIDES } from './learnGuidesSeo.js';
+import {
+  buildLearnExploreHref,
+  LEARN_FLAGSHIP_GUIDES,
+  LEARN_GUIDES,
+} from './learnGuidesSeo.js';
 import {
   getSiteOrigin,
   injectJsonLdIntoHtml,
@@ -82,9 +86,10 @@ export function applyLearnGuideCtaLinks(rawHtml, urlPath) {
   const guide = LEARN_GUIDES.find((g) => g.href === path);
   if (!guide) return rawHtml;
   const topic = guide.exploreTopic ?? guide.label;
-  const href = `/?topic=${encodeURIComponent(topic)}`;
+  const href = buildLearnExploreHref(topic);
+  // Match full opening tag — do not use href="[^"]*" (breaks on apostrophes in stale HTML).
   return rawHtml.replace(
-    /<a class="learn-cta" href="[^"]*">/g,
+    /<a class="learn-cta"[^>]*>/g,
     `<a class="learn-cta" href="${href}" rel="nofollow">`,
   );
 }

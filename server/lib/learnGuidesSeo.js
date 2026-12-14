@@ -1,3 +1,9 @@
+/** Home URL query for “explore on map” from a learn guide (safe inside double-quoted href). */
+export function buildLearnExploreHref(topic) {
+  const q = encodeURIComponent(String(topic ?? '').trim()).replace(/'/g, '%27');
+  return `/?topic=${q}`;
+}
+
 /** Flagship guides — shown first on /learn/ and on the home screen (keep client data in sync). */
 export const LEARN_FLAGSHIP_GUIDES = [
   { href: '/learn/how-llms-work.html', label: 'How LLMs (like ChatGPT) generate text' },

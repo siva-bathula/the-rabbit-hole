@@ -13,7 +13,6 @@ gcloud run deploy "$SERVICE" \
   --project="$PROJECT" \
   --region="$REGION" \
   --source . \
-  --no-cache \
   --set-build-env-vars "RH_BUILD_ID=$BUILD_ID"
 
 echo "Deployed $SERVICE ($BUILD_ID). Verify:"
