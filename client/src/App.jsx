@@ -1503,6 +1503,65 @@ export default function App() {
     ],
   );
 
+  const handleExploreNextFromRecap = useCallback(
+    async (raw) => {
+      const query = String(raw || '').trim();
+      if (!query || !guidedTourDone || isExploring) return;
+      setSessionRecapOpen(false);
+      if (graphData.nodes.length > 0) {
+        const snap = snapshot();
+        const session = buildSession(
+          currentTopic,
+          mode,
+          snap,
+          shareId,
+          pathIds,
+          currentFeaturedDateKeyRef.current,
+        );
+        commitSessions((prev) => {
+          if (activeSessionId) {
+            const exists = prev.some((s) => s.id === activeSessionId);
+            if (exists) {
+              return prev.map((s) =>
+                s.id === activeSessionId
+                  ? { ...session, id: activeSessionId, displayName: s.displayName }
+                  : s,
+              );
+            }
+          }
+          return upsertSessionByTopic(prev, session);
+        });
+      }
+      currentFeaturedDateKeyRef.current = null;
+      setSelectedNode(null);
+      setPrefillTopic('');
+      trackInteraction('session_recap_explore_next', { query: query.slice(0, 80) });
+      showActionStatus(
+        `Starting new exploration — ${query.length > 48 ? `${query.slice(0, 45)}…` : query}`,
+      );
+      await handleSearch({
+        query,
+        displayLabel: query,
+        source: 'recap_explore_next',
+      });
+    },
+    [
+      guidedTourDone,
+      isExploring,
+      graphData.nodes.length,
+      snapshot,
+      currentTopic,
+      mode,
+      shareId,
+      pathIds,
+      activeSessionId,
+      commitSessions,
+      handleSearch,
+      setSelectedNode,
+      showActionStatus,
+    ],
+  );
+
   const handleRecentSearch = useCallback(
     (query) => {
       if (!guidedTourDone) return;
@@ -2422,6 +2481,7 @@ export default function App() {
         pathIds={pathIds}
         explanationCache={explanationCache}
         explainMode={explainMode}
+        onExploreNext={handleExploreNextFromRecap}
       />
 
       <PathReplayOverlay

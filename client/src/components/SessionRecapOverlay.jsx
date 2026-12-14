@@ -22,6 +22,7 @@ export default function SessionRecapOverlay({
   pathIds,
   explanationCache,
   explainMode,
+  onExploreNext,
 }) {
   const [phase, setPhase] = useState('loading');
   const [recap, setRecap] = useState(null);
@@ -205,9 +206,28 @@ export default function SessionRecapOverlay({
                   )}
                   {recap.exploreNext?.length > 0 && (
                     <RecapSection title="Explore next">
-                      <ul className="list-disc pl-5 space-y-1.5 rh-text-muted text-xs leading-snug">
+                      <ul className="space-y-2">
                         {recap.exploreNext.map((t) => (
-                          <li key={t}>{t}</li>
+                          <li key={t}>
+                            <button
+                              type="button"
+                              onClick={() => onExploreNext?.(t)}
+                              disabled={!onExploreNext}
+                              className="w-full flex items-center gap-2 text-left rh-home-panel px-3 py-2.5 rounded-xl
+                                border border-purple-500/20 hover:border-sky-500/40 transition-colors
+                                disabled:opacity-45 disabled:cursor-not-allowed group"
+                            >
+                              <span className="flex-1 min-w-0 rh-text-body text-xs sm:text-sm leading-snug">
+                                {t}
+                              </span>
+                              <span
+                                className="flex-shrink-0 text-sky-400/90 group-hover:text-sky-300 text-sm font-semibold"
+                                aria-hidden
+                              >
+                                →
+                              </span>
+                            </button>
+                          </li>
                         ))}
                       </ul>
                     </RecapSection>
