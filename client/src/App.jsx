@@ -58,12 +58,11 @@ import {
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
 import { fetchFeaturedArchive, fetchFeaturedToday } from './lib/featuredApi.js';
-import {
-  isFeaturedArchivePath,
-  parseFeaturedPathname,
-} from './lib/featuredConstants.js';
+import { parseFeaturedPathname } from './lib/featuredConstants.js';
 import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
+import HomeLibraryPage from './components/HomeLibraryPage.jsx';
+import { resolveAppSurface, isLibraryPath } from './lib/appPaths.js';
 import { logSearchStart } from './lib/logSearch.js';
 import {
   claimLearnTopicForExplore,
@@ -224,9 +223,7 @@ function applySessionSync(prev, session, activeId) {
 export default function App() {
   const [phase, setPhase] = useState('search'); // 'search' | 'graph'
   const [appSurface, setAppSurface] = useState(() =>
-    typeof window !== 'undefined' && isFeaturedArchivePath(window.location.pathname)
-      ? 'featured-archive'
-      : 'home',
+    typeof window !== 'undefined' ? resolveAppSurface(window.location.pathname) : 'home',
   );
   const [featuredPathInfo, setFeaturedPathInfo] = useState(() =>
     typeof window !== 'undefined' ? parseFeaturedPathname(window.location.pathname) : null,
@@ -371,13 +368,20 @@ export default function App() {
     comparisonAlignment,
   } = useGraph();
 
+  const leaveLibraryRouteForGraph = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    if (isLibraryPath(window.location.pathname)) {
+      window.history.replaceState({}, '', '/');
+      setAppSurface('home');
+    }
+  }, []);
+
   useEffect(() => {
     const syncFromLocation = () => {
       const parsed = parseFeaturedPathname(window.location.pathname);
       setFeaturedPathInfo(parsed);
-      const onArchive = parsed !== null;
-      setAppSurface(onArchive ? 'featured-archive' : 'home');
-      if (onArchive) {
+      setAppSurface(resolveAppSurface(window.location.pathname));
+      if (parsed !== null || isLibraryPath(window.location.pathname)) {
         setPhase('search');
         setSelectedNode(null);
       }
@@ -980,6 +984,7 @@ export default function App() {
       setShareId(shareId);
       setCurrentTopic(existing.topic);
       setMode(existing.mode);
+      leaveLibraryRouteForGraph();
       setPhase('graph');
       setActiveSessionId(existing.id);
       commitSessions((prev) =>
@@ -1003,6 +1008,7 @@ export default function App() {
         restore(snap);
         setShareId(shareId);
         setCurrentTopic(topic);
+        leaveLibraryRouteForGraph();
         setPhase('graph');
         setGraphInteractionEpoch((n) => n + 1);
 
@@ -1017,7 +1023,7 @@ export default function App() {
       })
       .catch((err) => console.error('[share restore]', err));
     return true;
-  }, [restore, resetSessionPath, replacePath, commitSessions, setGraphInteractionEpoch]);
+  }, [restore, resetSessionPath, replacePath, commitSessions, setGraphInteractionEpoch, leaveLibraryRouteForGraph]);
 
   // #1 — Restore live graph on first mount (runs once)
   // ?share= shared map; ?topic= / ?q= from learn guides → start exploration.
@@ -1162,6 +1168,7 @@ export default function App() {
       // Bump lastUsedAt so the list stays sorted by most-recently-used
       return prev.map((s) => s.id === id ? { ...s, lastUsedAt: Date.now() } : s);
     });
+    leaveLibraryRouteForGraph();
     bumpGraphEpoch();
   }, [
     snapshot,
@@ -1176,6 +1183,7 @@ export default function App() {
     pathIds,
     commitSessions,
     guidedTourDone,
+    leaveLibraryRouteForGraph,
   ]);
 
   const deleteSession = useCallback((id) => {
@@ -1404,6 +1412,7 @@ export default function App() {
   const handleSearch = useCallback(
     async (input) => {
       if (!guidedTourDone) return;
+      leaveLibraryRouteForGraph();
       // Plain string, or chip payload: { query, displayLabel, source?, groundingContext?, articleUrl?, fromTrending? }
       const displayLabel = typeof input === 'string' ? input : input.displayLabel;
       const query = typeof input === 'string' ? input : input.query;
@@ -1451,7 +1460,16 @@ export default function App() {
       setPhase('graph');
       setActiveSessionId(null);
     },
-    [explore, resetSessionPath, saveToHistory, mode, setSelectedNode, bumpGraphEpoch, guidedTourDone],
+    [
+      explore,
+      resetSessionPath,
+      saveToHistory,
+      mode,
+      setSelectedNode,
+      bumpGraphEpoch,
+      guidedTourDone,
+      leaveLibraryRouteForGraph,
+    ],
   );
 
   const handleRecentSearch = useCallback(
@@ -1670,6 +1688,10 @@ export default function App() {
     setExplainMode('normal');
     setMobileGraphToolbarOpen(false);
     setToolbarTourOpen(false);
+    setAppSurface('home');
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
   };
 
   const graphBg = getGraphCanvasPalette(colorTheme).background;
@@ -1968,6 +1990,23 @@ export default function App() {
         />
       )}
 
+      {phase === 'search' && appSurface === 'library' && (
+        <HomeLibraryPage
+          sessions={sessions}
+          activeSessionId={activeSessionId}
+          onSwitchSession={switchToSession}
+          onOpenSessions={() => setSessionsOpen(true)}
+          searchHistory={searchHistory}
+          onRecentSearch={handleRecentSearch}
+          onOpenSharedGraph={openSharedGraph}
+          onSearch={handleSearch}
+          staticPicks={staticPicks}
+          explorationLocked={!guidedTourDone}
+          colorTheme={colorTheme}
+          onColorThemeToggle={handleColorThemeToggle}
+        />
+      )}
+
       {phase === 'search' && appSurface === 'home' && (
         <>
           <SearchBar
@@ -1979,15 +2018,8 @@ export default function App() {
             onPreloadRingChange={setPreloadRingEnabled}
             colorTheme={colorTheme}
             onColorThemeToggle={handleColorThemeToggle}
-            sessions={sessions}
-            activeSessionId={activeSessionId}
-            onSwitchSession={switchToSession}
-            onOpenSessions={() => setSessionsOpen(true)}
+            savedSessionCount={sessions.length}
             prefillTopic={prefillTopic}
-            staticPicks={staticPicks}
-            searchHistory={searchHistory}
-            onRecentSearch={handleRecentSearch}
-            onOpenSharedGraph={openSharedGraph}
             onOpenFeaturedExploration={openFeaturedExploration}
             onOpenSampleExploration={openSampleExploration}
             featuredExploration={featuredHomeCard}

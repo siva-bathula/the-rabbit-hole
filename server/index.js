@@ -429,6 +429,10 @@ if (hasSpaBuild) {
     sendHomePage(res, publicIndex);
   });
 
+  app.get(['/library', '/library/'], (_req, res) => {
+    sendHomePage(res, publicIndex);
+  });
+
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
     return send404(res);

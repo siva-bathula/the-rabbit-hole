@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import RequestNotice from './RequestNotice.jsx';
 import LandingGraphDemo from './LandingGraphDemo.jsx';
-import { LEARN_FLAGSHIP_GUIDES } from '../data/learnFlagshipGuides.js';
 import HomeFooterAd from './HomeFooterAd.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
@@ -41,7 +40,7 @@ const PLACEHOLDER_SUGGESTIONS = [
 
 export { STATIC_TOPICS, pickWeightedPopularTopics } from '../lib/popularTopics.js';
 
-function sessionListTitle(s) {
+export function sessionListTitle(s) {
   return (s.displayName && String(s.displayName).trim()) || s.topic;
 }
 
@@ -52,15 +51,8 @@ export default function SearchBar({
   onModeChange,
   preloadRingEnabled = false,
   onPreloadRingChange,
-  sessions = [],
-  activeSessionId,
-  onSwitchSession,
-  onOpenSessions,
+  savedSessionCount = 0,
   prefillTopic = '',
-  staticPicks = [],
-  searchHistory = [],
-  onRecentSearch,
-  onOpenSharedGraph,
   onOpenFeaturedExploration,
   onOpenSampleExploration,
   featuredExploration = null,
@@ -73,9 +65,6 @@ export default function SearchBar({
 }) {
   const [topic, setTopic] = useState(prefillTopic);
   const [submittedTopic, setSubmittedTopic] = useState('');
-  const [trendingTopics, setTrendingTopics] = useState([]);
-  const [shareLinkInput, setShareLinkInput] = useState('');
-  const [shareLinkError, setShareLinkError] = useState('');
   const [loadingSlow, setLoadingSlow] = useState(false);
   const inputRef = useRef(null);
   const typingRef = useRef(null);
@@ -98,37 +87,6 @@ export default function SearchBar({
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [prefillTopic]);
-
-  // Fetch server-warmed trending topics on mount; retry up to 3 times if cache is still warming
-  useEffect(() => {
-    let attempts = 0;
-    let timerId;
-
-    const load = () => {
-      fetch('/api/trending', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((data) => {
-          if (Array.isArray(data.topics) && data.topics.length > 0) {
-            setTrendingTopics(data.topics);
-          } else if (attempts < 3) {
-            // Cache still warming — retry with back-off (5s, 10s, 20s)
-            attempts += 1;
-            if (timerId) clearTimeout(timerId);
-            timerId = setTimeout(load, 5000 * attempts);
-          }
-        })
-        .catch(() => {
-          if (attempts < 3) {
-            attempts += 1;
-            if (timerId) clearTimeout(timerId);
-            timerId = setTimeout(load, 5000 * attempts);
-          }
-        });
-    };
-
-    load();
-    return () => clearTimeout(timerId);
-  }, []);
 
   // Cycle through placeholder suggestions with typewriter effect.
   // Writes directly to the DOM via inputRef — no React state updates, zero re-renders.
@@ -172,12 +130,6 @@ export default function SearchBar({
     return () => clearTimeout(typingRef.current);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Memoised sort — only recomputes when `sessions` reference changes, not on every render
-  const sortedSessions = useMemo(
-    () => [...sessions].sort((a, b) => (b.lastUsedAt ?? b.createdAt ?? 0) - (a.lastUsedAt ?? a.createdAt ?? 0)),
-    [sessions],
-  );
-
   const runSearch = useCallback(
     (query) => {
       const trimmed = String(query || '').trim();
@@ -194,80 +146,8 @@ export default function SearchBar({
     runSearch(topic);
   };
 
-  const handleSuggestionClick = (s) => {
-    const label = String(s || '').trim();
-    if (!label || isLoading || explorationLocked) return;
-    setTopic(label);
-    setSubmittedTopic(label);
-    onSearch({ query: label, displayLabel: label, source: 'popular_chip' });
-  };
-
-  const sharedSessions = useMemo(
-    () => sortedSessions.filter((s) => s.shareId),
-    [sortedSessions],
-  );
-
-  const normTopicKey = (t) => String(t || '').trim().toLowerCase();
-
-  const sessionByRecentKey = useMemo(() => {
-    const map = new Map();
-    for (const s of sessions) {
-      if (!s?.graphData?.nodes?.length) continue;
-      for (const label of [s.topic, s.displayName, s.rootLabel]) {
-        const key = normTopicKey(label);
-        if (!key) continue;
-        const prev = map.get(key);
-        const score = (x) => x?.lastUsedAt ?? x?.createdAt ?? 0;
-        if (!prev || score(s) >= score(prev)) map.set(key, s);
-      }
-    }
-    return map;
-  }, [sessions]);
-
-  const recentSearchChips = useMemo(() => {
-    const continueKeys = new Set(
-      sortedSessions.slice(0, 2).map((s) => normTopicKey(sessionListTitle(s))),
-    );
-    return searchHistory
-      .slice(0, 5)
-      .filter((q) => !continueKeys.has(normTopicKey(q)));
-  }, [searchHistory, sortedSessions]);
-
-  const parseShareId = (text) => {
-    const raw = String(text || '').trim();
-    if (/^[a-z0-9]{8}$/.test(raw)) return raw;
-    try {
-      const url = new URL(raw.includes('://') ? raw : `https://x/?${raw}`);
-      const fromQuery = url.searchParams.get('share');
-      if (fromQuery && /^[a-z0-9]{8}$/.test(fromQuery)) return fromQuery;
-    } catch {
-      /* not a URL */
-    }
-    const m = raw.match(/share=([a-z0-9]{8})/i) || raw.match(/\/([a-z0-9]{8})(?:\?|$)/);
-    return m?.[1] || null;
-  };
-
-  const handleOpenShareLink = (e) => {
-    e.preventDefault();
-    if (explorationLocked) return;
-    const id = parseShareId(shareLinkInput);
-    if (!id) {
-      setShareLinkError('Paste a link like yoursitename.org/?share=abcd1234');
-      return;
-    }
-    setShareLinkError('');
-    setShareLinkInput('');
-    onOpenSharedGraph?.(id);
-  };
-
-  const copyShareUrl = async (id) => {
-    const url = `${window.location.origin}/?share=${id}`;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      window.prompt('Copy this link:', url);
-    }
-  };
+  const libraryHint =
+    savedSessionCount > 0 ? `${savedSessionCount} saved on this device` : null;
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto overflow-x-hidden w-full max-w-[100vw] rh-page-bg">
@@ -372,6 +252,15 @@ export default function SearchBar({
                 ·
               </span>
               <a
+                href="/library"
+                className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
+              >
+                Your library
+              </a>
+              <span className="text-purple-500/35 text-sm select-none" aria-hidden>
+                ·
+              </span>
+              <a
                 href="/featured"
                 className="text-sm font-medium text-purple-400/90 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
               >
@@ -386,23 +275,6 @@ export default function SearchBar({
               >
                 Topic guides
               </a>
-            </div>
-
-            <div className="mb-6 max-w-md mx-auto text-center">
-              <p className="text-[11px] uppercase tracking-wide rh-text-muted opacity-80 mb-2">
-                Read before you explore
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
-                {LEARN_FLAGSHIP_GUIDES.map((g) => (
-                  <a
-                    key={g.href}
-                    href={g.href}
-                    className="text-xs font-medium text-purple-400/85 hover:text-purple-300 underline-offset-2 hover:underline transition-colors"
-                  >
-                    {g.label}
-                  </a>
-                ))}
-              </div>
             </div>
 
             {/* View mode + preload (independent toggles) */}
@@ -550,42 +422,6 @@ export default function SearchBar({
               </div>
             )}
 
-            {recentSearchChips.length > 0 && (
-              <div className="mt-5">
-                <p className="rh-home-label mb-2 text-center">Recent searches</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {recentSearchChips.map((q) => {
-                    const saved = sessionByRecentKey.get(normTopicKey(q));
-                    return (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() =>
-                          onRecentSearch ? onRecentSearch(q) : runSearch(q)
-                        }
-                        disabled={explorationLocked}
-                        title={
-                          explorationLocked
-                            ? 'Finish the guided tour to explore'
-                            : saved
-                              ? `Continue your map (${saved.nodeCount} nodes)`
-                              : 'Search again'
-                        }
-                        className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
-                      >
-                        {q}
-                        {saved ? (
-                          <span className="ml-1.5 text-[10px] text-purple-300/80 tabular-nums">
-                            · {saved.nodeCount}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {featuredExploration && onOpenFeaturedExploration && (
               <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left">
                 <p className="rh-home-label text-center mb-2">Today&apos;s exploration</p>
@@ -626,215 +462,19 @@ export default function SearchBar({
               </div>
             )}
 
-            {/* Shared maps growth loop */}
-            <div className="mt-6 w-full min-w-0 max-w-md mx-auto text-left overflow-hidden">
-              <p className="rh-home-label text-center mb-2">
-                Shared explorations
+            <a
+              href="/library"
+              className="mt-6 w-full min-w-0 max-w-md mx-auto block rh-home-panel rounded-2xl px-4 py-3.5 text-left
+                border border-purple-500/20 hover:border-purple-500/35 transition-colors"
+            >
+              <p className="text-sm font-semibold rh-text-body">Your library</p>
+              <p className="rh-home-hint text-[11px] mt-1 leading-relaxed">
+                Saved maps, recent searches, shared links, and topic ideas — all on this device.
               </p>
-              <p className="rh-home-hint text-center mb-3 px-1">
-                Finish a map, tap Share in the graph — anyone with the link picks up your explored nodes.
-              </p>
-              {sharedSessions.length > 0 && (
-                <div className="flex flex-col gap-2 mb-3 w-full min-w-0">
-                  {sharedSessions.slice(0, 3).map((s) => (
-                    <div
-                      key={s.id}
-                      className="rh-home-panel flex flex-col sm:flex-row sm:items-center gap-2 w-full min-w-0 max-w-full px-3 py-2 rounded-xl text-left"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onOpenSharedGraph?.(s.shareId)}
-                        disabled={explorationLocked}
-                        className="w-full sm:flex-1 min-w-0 max-w-full text-left disabled:opacity-45 disabled:cursor-not-allowed"
-                      >
-                        <span className="text-xs font-semibold rh-text-body truncate block max-w-full">
-                          {sessionListTitle(s)}
-                        </span>
-                        <span className="text-[10px] rh-text-muted truncate block">Open shared map</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => copyShareUrl(s.shareId)}
-                        className="rh-copy-link-btn w-full sm:w-auto shrink-0 text-[10px] font-medium px-2 py-1.5 rounded-lg text-purple-200
-                          border border-purple-500/30 hover:bg-purple-500/10 text-center sm:text-left"
-                      >
-                        Copy link
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <form onSubmit={handleOpenShareLink} className="flex flex-col sm:flex-row gap-2 w-full min-w-0">
-                <input
-                  type="text"
-                  value={shareLinkInput}
-                  onChange={(e) => {
-                    setShareLinkInput(e.target.value);
-                    setShareLinkError('');
-                  }}
-                  placeholder="Paste a friend’s ?share= link"
-                  disabled={explorationLocked}
-                  className="rh-home-inline-input flex-1 min-w-0 px-3 py-2 rounded-xl text-xs outline-none
-                    disabled:opacity-45 disabled:cursor-not-allowed"
-                />
-                <button
-                  type="submit"
-                  disabled={explorationLocked}
-                  className="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white
-                    bg-purple-600 hover:bg-purple-500 transition-colors
-                    disabled:opacity-45 disabled:cursor-not-allowed"
-                >
-                  Open
-                </button>
-              </form>
-              {shareLinkError && (
-                <p className="text-orange-300/80 text-[10px] mt-1.5 text-center">{shareLinkError}</p>
-              )}
-            </div>
-
-            {/* Recent sessions (2) + Sessions drawer */}
-            {sortedSessions.length > 0 && (
-              <div className="mt-5">
-                <p className="rh-home-label mb-2 flex items-center justify-center gap-1.5">
-                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  Continue exploring
-                </p>
-                {sortedSessions.length > 2 && (
-                  <p className="rh-home-hint text-center mb-2">
-                    Showing 2 most recent — open Sessions for all {sortedSessions.length}.
-                  </p>
-                )}
-                <div className="flex gap-2 pb-1 justify-center flex-wrap items-stretch w-full min-w-0 max-w-full">
-                  {sortedSessions.slice(0, 2).map((s) => {
-                    const isActive = s.id === activeSessionId;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => onSwitchSession?.(s.id)}
-                        disabled={explorationLocked}
-                        className={`flex flex-col items-start gap-1 px-3 py-2 rounded-xl text-left transition-all min-w-0 w-[calc(50%-0.25rem)] max-w-[10rem] sm:max-w-[11rem]
-                          disabled:opacity-45 disabled:cursor-not-allowed ${
-                          isActive ? 'rh-home-panel rh-home-panel-active' : 'rh-home-panel'
-                        }`}
-                      >
-                        <span className="text-xs font-semibold rh-text-body truncate w-full">
-                          {sessionListTitle(s)}
-                        </span>
-                        <span className="rh-text-muted text-xs">
-                          {s.nodeCount} nodes
-                        </span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => onOpenSessions?.()}
-                    disabled={explorationLocked}
-                    className="rh-sessions-drawer-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all border
-                      border-purple-500/30 text-purple-300 hover:bg-purple-500/10 self-stretch w-full sm:w-auto min-w-0
-                      disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                  >
-                    <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    Sessions
-                    <span
-                      className="flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-bold text-white"
-                      style={{ background: 'rgba(168,85,247,0.6)' }}
-                    >
-                      {sortedSessions.length}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Topic suggestions — trending + static */}
-            <div className="mt-5 space-y-3">
-              {trendingTopics.length > 0 ? (
-                <>
-                  <div>
-                    <p className="rh-home-label mb-2 text-center">Popular</p>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {staticPicks.map((s) => (
-                        <button
-                          key={s}
-                          onClick={() => handleSuggestionClick(s)}
-                          disabled={explorationLocked}
-                          className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="rh-home-label mb-1 flex items-center justify-center gap-1.5">
-                      <span>📰</span> Today&apos;s news — explained
-                    </p>
-                    <p className="rh-home-hint text-[10px] mb-2 text-center max-w-xs mx-auto">
-                      Maps grounded in headlines. For evergreen topics, try Popular above.
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {trendingTopics.map((t) => {
-                        const label = typeof t === 'string' ? t : t.label;
-                        const headline = typeof t === 'string' ? t : (t.headline || t.label);
-                        const groundingContext = typeof t === 'string' ? '' : (t.grounding || '');
-                        const articleUrl =
-                          typeof t === 'string' ? '' : String(t.link || '').trim();
-                        return (
-                          <button
-                            key={`${label}::${headline.slice(0, 48)}`}
-                            onClick={() =>
-                              onSearch({
-                                query: `${label} — ${headline}`,
-                                displayLabel: label,
-                                source: 'trending_chip',
-                                groundingContext,
-                                articleUrl,
-                                fromTrending: true,
-                              })
-                            }
-                            disabled={explorationLocked}
-                            title={
-                              explorationLocked
-                                ? 'Finish the guided tour to explore'
-                                : headline
-                            }
-                            className="rh-home-chip-trending disabled:opacity-45 disabled:cursor-not-allowed"
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* Fallback: show static picks while trending cache is warming */
-                <div>
-                  <p className="rh-home-label mb-2 text-center">Explore</p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {staticPicks.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => handleSuggestionClick(s)}
-                        disabled={explorationLocked}
-                        className="rh-home-chip disabled:opacity-45 disabled:cursor-not-allowed"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+              {libraryHint ? (
+                <p className="text-[10px] font-medium text-purple-300/90 mt-2">{libraryHint}</p>
+              ) : null}
+            </a>
 
           </>
         )}

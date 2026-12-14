@@ -39,6 +39,7 @@ const SITE_LINKS = [
   { href: '/how-it-works.html', label: 'How it works' },
   { href: '/learn/', label: 'Topic guides' },
   { href: '/featured', label: 'Featured archive' },
+  { href: '/library', label: 'Your library' },
   { href: '/about.html', label: 'About' },
 ];
 
