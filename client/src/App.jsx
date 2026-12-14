@@ -4,6 +4,8 @@ import Graph from './components/Graph.jsx';
 import NodeOverlay from './components/NodeOverlay.jsx';
 import SlowBurnView from './components/SlowBurnView.jsx';
 import PathReplayOverlay from './components/PathReplayOverlay.jsx';
+import SessionRecapOverlay from './components/SessionRecapOverlay.jsx';
+import { buildSessionRecapRequest } from './lib/sessionRecapPayload.js';
 import SessionsDrawer from './components/SessionsDrawer.jsx';
 import FollowUpChatPanel from './components/FollowUpChatPanel.jsx';
 import { useGraph, ROOT_LEVEL_EXPANDING_ID } from './hooks/useGraph.js';
@@ -27,7 +29,11 @@ import ActionStatusOverlay from './components/ActionStatusOverlay.jsx';
 import ToolbarFeatureTour from './components/ToolbarFeatureTour.jsx';
 import MandatoryTourGate from './components/MandatoryTourGate.jsx';
 import { getToolbarTourSteps } from './lib/toolbarTourSteps.js';
-import { isGuidedTourCompleted, markGuidedTourCompleted } from './lib/mandatoryTour.js';
+import {
+  GUIDED_TOUR_VERSION,
+  isGuidedTourCompleted,
+  markGuidedTourCompleted,
+} from './lib/mandatoryTour.js';
 import { useActionStatus } from './hooks/useActionStatus.js';
 import { useFeedbackBanner } from './hooks/useFeedbackBanner.js';
 import { errorKindFromError } from './lib/apiErrors.js';
@@ -436,10 +442,35 @@ export default function App() {
   );
   const [pathReplayOpen, setPathReplayOpen] = useState(false);
   const [replayStepIndex, setReplayStepIndex] = useState(0);
+  const [sessionRecapOpen, setSessionRecapOpen] = useState(false);
 
   const closePathReplay = useCallback(() => {
     setPathReplayOpen(false);
   }, []);
+
+  const canSessionRecap = useMemo(
+    () =>
+      Boolean(
+        buildSessionRecapRequest({
+          topic: currentTopic,
+          rootLabel,
+          graphData,
+          pathIds,
+          explanationCache,
+          explainMode,
+        }),
+      ),
+    [currentTopic, rootLabel, graphData, pathIds, explanationCache, explainMode],
+  );
+
+  const openSessionRecap = useCallback(() => {
+    if (!canSessionRecap) {
+      showActionStatus('Open and read at least one topic to get a recap');
+      return;
+    }
+    trackInteraction('session_recap_open');
+    setSessionRecapOpen(true);
+  }, [canSessionRecap, showActionStatus]);
 
   const resetSessionPath = useCallback(() => {
     resetPath();
@@ -1688,6 +1719,7 @@ export default function App() {
     setExplainMode('normal');
     setMobileGraphToolbarOpen(false);
     setToolbarTourOpen(false);
+    setSessionRecapOpen(false);
     setAppSurface('home');
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
@@ -1750,7 +1782,10 @@ export default function App() {
       setExplainMode('normal');
       setSelectedNode(null);
     }
-    trackInteraction(reason === 'complete' ? 'tour_complete' : 'tour_exit');
+    trackInteraction(
+      reason === 'complete' ? 'tour_complete' : 'tour_exit',
+      reason === 'complete' ? { tour_version: GUIDED_TOUR_VERSION } : undefined,
+    );
   }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode]);
 
   const graphToolbarButtons = (
@@ -1881,6 +1916,25 @@ export default function App() {
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        onClick={openSessionRecap}
+        disabled={!canSessionRecap || isExploring || graphData.nodes.length === 0}
+        data-toolbar-tour="session-recap"
+        title={
+          canSessionRecap
+            ? 'Summarize what you learned on your path — copy for sharing'
+            : 'Visit topics and load explanations to unlock recap'
+        }
+        className="rh-toolbar-icon rh-toolbar-sky disabled:opacity-35"
+        aria-label="What I learned recap"
+      >
+        <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
         </svg>
       </button>
 
@@ -2358,6 +2412,17 @@ export default function App() {
           onClose={() => setQuizTarget(null)}
         />
       )}
+
+      <SessionRecapOverlay
+        open={sessionRecapOpen && phase === 'graph'}
+        onClose={() => setSessionRecapOpen(false)}
+        topic={currentTopic}
+        rootLabel={rootLabel}
+        graphData={graphData}
+        pathIds={pathIds}
+        explanationCache={explanationCache}
+        explainMode={explainMode}
+      />
 
       <PathReplayOverlay
         open={pathReplayOpen && phase === 'graph'}

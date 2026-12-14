@@ -130,6 +130,14 @@ export function getToolbarTourSteps(ctx) {
     requiresMobileTray: isMobile,
   });
 
+  steps.push({
+    targetId: 'session-recap',
+    title: 'What I learned',
+    body: 'After you open a few topics, tap here for a brief recap of your visit path. Use Copy to paste into WhatsApp or notes — same path reuses the saved recap until you explore more.',
+    requiresMobileTray: isMobile,
+    prepareDelay: isMobile ? 100 : 0,
+  });
+
   if (hasCompare) {
     steps.push({
       targetId: 'compare',

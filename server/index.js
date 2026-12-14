@@ -11,6 +11,7 @@ import explainRouter from './routes/explain.js';
 import deepenRouter from './routes/deepen.js';
 import trendingRouter from './routes/trending.js';
 import quizRouter from './routes/quiz.js';
+import recapRouter from './routes/recap.js';
 import shareRouter from './routes/share.js';
 import searchLogRouter from './routes/searchLog.js';
 import clientEventRouter from './routes/clientEvent.js';
@@ -233,6 +234,7 @@ const RATE_LIMITED_API_PREFIXES = [
   '/api/explain',
   '/api/deepen',
   '/api/quiz',
+  '/api/recap',
   '/api/compare',
   '/api/followup',
 ];
@@ -309,6 +311,7 @@ app.use('/api/explain', requireTurnstile, explainRouter);
 app.use('/api/deepen', requireTurnstile, deepenRouter);
 app.use('/api/trending', trendingRouter);
 app.use('/api/quiz', requireTurnstile, quizRouter);
+app.use('/api/recap', requireTurnstile, recapRouter);
 app.use('/api/share', shareRouter);
 app.use('/api/search-log', searchLogRouter);
 app.use('/api/client-event', clientEventRouter);

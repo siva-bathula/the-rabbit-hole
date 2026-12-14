@@ -77,8 +77,9 @@ export default function MandatoryTourGate({ onStart }) {
             A quick tour is about to start
           </h2>
           <p id="tour-preflight-desc" className="rh-text-muted text-sm sm:text-base leading-relaxed mb-8">
-            So you can understand how Slow Burn, the map, and the toolbar work before you explore
-            on your own.
+            Slow Burn, the map, the toolbar — and new:{' '}
+            <strong className="rh-text-body font-semibold">What I learned</strong>, a short recap you
+            can copy after you read a few topics.
           </p>
           <p
             className="text-4xl sm:text-5xl font-bold tabular-nums text-purple-400"

@@ -12,6 +12,8 @@ export const CLIENT_EVENT_NAMES = new Set([
   'node_select',
   'share_click',
   'export_html',
+  'session_recap_open',
+  'session_recap_copy',
   'sessions_open',
   'path_replay_open',
   'new_search',

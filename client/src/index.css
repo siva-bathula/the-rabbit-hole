@@ -689,6 +689,12 @@ html[data-theme='light'] .rh-toolbar-tour-card {
   background: rgba(251, 191, 36, 0.1);
 }
 
+.rh-toolbar-sky {
+  color: rgb(125 211 252);
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(14, 165, 233, 0.12);
+}
+
 .rh-toolbar-purple {
   color: #d8b4fe;
   border-color: rgba(168, 85, 247, 0.35);
@@ -735,6 +741,12 @@ html[data-theme='light'] .rh-toolbar-amber {
   color: #b45309;
   border-color: rgba(180, 83, 9, 0.35);
   background: rgba(251, 191, 36, 0.14);
+}
+
+html[data-theme='light'] .rh-toolbar-sky {
+  color: rgb(3 105 161);
+  border-color: rgba(14, 165, 233, 0.45);
+  background: rgba(14, 165, 233, 0.1);
 }
 
 html[data-theme='light'] .rh-toolbar-purple,

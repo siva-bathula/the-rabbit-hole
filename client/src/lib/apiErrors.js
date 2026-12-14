@@ -32,7 +32,30 @@ export function errorKindFromError(err) {
 
 /** @param {Response} res @param {string} fallback */
 export async function parseApiResponse(res, fallback) {
-  const data = await res.json();
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  let data;
+  if (ct.includes('application/json')) {
+    data = await res.json();
+  } else {
+    const text = await res.text();
+    const trimmed = text.trimStart();
+    if (trimmed.startsWith('<')) {
+      const stale =
+        res.status === 404
+          ? 'Recap is not available on this server yet — rebuild and restart (or redeploy) so /api/recap is running.'
+          : `Server returned HTML instead of JSON (${res.status}). Try restarting the app.`;
+      throw apiErrorFromPayload({ error: stale }, fallback, res.status);
+    }
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw apiErrorFromPayload(
+        { error: fallback },
+        fallback,
+        res.status,
+      );
+    }
+  }
   if (!res.ok || data?.error) {
     throw apiErrorFromPayload(data, fallback, res.status);
   }

@@ -1381,6 +1381,86 @@ Return ONLY a JSON object: { "questions": [ { "question": "...", "options": ["..
 }
 
 /**
+ * Synthesize a shareable “what I learned” recap from the user’s visit path and loaded explanations.
+ * @param {string} topic
+ * @param {{ order: number, label: string, summary?: string, keyTakeaway?: string, details?: string[] }[]} steps
+ */
+export async function generateSessionRecap(topic, steps) {
+  const t0 = Date.now();
+  const clip = (t, max) => {
+    const s = String(t || '').trim();
+    if (s.length <= max) return s;
+    return `${s.slice(0, max - 1).trimEnd()}…`;
+  };
+
+  const pathBlock = steps
+    .map((s) => {
+      const parts = [`${s.order}. ${s.label}`];
+      if (s.keyTakeaway) parts.push(`   Takeaway: ${clip(s.keyTakeaway, 120)}`);
+      if (s.summary) parts.push(`   Summary: ${clip(s.summary, 180)}`);
+      if (Array.isArray(s.details) && s.details.length) {
+        parts.push(`   Points: ${s.details.map((d) => clip(d, 80)).join(' | ')}`);
+      }
+      return parts.join('\n');
+    })
+    .join('\n\n');
+
+  const systemInstruction = `${SAFETY_GUARDRAIL_BRIEF}You are an expert educator summarizing a learner's rabbit-hole exploration session.
+
+The user explored a knowledge map in order. Each step is a topic they opened and read (or a follow-up they asked). Synthesize what they likely learned — do not invent facts beyond the provided notes.
+
+Rules:
+- Warm, concise Indian educator tone; second person ("you") is fine
+- BREVITY IS REQUIRED — this recap is copied into WhatsApp; keep it short
+- Stay faithful to the step content; one thread across the path, not a lecture
+- "headline": one sentence, max 12 words
+- "narrative": ONE short paragraph, max 3 sentences (about 60–90 words total)
+- "takeaways": exactly 2 or 3 bullets; each max 14 words
+- "exploreNext": exactly 1 or 2 bullets; each max 12 words (question or topic)
+- No markdown, no emojis
+
+Return ONLY JSON: { "headline": "...", "narrative": "...", "takeaways": ["..."], "exploreNext": ["..."] }`;
+
+  const model = geminiClient.getGenerativeModel({
+    model: currentGeminiGraphModel(),
+    systemInstruction,
+    generationConfig: {
+      responseMimeType: 'application/json',
+      temperature: 0.65,
+    },
+  });
+
+  try {
+    const result = await model.generateContent(
+      `Session topic: "${topic}"\n\nPath and notes (in visit order):\n${pathBlock}\n\nWrite the recap JSON.`,
+    );
+    recordGeminiCall(1);
+    console.log(`[generateSessionRecap] "${topic}" — ${steps.length} steps — ${Date.now() - t0}ms`);
+    const data = JSON.parse(result.response.text());
+    if (typeof data?.error === 'string') {
+      throw makeGeminiGraphGuardrailRefusal(data.error);
+    }
+    const headline = typeof data.headline === 'string' ? data.headline.trim() : '';
+    const narrative = typeof data.narrative === 'string' ? data.narrative.trim() : '';
+    const takeaways = Array.isArray(data.takeaways)
+      ? data.takeaways.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 3)
+      : [];
+    const exploreNext = Array.isArray(data.exploreNext)
+      ? data.exploreNext.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 2)
+      : [];
+    const narrativeClipped = narrative.length > 520 ? `${narrative.slice(0, 517).trimEnd()}…` : narrative;
+    if (!headline && !narrative && takeaways.length === 0) {
+      throw new Error('Invalid recap response from AI');
+    }
+    markGeminiGraphSucceeded();
+    return { headline, narrative: narrativeClipped, takeaways, exploreNext };
+  } catch (err) {
+    markGeminiGraphFailed(err);
+    throw err;
+  }
+}
+
+/**
  * Align comparison dimensions across subjects using each subject's hub child labels.
  * @param {string[]} subjects
  * @param {string[][]} labelsPerSubject
