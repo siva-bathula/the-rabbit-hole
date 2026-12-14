@@ -194,11 +194,11 @@ html[data-theme='light'] .rh-theme-toggle:hover {
   border-color: var(--rh-chip-border);
 }
 
-html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600):not(.bg-amber-500) {
+html[data-theme='light'] .rh-mode-switcher button:not([class*='bg-purple-600']):not([class*='bg-amber-500']) {
   color: rgba(16, 16, 16, 0.55);
 }
 
-html[data-theme='light'] .rh-mode-switcher button:not(.bg-purple-600):not(.bg-amber-500):hover {
+html[data-theme='light'] .rh-mode-switcher button:not([class*='bg-purple-600']):not([class*='bg-amber-500']):hover {
   color: rgba(16, 16, 16, 0.85);
 }
 

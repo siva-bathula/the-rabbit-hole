@@ -35,6 +35,7 @@ import {
 } from './lib/featuredDayPageHtml.js';
 import { sendSitemapXml } from './lib/sitemapXml.js';
 import { sendHomePage } from './lib/homePageHtml.js';
+import { sendLibraryPage } from './lib/libraryPageHtml.js';
 import { sendLearnGuidePage, sendLearnIndexPage } from './lib/learnPageHtml.js';
 import {
   getSpaAssetManifest,
@@ -430,7 +431,7 @@ if (hasSpaBuild) {
   });
 
   app.get(['/library', '/library/'], (_req, res) => {
-    sendHomePage(res, publicIndex);
+    sendLibraryPage(res, publicIndex);
   });
 
   app.get('*', (req, res, next) => {

@@ -333,7 +333,7 @@ export default function SearchBar({
                     className={`min-w-0 px-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all
                       disabled:opacity-45 disabled:cursor-not-allowed ${
                       !preloadRingEnabled
-                        ? 'bg-purple-600/90 text-white shadow-md shadow-purple-900/30'
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40'
                         : 'text-white/45 hover:text-white/70'
                     }`}
                     aria-pressed={!preloadRingEnabled}
