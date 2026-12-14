@@ -51,6 +51,8 @@ export function getSlowBurnTourSteps(ctx) {
   return steps;
 }
 
+import { UPFRONT_TOPICS_LABEL } from './upfrontTopicsCopy.js';
+
 /**
  * Steps for the post–sample-exploration toolbar walkthrough.
  * @param {{ isMobile: boolean, hasSessions: boolean, hasCompare: boolean, hasAddRootLevel: boolean, includeSlowBurn?: boolean }} ctx
@@ -116,8 +118,8 @@ export function getToolbarTourSteps(ctx) {
 
   steps.push({
     targetId: 'preload-ring',
-    title: 'Preload first hop',
-    body: 'Separate from Graph vs Slow Burn: turn Preload on to fetch the centre topic and every first-ring branch together when you search. Tap again for load-on-click.',
+    title: UPFRONT_TOPICS_LABEL,
+    body: 'Not the same as Graph vs Slow Burn — turn this on to fetch the main topic and every branch around it as soon as you search. Turn off to load each topic only when you open it.',
     requiresMobileTray: isMobile,
   });
 

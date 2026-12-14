@@ -5,6 +5,7 @@ import { LEARN_FLAGSHIP_GUIDES } from '../data/learnFlagshipGuides.js';
 import HomeFooterAd from './HomeFooterAd.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import { UPFRONT_TOPICS_LABEL, UPFRONT_TOPICS_HOME_ARIA } from '../lib/upfrontTopicsCopy.js';
 
 export function getRandomN(arr, n) {
   // Handle cases where n is greater than the array length
@@ -447,11 +448,11 @@ export default function SearchBar({
               </p>
 
               <div className="w-full">
-                <p className="rh-home-label text-center mb-2">Preload first hop</p>
+                <p className="rh-home-label text-center mb-2">{UPFRONT_TOPICS_LABEL}</p>
                 <div
                   className="grid grid-cols-2 w-full p-1 rounded-2xl border gap-1 rh-mode-switcher"
                   role="group"
-                  aria-label="Preload hub and first-ring explanations"
+                  aria-label={UPFRONT_TOPICS_HOME_ARIA}
                 >
                   <button
                     type="button"
@@ -484,8 +485,8 @@ export default function SearchBar({
                 </div>
                 <p className="rh-text-muted text-[11px] sm:text-xs opacity-75 text-center mt-2 px-1 leading-snug">
                   {preloadRingEnabled
-                    ? 'When you search, the centre topic and every first-ring branch load together'
-                    : 'Explanations load when you open a node (less data up front)'}
+                    ? 'When you search, the main topic and every branch around it load together'
+                    : 'Open each topic to load its explanation (less data up front)'}
                 </p>
               </div>
             </div>

@@ -14,6 +14,7 @@ import { usePullLevel } from './hooks/usePullLevel.js';
 import { usePrefetchRootExplanation } from './hooks/usePrefetchRootExplanation.js';
 import { usePrefetchRingOneExplanations } from './hooks/usePrefetchRingOneExplanations.js';
 import { isGraphViewMode } from './lib/explorationMode.js';
+import { UPFRONT_TOPICS_LABEL } from './lib/upfrontTopicsCopy.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
 import ContactDeveloperButton from './components/ContactDeveloperButton.jsx';
@@ -607,14 +608,14 @@ export default function App() {
       const { done, total, label } = preloadProgress;
       const step = total > 0 ? Math.min(done + 1, total) : 0;
       const msg = label
-        ? `Preloading “${label}” (${step}/${total})…`
-        : `Preloading first-hop explanations (${done}/${total})…`;
+        ? `Loading topics — “${label}” (${step}/${total})…`
+        : `Loading all topics (${done}/${total})…`;
       showActionStatus(msg, { persist: true });
       return;
     }
     if (wasPreloadingRingRef.current) {
       wasPreloadingRingRef.current = false;
-      showActionStatus('First-hop explanations ready — open any topic on the map');
+      showActionStatus('All starter topics ready — open any branch on the map');
     }
   }, [isPreloadingRing, preloadProgress, showActionStatus]);
 
@@ -1543,19 +1544,19 @@ export default function App() {
       trackInteraction('preload_ring_toggle', { enabled: next });
       showActionStatus(
         next
-          ? 'Preload on — hub + first hop load when you search (or now on this map)'
-          : 'Preload off — explanations load when you open nodes',
+          ? `${UPFRONT_TOPICS_LABEL} on — main topic and branches load when you search`
+          : `${UPFRONT_TOPICS_LABEL} off — load each topic when you open it`,
       );
       return next;
     });
   }, [showActionStatus]);
 
   const preloadToolbarTitle = useMemo(() => {
-    if (isPreloadingRing) return 'Preloading hub and first-hop explanations…';
+    if (isPreloadingRing) return `${UPFRONT_TOPICS_LABEL} — loading…`;
     if (preloadRingEnabled) {
-      return 'Preload on — tap to load explanations on click instead';
+      return `${UPFRONT_TOPICS_LABEL} on — tap to load topics only when you open them`;
     }
-    return 'Preload off — tap to fetch hub + first-hop topics at once';
+    return `${UPFRONT_TOPICS_LABEL} off — tap to load main topic and branches at once`;
   }, [preloadRingEnabled, isPreloadingRing]);
 
   const handleOpenCompare = useCallback(() => {
