@@ -469,7 +469,7 @@ const server = app.listen(PORT, () => {
     isIpUsageLogEnabled() ? 'enabled' : 'disabled',
   );
   console.log(
-    '[endpoint-metrics] %s — app_metrics: api_explain_calls, api_expand_calls, search_starts, client_event_* (immediate; ENDPOINT_METRICS_ENABLED=0 to disable)',
+    '[endpoint-metrics] %s — app_metrics: api_explain_calls, api_expand_calls, api_recap_calls, search_starts, client_event_* (immediate; ENDPOINT_METRICS_ENABLED=0 to disable)',
     isEndpointMetricsEnabled() ? 'enabled' : 'disabled',
   );
   console.log(

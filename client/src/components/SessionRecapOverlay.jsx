@@ -74,6 +74,7 @@ export default function SessionRecapOverlay({
         const data = await parseApiResponse(r, 'Failed to generate recap');
         setRecap(data.recap);
         if (cacheKey) saveCachedSessionRecap(cacheKey, data.recap);
+        trackInteraction('session_recap_generated', { step_count: request.steps.length });
         setPhase('ready');
       } catch (err) {
         setError(err.message || 'Failed to generate recap');

@@ -8,7 +8,11 @@ import {
   normalizeToContentSafetyError,
   throwIfSafetyPayload,
 } from '../lib/contentSafety.js';
-import { recordExplainRequest, recordExpandRequest } from '../lib/endpointMetrics.js';
+import {
+  recordExplainRequest,
+  recordExpandRequest,
+  recordRecapRequest,
+} from '../lib/endpointMetrics.js';
 import { recordGeminiCall, recordDeepseekCall } from '../lib/llmMetrics.js';
 
 const client = new OpenAI({
@@ -1386,6 +1390,7 @@ Return ONLY a JSON object: { "questions": [ { "question": "...", "options": ["..
  * @param {{ order: number, label: string, summary?: string, keyTakeaway?: string, details?: string[] }[]} steps
  */
 export async function generateSessionRecap(topic, steps) {
+  recordRecapRequest();
   const t0 = Date.now();
   const clip = (t, max) => {
     const s = String(t || '').trim();

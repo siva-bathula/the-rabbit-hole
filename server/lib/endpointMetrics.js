@@ -5,6 +5,7 @@ const COLLECTION = 'app_metrics';
 export const DOC_EXPLAIN = 'api_explain_calls';
 export const DOC_EXPAND = 'api_expand_calls';
 export const DOC_SEARCH_START = 'search_starts';
+export const DOC_RECAP = 'api_recap_calls';
 
 function isExplicitlyDisabled() {
   const v = String(process.env.ENDPOINT_METRICS_ENABLED ?? '').trim();
@@ -54,6 +55,10 @@ export function recordExpandRequest(n = 1) {
 
 export function recordSearchStart(n = 1) {
   incrementMetricDoc(DOC_SEARCH_START, n);
+}
+
+export function recordRecapRequest(n = 1) {
+  incrementMetricDoc(DOC_RECAP, n);
 }
 
 /** Per UI interaction (app_metrics/client_event_<name>). */

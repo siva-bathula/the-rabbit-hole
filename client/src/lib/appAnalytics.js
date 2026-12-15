@@ -15,6 +15,7 @@ export const APP_EVENTS = [
   'share_click',
   'export_html',
   'session_recap_open',
+  'session_recap_generated',
   'session_recap_copy',
   'session_recap_explore_next',
   'sessions_open',
