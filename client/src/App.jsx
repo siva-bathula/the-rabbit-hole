@@ -301,6 +301,19 @@ export default function App() {
   const [toolbarTourOpen, setToolbarTourOpen] = useState(false);
   const [mandatoryTourActive, setMandatoryTourActive] = useState(false);
   const [guidedTourDone, setGuidedTourDone] = useState(() => isGuidedTourCompleted());
+
+  useEffect(() => {
+    const syncTourDoneFromStorage = () => {
+      if (isGuidedTourCompleted()) setGuidedTourDone(true);
+    };
+    syncTourDoneFromStorage();
+    window.addEventListener('pageshow', syncTourDoneFromStorage);
+    window.addEventListener('focus', syncTourDoneFromStorage);
+    return () => {
+      window.removeEventListener('pageshow', syncTourDoneFromStorage);
+      window.removeEventListener('focus', syncTourDoneFromStorage);
+    };
+  }, []);
   const slowBurnTourApiRef = useRef(null);
   const mandatoryTourLaunchRef = useRef(false);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -1822,9 +1835,15 @@ export default function App() {
     setToolbarTourOpen(false);
     if (isMobileViewport) setMobileGraphToolbarOpen(false);
     if (reason === 'complete') {
-      markGuidedTourCompleted();
+      const persisted = markGuidedTourCompleted();
       setGuidedTourDone(true);
       setMandatoryTourActive(false);
+      if (!persisted) {
+        showActionStatus(
+          'Tour finished for this visit. Allow site data (or cookies) for this site so the tour stays completed in Brave and similar browsers.',
+          { persist: true },
+        );
+      }
       currentFeaturedDateKeyRef.current = null;
       clearLive();
       reset();
@@ -1845,7 +1864,7 @@ export default function App() {
       reason === 'complete' ? 'tour_complete' : 'tour_exit',
       reason === 'complete' ? { tour_version: GUIDED_TOUR_VERSION } : undefined,
     );
-  }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode]);
+  }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode, showActionStatus]);
 
   const graphToolbarButtons = (
     <>
