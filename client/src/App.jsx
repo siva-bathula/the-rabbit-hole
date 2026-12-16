@@ -410,6 +410,12 @@ export default function App() {
   }, [setSelectedNode]);
 
   useEffect(() => {
+    if (phase === 'search' && appSurface === 'library') {
+      trackInteraction('library_open');
+    }
+  }, [phase, appSurface]);
+
+  useEffect(() => {
     if (!comparisonSubjects?.length) setComparePanelOpen(false);
   }, [comparisonSubjects]);
 
@@ -1181,9 +1187,11 @@ export default function App() {
       );
     }
 
+    let openedPastSession = false;
     commitSessions((prev) => {
       const target = prev.find((s) => s.id === id);
       if (!target) return prev;
+      openedPastSession = true;
 
       currentFeaturedDateKeyRef.current = target.featuredDateKey || null;
 
@@ -1212,6 +1220,9 @@ export default function App() {
       // Bump lastUsedAt so the list stays sorted by most-recently-used
       return prev.map((s) => s.id === id ? { ...s, lastUsedAt: Date.now() } : s);
     });
+    if (openedPastSession) {
+      trackInteraction('past_session_open');
+    }
     leaveLibraryRouteForGraph();
     bumpGraphEpoch();
   }, [
