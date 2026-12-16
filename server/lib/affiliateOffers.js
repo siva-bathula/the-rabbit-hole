@@ -12,6 +12,12 @@ const ELECTRONICS_RE =
 /** Topics where a “… book” search is usually relevant. */
 const BOOKISH_RE =
   /\b(history|science|physics|chemistry|biology|mathematics|maths|economics|psychology|philosophy|literature|sociology|anthropology|archaeology|astronomy|geology|ecology|genetics|neuroscience|political|constitution|law|ethics|theology|mythology|biography|memoir|textbook|handbook|encyclopedia|guide to|introduction to|basics of|fundamentals|upsc|jee|neet|exam|revision|curriculum|ancient|medieval|renaissance|revolution|empire|civilization|democracy|capitalism|quantum|relativity|evolution)\b/i;
+/** Original search is about writers / books-by (not only child node labels). */
+const AUTHOR_INTENT_RE =
+  /\b(authors?|writers?|novelists?|poets?|playwrights?|books?\s+by|written\s+by|biography\s+of|life\s+of|literary\s+works?\s+(?:of|by))\b/i;
+const COLLECTIVE_AUTHOR_RE = /\b(authors?|writers?|novelists?|poets?)\s+of\b/i;
+const TOPIC_NOT_PERSON_RE =
+  /\b(revolution|period|movement|era|century|school|genre|physics|chemistry|theory|democracy|economics|renaissance|enlightenment|romanticism|modernism)\b/i;
 const LEARN_COURSE_RE =
   /\b(course|tutorial|programming|python|javascript|typescript|react|machine learning|data science|web development|certification|udemy|skill|learn|coding|aws|devops)\b/i;
 
@@ -66,18 +72,116 @@ function amazonBookSearchKeyword(query) {
   return `${q} book`;
 }
 
+function authorIntentInText(...parts) {
+  const hay = parts.map((p) => String(p || '')).join(' ');
+  return AUTHOR_INTENT_RE.test(hay);
+}
+
+/**
+ * When the exploration started with an author / books-by query, build a better Books search.
+ * @returns {{ kind: 'author' | 'collective', authorName: string, bookQuery: string } | null}
+ */
+export function resolveAuthorAffiliateContext(sessionTopic, rootTopic) {
+  const session = normalizeAffiliateQuery(sessionTopic);
+  const root = normalizeAffiliateQuery(rootTopic);
+  const source = session.length >= 2 ? session : root;
+  if (!source || !AUTHOR_INTENT_RE.test(source)) return null;
+
+  const collective = COLLECTIVE_AUTHOR_RE.test(source);
+
+  if (collective) {
+    const topic = source
+      .replace(/\b(authors?|writers?|novelists?|poets?)\s+of\s+(the\s+)?/i, '')
+      .replace(/\b(authors?|writers?)\s*$/i, '')
+      .trim();
+    return {
+      kind: 'collective',
+      authorName: '',
+      bookQuery: amazonBookSearchKeyword(topic || source),
+    };
+  }
+
+  const booksBy = source.match(/\bbooks?\s+by\s+(.+)$/i);
+  const writtenBy = source.match(/\bwritten\s+by\s+(.+)$/i);
+  const bioOf = source.match(/\b(?:biography|life)\s+of\s+(.+)$/i);
+  const worksOf = source.match(/\bliterary\s+works?\s+of\s+(.+)$/i);
+
+  let name = '';
+  if (booksBy) name = booksBy[1].trim();
+  else if (writtenBy) name = writtenBy[1].trim();
+  else if (bioOf) name = bioOf[1].trim();
+  else if (worksOf) name = worksOf[1].trim();
+  else {
+    name = source
+      .replace(/\b(books?\s+by|written\s+by|biography\s+of|life\s+of|literary\s+works?\s+of)\s*/gi, '')
+      .replace(/\b(authors?|writers?|novelists?|poets?|playwrights?)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    name = name.replace(/\s+authors?\s*$/i, '').replace(/^authors?\s+/i, '').trim();
+  }
+
+  name = normalizeAffiliateQuery(name);
+  const words = name.split(/\s+/).filter(Boolean);
+  const tooLongForPerson = words.length > 5;
+  const topicLike = TOPIC_NOT_PERSON_RE.test(name);
+
+  if (!name || name.length < 2 || tooLongForPerson || (topicLike && words.length > 2)) {
+    return {
+      kind: 'collective',
+      authorName: '',
+      bookQuery: amazonBookSearchKeyword(name || source),
+    };
+  }
+
+  return {
+    kind: 'author',
+    authorName: name,
+    bookQuery: amazonBookSearchKeyword(name),
+  };
+}
+
+function labelsOverlap(a, b) {
+  const x = normalizeAffiliateQuery(a).toLowerCase();
+  const y = normalizeAffiliateQuery(b).toLowerCase();
+  if (!x || !y) return false;
+  return x.includes(y) || y.includes(x);
+}
+
+function pushAmazonBookOffers(push, { treatAsIndia, treatAsUS, amazonInTag, amazonUsTag, title, bookQuery }) {
+  if (treatAsIndia && amazonInTag) {
+    push({
+      id: 'amazon_in_books',
+      title,
+      subtitle: 'Book search (affiliate)',
+      url: amazonSearchUrl('amazon.in', amazonInTag, bookQuery, { books: true }),
+      partner: 'amazon_in',
+    });
+  }
+  if (treatAsUS && amazonUsTag) {
+    push({
+      id: 'amazon_us_books',
+      title,
+      subtitle: 'Book search (affiliate)',
+      url: amazonSearchUrl('amazon.com', amazonUsTag, bookQuery, { books: true }),
+      partner: 'amazon_us',
+    });
+  }
+}
+
 function contextHay(nodeLabel, parentContext, rootTopic, sessionTopic) {
   return `${nodeLabel} ${parentContext} ${rootTopic} ${sessionTopic}`;
 }
 
 function classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic) {
   const hay = contextHay(nodeLabel, parentContext, rootTopic, sessionTopic);
+  const authorFocus = authorIntentInText(sessionTopic, rootTopic);
   return {
     fashion: FASHION_RE.test(hay),
     travel: TRAVEL_RE.test(hay),
     electronics: ELECTRONICS_RE.test(hay),
-    bookish: BOOKISH_RE.test(hay),
+    bookish: BOOKISH_RE.test(hay) || authorFocus,
     learnCourse: LEARN_COURSE_RE.test(hay),
+    authorFocus,
   };
 }
 
@@ -171,27 +275,46 @@ export function buildAffiliateOffers({
     });
   }
 
+  const authorCtx = resolveAuthorAffiliateContext(sessionTopic, rootTopic);
+
   if (hints.bookish) {
-    if (treatAsIndia && amazonInTag) {
-      push({
-        id: 'amazon_in_books',
-        title: `Books on Amazon: “${query}”`,
-        subtitle: 'Book search (affiliate)',
-        url: amazonSearchUrl('amazon.in', amazonInTag, amazonBookSearchKeyword(query), {
-          books: true,
-        }),
-        partner: 'amazon_in',
+    if (authorCtx?.kind === 'author' && authorCtx.authorName) {
+      pushAmazonBookOffers(push, {
+        treatAsIndia,
+        treatAsUS,
+        amazonInTag,
+        amazonUsTag,
+        title: `Books by ${authorCtx.authorName} on Amazon`,
+        bookQuery: authorCtx.bookQuery,
       });
-    }
-    if (treatAsUS && amazonUsTag) {
-      push({
-        id: 'amazon_us_books',
-        title: `Books on Amazon: “${query}”`,
-        subtitle: 'Book search (affiliate)',
-        url: amazonSearchUrl('amazon.com', amazonUsTag, amazonBookSearchKeyword(query), {
-          books: true,
-        }),
-        partner: 'amazon_us',
+      const nodeBookQuery = amazonBookSearchKeyword(searchQuery(nodeLabel, rootTopic, sessionTopic));
+      const nodeTitle = String(nodeLabel || '').trim() || query;
+      if (nodeTitle.length >= 2 && !labelsOverlap(nodeTitle, authorCtx.authorName)) {
+        pushAmazonBookOffers(push, {
+          treatAsIndia,
+          treatAsUS,
+          amazonInTag,
+          amazonUsTag,
+          title: `“${nodeTitle}” on Amazon Books`,
+          bookQuery: nodeBookQuery,
+        });
+      }
+    } else {
+      const bookQuery =
+        authorCtx?.bookQuery && authorCtx.kind === 'collective'
+          ? authorCtx.bookQuery
+          : amazonBookSearchKeyword(query);
+      const bookTitle =
+        authorCtx?.kind === 'collective'
+          ? `Books on Amazon: “${normalizeAffiliateQuery(sessionTopic || rootTopic || query)}”`
+          : `Books on Amazon: “${query}”`;
+      pushAmazonBookOffers(push, {
+        treatAsIndia,
+        treatAsUS,
+        amazonInTag,
+        amazonUsTag,
+        title: bookTitle,
+        bookQuery,
       });
     }
   }
