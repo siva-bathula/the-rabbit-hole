@@ -12,6 +12,8 @@ import {
   isFeaturedDateKeyInArchiveRange,
 } from '../lib/featuredConstants.js';
 import { loadFeaturedPackForArchive } from '../lib/featuredArchiveLoad.js';
+import { featuredShareIdForDateKey } from '../lib/featuredShareId.js';
+import { ensureFeaturedSharedGraph } from '../lib/featuredSharePublish.js';
 
 const router = Router();
 
@@ -94,10 +96,13 @@ router.get('/archive/:dateKey', async (req, res) => {
     });
   }
 
+  void ensureFeaturedSharedGraph(pack);
+
   res.json({
     dateKey,
     ready: true,
     source: pack.source,
+    shareId: featuredShareIdForDateKey(dateKey),
     meta: {
       topic: catalog.topic,
       title: catalog.title,
@@ -132,10 +137,15 @@ router.get('/today', async (req, res) => {
   }
   const ready = Boolean(pack?.snapshot?.graphData?.nodes?.length);
 
+  if (ready && pack) {
+    void ensureFeaturedSharedGraph({ ...pack, dateKey });
+  }
+
   const body = {
     dateKey,
     ready,
     source: pack?.source || null,
+    shareId: ready ? featuredShareIdForDateKey(dateKey) : null,
     meta: {
       topic: catalog.topic,
       title: catalog.title,

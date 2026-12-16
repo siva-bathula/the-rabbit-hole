@@ -54,6 +54,7 @@ export default function SearchBar({
   savedSessionCount = 0,
   prefillTopic = '',
   onOpenFeaturedExploration,
+  onCopyFeaturedShareLink,
   onOpenSampleExploration,
   featuredExploration = null,
   requestNotice = null,
@@ -459,6 +460,19 @@ export default function SearchBar({
                     </div>
                   </div>
                 </button>
+                {featuredExploration.ready !== false &&
+                  featuredExploration.shareId &&
+                  featuredExploration.dateKey &&
+                  onCopyFeaturedShareLink && (
+                  <button
+                    type="button"
+                    disabled={explorationLocked}
+                    onClick={() => onCopyFeaturedShareLink(featuredExploration.dateKey)}
+                    className="mt-2 w-full text-center text-[11px] font-semibold text-purple-400/90 hover:text-purple-300 disabled:opacity-45"
+                  >
+                    Copy share link for today&apos;s map
+                  </button>
+                )}
               </div>
             )}
 

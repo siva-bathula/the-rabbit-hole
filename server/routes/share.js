@@ -45,6 +45,12 @@ router.post('/', async (req, res) => {
     const firestore = getSharedFirestore();
 
     let id = existingId;
+    if (id) {
+      const reserved = await firestore.collection(COLLECTION).doc(id).get();
+      if (reserved.exists && reserved.data()?.featuredDateKey) {
+        return res.status(403).json({ error: 'This link is reserved for a featured exploration' });
+      }
+    }
     if (!id) {
       // Brand-new share — generate a unique ID (retry once on collision)
       id = makeId();

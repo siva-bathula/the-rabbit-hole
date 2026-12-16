@@ -5,6 +5,7 @@ import { Timestamp } from '@google-cloud/firestore';
 import { getSharedFirestore } from './firestoreClient.js';
 import { serializeFeaturedSnap } from './featuredPackSerialize.js';
 import { isFeaturedFirestoreCanonical } from './featuredIstDate.js';
+import { ensureFeaturedSharedGraph } from './featuredSharePublish.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_DIR = path.join(__dirname, '../data/featured-packs');
@@ -160,6 +161,7 @@ export async function writeFeaturedPack(dateKey, catalogRow, snap, explorationPa
     console.warn('[featured] Firestore write failed (dev):', err?.message || err);
     ensureLocalDir();
     fs.writeFileSync(localPackPath(dateKey), JSON.stringify(payload, null, 2), 'utf8');
+    await ensureFeaturedSharedGraph({ ...payload, dateKey });
     return { ...payload, source: 'local' };
   }
 
@@ -167,6 +169,8 @@ export async function writeFeaturedPack(dateKey, catalogRow, snap, explorationPa
     ensureLocalDir();
     fs.writeFileSync(localPackPath(dateKey), JSON.stringify(payload, null, 2), 'utf8');
   }
+
+  await ensureFeaturedSharedGraph({ ...payload, dateKey });
 
   return { ...payload, source: 'firestore' };
 }

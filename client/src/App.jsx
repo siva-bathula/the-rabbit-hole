@@ -76,6 +76,13 @@ import {
   releaseLearnTopicExploreClaim,
 } from './lib/learnTopicDeeplink.js';
 import { trackAppScreen, trackInteraction } from './lib/appAnalytics.js';
+import {
+  featuredShareIdForDateKey,
+} from './lib/featuredShareId.js';
+import {
+  buildSharePostBodyFromSession,
+} from './lib/sessionShare.js';
+import { shareUrlForId } from './lib/shareLinkParse.js';
 
 /** Same step as PathReplayOverlay — graph view zoom buttons */
 const GRAPH_VIEW_ZOOM_IN = 1.32;
@@ -747,12 +754,16 @@ export default function App() {
         nodeCount: featuredToday.ready ? featuredToday.meta.nodeCount : null,
         ready: Boolean(featuredToday.ready),
         dateKey: featuredToday.dateKey,
+        shareId: featuredToday.ready
+          ? featuredToday.shareId || featuredShareIdForDateKey(featuredToday.dateKey)
+          : null,
       };
     }
     return {
       ...FEATURED_EXPLORATION,
       ready: true,
       dateKey: null,
+      shareId: null,
     };
   }, [featuredToday]);
 
@@ -780,7 +791,9 @@ export default function App() {
       setMode(saved.mode);
       setPhase('graph');
       setActiveSessionId(saved.id);
-      setShareId(saved.shareId || null);
+      setShareId(
+        saved.shareId || featuredShareIdForDateKey(dateKey),
+      );
       setSelectedNode(null);
       setGraphInteractionEpoch((n) => n + 1);
       setAppSurface('home');
@@ -851,7 +864,11 @@ export default function App() {
     resetSessionPath();
     restoredRef.current = true;
     restore(snap);
-    setShareId(null);
+    const featuredId =
+      useApi && todayKey
+        ? featuredToday.shareId || featuredShareIdForDateKey(todayKey)
+        : null;
+    setShareId(featuredId);
     setCurrentTopic(topic);
     replacePath(filterPathToGraph(pathIds, snap.graphData.nodes));
     setPhase('graph');
@@ -909,7 +926,9 @@ export default function App() {
       resetSessionPath();
       restoredRef.current = true;
       restore(snap);
-      setShareId(null);
+      setShareId(
+        data.shareId || featuredShareIdForDateKey(data.dateKey),
+      );
       setCurrentTopic(data.meta.topic);
       replacePath(
         filterPathToGraph(data.explorationPathIds || [], snap.graphData.nodes),
@@ -1280,9 +1299,29 @@ export default function App() {
     setSessionsOpen(false);
   }, [reset, resetSessionPath, setSelectedNode]);
 
+  const copyShareUrl = useCallback(async (url, statusMessage = 'Share link copied to clipboard') => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy this link:', url);
+    }
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2500);
+    showActionStatus(statusMessage);
+  }, [showActionStatus]);
+
   const handleShare = useCallback(async () => {
     if (isSharing) return;
     trackInteraction('share_click');
+    const featuredDateKey = currentFeaturedDateKeyRef.current;
+    const canonicalFeaturedId = featuredDateKey
+      ? featuredShareIdForDateKey(featuredDateKey)
+      : null;
+    if (canonicalFeaturedId && shareId === canonicalFeaturedId) {
+      await copyShareUrl(shareUrlForId(canonicalFeaturedId));
+      return;
+    }
+
     setIsSharing(true);
     showActionStatus('Creating share link…', { persist: true });
     try {
@@ -1299,18 +1338,89 @@ export default function App() {
       if (!res.ok) throw new Error('Share failed');
       const { id } = await res.json();
       setShareId(id);
-      const url = `${window.location.origin}/?share=${id}`;
-      await navigator.clipboard.writeText(url);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2500);
-      showActionStatus('Share link copied to clipboard');
+      const aid = activeSessionIdRef.current;
+      if (aid) {
+        commitSessions((prev) =>
+          prev.map((s) => (s.id === aid ? { ...s, shareId: id } : s)),
+        );
+      }
+      await copyShareUrl(shareUrlForId(id));
     } catch (err) {
       console.error('[share]', err);
       showActionStatus('Could not create share link');
     } finally {
       setIsSharing(false);
     }
-  }, [snapshot, currentTopic, shareId, isSharing, showActionStatus]);
+  }, [
+    snapshot,
+    currentTopic,
+    shareId,
+    isSharing,
+    showActionStatus,
+    copyShareUrl,
+    commitSessions,
+  ]);
+
+  const handleCopySessionShareLink = useCallback(
+    async (session) => {
+      if (!session?.graphData?.nodes?.length) {
+        showActionStatus('Nothing to share yet');
+        return;
+      }
+      const canonicalFeaturedId = session.featuredDateKey
+        ? featuredShareIdForDateKey(session.featuredDateKey)
+        : null;
+      const customShareId = String(session.shareId || '').trim();
+      const isCanonicalFeatured =
+        canonicalFeaturedId &&
+        (!customShareId || customShareId === canonicalFeaturedId);
+      if (isCanonicalFeatured) {
+        await copyShareUrl(
+          shareUrlForId(canonicalFeaturedId),
+          'Featured map link copied',
+        );
+        return;
+      }
+      if (/^[a-z0-9]{8}$/.test(customShareId)) {
+        await copyShareUrl(shareUrlForId(customShareId));
+        return;
+      }
+
+      showActionStatus('Creating share link…', { persist: true });
+      try {
+        const body = buildSharePostBodyFromSession(session);
+        if (!body) throw new Error('empty session');
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error('Share failed');
+        const { id } = await res.json();
+        commitSessions((prev) =>
+          prev.map((s) => (s.id === session.id ? { ...s, shareId: id } : s)),
+        );
+        if (session.id === activeSessionIdRef.current) setShareId(id);
+        await copyShareUrl(shareUrlForId(id));
+      } catch (err) {
+        console.error('[share session]', err);
+        showActionStatus('Could not create share link');
+      }
+    },
+    [copyShareUrl, showActionStatus, commitSessions],
+  );
+
+  const handleCopyFeaturedShareLink = useCallback(
+    async (dateKey) => {
+      const key = String(dateKey || '').trim();
+      if (!key) return;
+      await copyShareUrl(
+        shareUrlForId(featuredShareIdForDateKey(key)),
+        'Featured map link copied',
+      );
+    },
+    [copyShareUrl],
+  );
 
   const handleExportHtml = useCallback(() => {
     const snap = snapshot();
@@ -2125,6 +2235,7 @@ export default function App() {
       {phase === 'search' && appSurface === 'featured-archive' && (
         <FeaturedArchivePage
           onPickArchiveDate={openFeaturedArchiveByDate}
+          onCopyFeaturedShareLink={handleCopyFeaturedShareLink}
           deepLinkDateKey={
             featuredPathInfo?.mode === 'day' ? featuredPathInfo.dateKey : null
           }
@@ -2142,6 +2253,7 @@ export default function App() {
           searchHistory={searchHistory}
           onRecentSearch={handleRecentSearch}
           onOpenSharedGraph={openSharedGraph}
+          onCopySessionShareLink={handleCopySessionShareLink}
           onSearch={handleSearch}
           staticPicks={staticPicks}
           explorationLocked={!guidedTourDone}
@@ -2164,6 +2276,7 @@ export default function App() {
             savedSessionCount={sessions.length}
             prefillTopic={prefillTopic}
             onOpenFeaturedExploration={openFeaturedExploration}
+            onCopyFeaturedShareLink={handleCopyFeaturedShareLink}
             onOpenSampleExploration={openSampleExploration}
             featuredExploration={featuredHomeCard}
             explorationLocked={!guidedTourDone}
@@ -2474,6 +2587,7 @@ export default function App() {
         onRenameSession={renameSession}
         onClearAll={handleClearAllSessions}
         onExportHtml={handleExportSessionHtml}
+        onCopyShareLink={handleCopySessionShareLink}
       />
 
       {followUpNode && (

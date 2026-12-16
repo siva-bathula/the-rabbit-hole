@@ -12,6 +12,7 @@ export default function HomeLibraryPage({
   searchHistory = [],
   onRecentSearch,
   onOpenSharedGraph,
+  onCopySessionShareLink,
   onSearch,
   staticPicks = [],
   explorationLocked = false,
@@ -145,15 +146,17 @@ export default function HomeLibraryPage({
             />
             <ul className="flex flex-col gap-2">
               {sortedSessions.map((s) => (
-                <li key={s.id}>
+                <li
+                  key={s.id}
+                  className={`rh-home-panel flex items-stretch gap-1 rounded-xl overflow-hidden ${
+                    s.id === activeSessionId ? 'rh-home-panel-active' : ''
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => onSwitchSession?.(s.id)}
                     disabled={explorationLocked}
-                    className={`rh-home-panel w-full px-3 py-2.5 rounded-xl text-left transition-all
-                      disabled:opacity-45 disabled:cursor-not-allowed ${
-                      s.id === activeSessionId ? 'rh-home-panel-active' : ''
-                    }`}
+                    className="flex-1 min-w-0 px-3 py-2.5 text-left transition-all disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <span className="text-sm font-semibold rh-text-body block truncate">
                       {sessionListTitle(s)}
@@ -161,8 +164,20 @@ export default function HomeLibraryPage({
                     <span className="rh-text-muted text-xs">
                       {s.nodeCount} nodes
                       {s.mode === 'slow' ? ' · Slow Burn' : ' · Graph'}
+                      {s.featuredDateKey ? ' · Featured' : ''}
                     </span>
                   </button>
+                  {onCopySessionShareLink && (
+                    <button
+                      type="button"
+                      title="Copy share link"
+                      disabled={explorationLocked}
+                      onClick={() => onCopySessionShareLink(s)}
+                      className="shrink-0 px-2.5 self-stretch rh-copy-link-btn text-[10px] font-medium border-l border-purple-500/20 disabled:opacity-45"
+                    >
+                      Link
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

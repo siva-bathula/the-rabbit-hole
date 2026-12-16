@@ -34,6 +34,7 @@ function isDateKeyEnabled(dateKey, first, last) {
 
 export default function FeaturedArchivePage({
   onPickArchiveDate,
+  onCopyFeaturedShareLink,
   deepLinkDateKey = null,
   colorTheme = 'dark',
   onColorThemeToggle,
@@ -221,6 +222,15 @@ export default function FeaturedArchivePage({
             >
               {loadingDate === deepLinkDateKey ? 'Opening map…' : 'Open interactive map'}
             </button>
+            {onCopyFeaturedShareLink && (
+              <button
+                type="button"
+                onClick={() => onCopyFeaturedShareLink(deepLinkDateKey)}
+                className="w-full mt-2 py-2 rounded-xl text-xs font-semibold border border-purple-500/35 text-purple-300/95 hover:bg-purple-500/10"
+              >
+                Copy share link
+              </button>
+            )}
           </div>
         )}
 
