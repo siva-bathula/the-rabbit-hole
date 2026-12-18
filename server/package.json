@@ -11,14 +11,14 @@
     "benchmark:deepseek": "node scripts/benchmark-deepseek-models.mjs"
   },
   "dependencies": {
-    "@google-cloud/firestore": "^8.7.1",
+    "@google-cloud/firestore": "^9.4.1",
     "@google/generative-ai": "^0.24.1",
     "cors": "^2.8.5",
-    "dotenv": "^16.6.1",
-    "express": "^4.22.3",
+    "dotenv": "^17.2.3",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "fast-xml-parser": "^5.12.1",
-    "openai": "^4.104.0"
+    "openai": "^7.77.0"
   },
   "overrides": {
     "qs": "^6.17.2",

@@ -1,7 +1,7 @@
 import './lib/loadServerEnv.js';
 import express from 'express';
 import cors from 'cors';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -437,7 +437,7 @@ if (hasSpaBuild) {
     sendLibraryPage(res, publicIndex);
   });
 
-  app.get('*', (req, res, next) => {
+  app.get('/{*path}', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
     return send404(res);
   });
