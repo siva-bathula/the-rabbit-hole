@@ -71,21 +71,73 @@ export function isProceduralOrTechniqueLabel(label) {
   return false;
 }
 
-/** Topic/root phrasing → shorter product-oriented keywords (e.g. “Why do onions make you cry?” → “onions”). */
+const FOOD_SUBJECT_RE =
+  /\b(onions?|garlic|tomatoes?|potatoes?|eggs?|milk|bread|coffee|tea|chocolate|honey|lemons?|limes?|apples?|bananas?|rice|pasta|cheese|butter|oil|vinegar|spices?|ginger|chilies?|chillis?|peppers?)\b/i;
+
+/** Topic/root phrasing → product keywords (e.g. “Why do we cry when cutting onions?” → “onions”). */
 function extractTopicProductPhrase(topic) {
-  let q = normalizeAffiliateQuery(topic);
-  if (!q) return '';
+  const raw = normalizeAffiliateQuery(topic);
+  if (!raw) return '';
+
+  const foodHit = raw.match(FOOD_SUBJECT_RE);
+  if (foodHit) {
+    const w = foodHit[1].toLowerCase();
+    return w === 'onion' ? 'onions' : foodHit[1];
+  }
+
+  const whenObj = raw.match(
+    /\b(?:when|while|after|before)\s+(?:cutting|cooking|peeling|chopping|slicing|dicing|eating|using|handling)\s+(?:the\s+)?([^.?]+)$/i,
+  );
+  if (whenObj) {
+    const obj = whenObj[1].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+    const innerFood = obj.match(FOOD_SUBJECT_RE);
+    if (innerFood) return innerFood[1].toLowerCase() === 'onion' ? 'onions' : innerFood[1];
+    if (obj.length >= 2) return obj;
+  }
+
+  let q = raw;
   q = q.replace(
-    /^(?:why|how|what|when|where|who)\s+(?:do|does|did|is|are|was|were)\s+(?:the\s+)?/gi,
+    /^(?:why|how|what|when|where|who)\s+(?:do|does|did|is|are|was|were|can|could|would)\s+(?:the\s+)?(?:we|you|people|humans?)\s+/i,
     '',
   );
+  q = q.replace(
+    /^(?:why|how|what|when|where|who)\s+(?:do|does|did|is|are|was|were)\s+(?:the\s+)?/i,
+    '',
+  );
+  q = q.replace(/^(?:why|how|what|when|where|who)\s+/i, '');
+  q = q.replace(
+    /\b(?:make|makes|made|cause|causes|caused|lead|leads|trigger|triggers)\s+(?:you|us|people|humans?)\s+(?:to\s+)?\S+.*$/i,
+    '',
+  ).trim();
   q = q.replace(/\bmake(?:s)?\s+you\s+\w+/gi, '').trim();
+  q = q.replace(/\bwhen\s+.+$/i, '').trim();
   q = q.replace(/\bwork(?:s)?\b/gi, '').replace(/\s+/g, ' ').trim();
+
   const words = q.split(/\s+/).filter(Boolean);
-  const stop = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'in', 'on', 'for', 'of', 'your', 'you']);
+  const stop = new Set([
+    'the', 'a', 'an', 'and', 'or', 'to', 'in', 'on', 'for', 'of', 'your', 'you', 'we', 'they',
+    'our', 'do', 'does', 'is', 'are', 'was', 'were', 'tear', 'tears', 'cry', 'crying',
+    'why', 'how', 'what', 'cause', 'causes', 'make', 'makes', 'when', 'while',
+  ]);
   const kept = words.filter((w) => !stop.has(w.toLowerCase()));
-  const core = (kept.length ? kept : words).slice(0, 3).join(' ');
-  return core.trim();
+  return (kept.length ? kept : words).slice(0, 2).join(' ').trim();
+}
+
+function foodKitchenAmazonQuery(productPhrase, hay) {
+  const p = String(productPhrase || '').trim();
+  if (!p) return p;
+  if (!FOOD_KITCHEN_RE.test(hay)) return p;
+  if (/\b(why|how|what|cause|makes?|when)\b/i.test(p)) {
+    const food = p.match(FOOD_SUBJECT_RE);
+    if (food) {
+      const base = food[1].toLowerCase() === 'onion' ? 'onions' : food[1];
+      return /\b(kitchen|cookbook|goggles|knife)\b/i.test(base) ? base : `${base} kitchen`;
+    }
+    return p;
+  }
+  if (/\b(kitchen|cookbook|goggles|knife)\b/i.test(p)) return p;
+  if (p.split(/\s+/).length <= 2) return `${p} kitchen`;
+  return p;
 }
 
 /**
@@ -108,25 +160,20 @@ export function resolveAffiliateSearchTerms({
     return { query, titleLabel, fromTopicFallback: false };
   }
 
-  let query =
+  const productPhrase =
     extractTopicProductPhrase(root) ||
     extractTopicProductPhrase(sessionTopic) ||
     (parentContext && !isProceduralOrTechniqueLabel(parentContext)
-      ? normalizeAffiliateQuery(parentContext)
+      ? extractTopicProductPhrase(parentContext) || normalizeAffiliateQuery(parentContext)
       : '') ||
-    searchQuery(nodeLabel, rootTopic, sessionTopic);
+    '';
 
-  if (FOOD_KITCHEN_RE.test(hay) && query) {
-    if (!/\b(kitchen|cookbook|goggles|knife)\b/i.test(query)) {
-      query = `${query} kitchen`;
-    }
-  }
+  let query = productPhrase
+    ? foodKitchenAmazonQuery(productPhrase, hay)
+  : searchQuery(nodeLabel, rootTopic, sessionTopic);
 
   query = query.slice(0, 80) || 'learning';
-  const titleLabel =
-    extractTopicProductPhrase(root) ||
-    normalizeAffiliateQuery(root) ||
-    query;
+  const titleLabel = productPhrase || query;
 
   return { query, titleLabel, fromTopicFallback: true };
 }
