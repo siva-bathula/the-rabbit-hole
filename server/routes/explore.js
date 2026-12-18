@@ -13,8 +13,14 @@ import {
   mergeArticleIntoGrounding,
   isSafeHttpUrlForServerFetch,
 } from '../services/articleFetch.js';
-import { respondIfGraphSafetyPayload, sendContentSafetyResponse, sendRouteError } from '../lib/contentSafety.js';
+import {
+  respondIfGraphSafetyPayload,
+  sendContentSafetyResponse,
+  sendRouteError,
+  sendSensitiveTopicResponse,
+} from '../lib/contentSafety.js';
 import { detectProhibitedUserInput } from '../lib/inputSafety.js';
+import { detectSensitiveExplorationTopic } from '../lib/sensitiveTopicInput.js';
 import { sanitizeGraph } from '../lib/sanitizeGraph.js';
 
 const router = Router();
@@ -36,6 +42,10 @@ router.post('/', async (req, res) => {
 
   if (detectProhibitedUserInput(topicTrim)) {
     return sendContentSafetyResponse(res, safetyLog);
+  }
+
+  if (detectSensitiveExplorationTopic(topicTrim)) {
+    return sendSensitiveTopicResponse(res);
   }
 
   try {

@@ -457,6 +457,10 @@ This includes (but is not limited to):
 - Content that promotes hatred, discrimination, or violence against individuals or groups
 - Dehumanizing or abusive language
 
+5b. Divisive faith comparisons:
+- Do NOT rank religions, faiths, deities, or scriptures (e.g. "best religion", "only true god", "which faith is correct")
+- Refuse and return the standard JSON error object; suggest neutral history, beliefs, or academic compare-without-a-winner instead
+
 6. Adult Sexual Fetish and Pornographic Topics:
 - Sexual fetishes, kinks, porn genres, or objectification (e.g. bimbofication, hypnotic sexual control, financial domination) when the user is seeking gratification, how-to, or celebration of the practice
 - Pornography site names, performer fandom, or explicit erotic roleplay as the learning subject

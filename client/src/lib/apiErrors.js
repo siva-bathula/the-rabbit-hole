@@ -1,13 +1,20 @@
 export const CONTENT_SAFETY_KIND = 'content_safety';
+export const SENSITIVE_TOPIC_KIND = 'sensitive_topic';
 export const RATE_LIMIT_KIND = 'rate_limit';
 
 export function isContentSafetyCode(code) {
   return code === CONTENT_SAFETY_KIND;
 }
 
+export function isSensitiveTopicCode(code) {
+  return code === SENSITIVE_TOPIC_KIND;
+}
+
 /** @param {{ error?: string, code?: string } | null | undefined} data */
 export function errorKindFromPayload(data) {
-  return isContentSafetyCode(data?.code) ? CONTENT_SAFETY_KIND : 'error';
+  if (isContentSafetyCode(data?.code)) return CONTENT_SAFETY_KIND;
+  if (isSensitiveTopicCode(data?.code)) return SENSITIVE_TOPIC_KIND;
+  return 'error';
 }
 
 /** @param {{ error?: string, code?: string } | null | undefined} data @param {string} fallback */
@@ -26,6 +33,7 @@ export function apiErrorFromPayload(data, fallback, httpStatus) {
 
 export function errorKindFromError(err) {
   if (isContentSafetyCode(err?.code)) return CONTENT_SAFETY_KIND;
+  if (isSensitiveTopicCode(err?.code)) return SENSITIVE_TOPIC_KIND;
   if (err?.status === 429) return RATE_LIMIT_KIND;
   return 'error';
 }

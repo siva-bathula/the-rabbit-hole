@@ -1,6 +1,11 @@
 import { followUpChat } from '../services/deepseek.js';
 import { detectProhibitedUserInput } from '../lib/inputSafety.js';
-import { sendContentSafetyResponse, sendRouteError } from '../lib/contentSafety.js';
+import {
+  sendContentSafetyResponse,
+  sendRouteError,
+  sendSensitiveTopicResponse,
+} from '../lib/contentSafety.js';
+import { detectSensitiveExplorationTopic } from '../lib/sensitiveTopicInput.js';
 import { logFollowUpDebug } from '../lib/followUpDebugLog.js';
 
 const MAX_FOLLOWUP_MESSAGES = 20;
@@ -61,6 +66,10 @@ export async function followupPostHandler(req, res) {
 
   if (detectProhibitedUserInput(followUpLog.queryText)) {
     return sendContentSafetyResponse(res, followUpLog);
+  }
+
+  if (detectSensitiveExplorationTopic(followUpLog.queryText)) {
+    return sendSensitiveTopicResponse(res);
   }
 
   logFollowUpDebug('POST /api/followup', {

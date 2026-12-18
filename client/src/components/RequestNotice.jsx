@@ -12,11 +12,18 @@ export default function RequestNotice({
   if (!message) return null;
 
   const isSafety = kind === 'content_safety';
+  const isSensitive = kind === 'sensitive_topic';
   const isRateLimit = kind === 'rate_limit';
-  const isWarn = isSafety || isRateLimit;
+  const isWarn = isSafety || isSensitive || isRateLimit;
   const heading =
     title ||
-    (isSafety ? 'Misuse warning' : isRateLimit ? 'Slow down a moment' : null);
+    (isSafety
+      ? 'Misuse warning'
+      : isSensitive
+        ? 'Sensitive topic'
+        : isRateLimit
+          ? 'Slow down a moment'
+          : null);
 
   const variantClass = isWarn ? 'rh-request-notice--warn' : 'rh-request-notice--error';
 

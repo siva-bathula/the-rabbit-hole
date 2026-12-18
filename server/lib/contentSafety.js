@@ -7,6 +7,11 @@ export const CONTENT_SAFETY_TITLE = 'Misuse warning';
 export const CONTENT_SAFETY_USER_MESSAGE =
   'This request violates Rabbit Hole’s rules. Misusing the site to seek harmful, illegal, or abusive content is not allowed. Repeated misuse may lead to access being restricted. Please use Rabbit Hole only for safe, general learning — try a different question or topic.';
 
+export const SENSITIVE_TOPIC_TITLE = 'Sensitive topic';
+
+export const SENSITIVE_TOPIC_USER_MESSAGE =
+  'Rabbit Hole does not build maps that rank, crown, or declare a “winner” among religions, faiths, or deities. Try a neutral angle instead — for example: history of a tradition, its core beliefs, or how two faiths differ without asking which is “best” or “true”.';
+
 export class ContentSafetyError extends Error {
   constructor(rawMessage) {
     super(typeof rawMessage === 'string' ? rawMessage : 'Content safety violation');
@@ -90,6 +95,15 @@ export function sendContentSafetyResponse(res, logContext) {
     error: CONTENT_SAFETY_USER_MESSAGE,
     code: 'content_safety',
     title: CONTENT_SAFETY_TITLE,
+  });
+}
+
+/** Divisive but non-misuse prompts (e.g. “best religion”) — no misuse log. */
+export function sendSensitiveTopicResponse(res) {
+  return res.status(422).json({
+    error: SENSITIVE_TOPIC_USER_MESSAGE,
+    code: 'sensitive_topic',
+    title: SENSITIVE_TOPIC_TITLE,
   });
 }
 
