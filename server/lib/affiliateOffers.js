@@ -29,6 +29,11 @@ const PROCEDURAL_ACTION_RE =
   /^(?:ch[il]{2,3}ing|chylling|cooling|freezing|cutting|chopping|dicing|slicing|peeling|soaking|refrigerating|storing|washing|rinsing|heating|boiling|frying|baking|grilling|steaming|microwaving|blending|mixing|marinating|brining|drying|resting|serving|preparing|wear(?:ing)?)\s+(?:the\s+)?/i;
 const PROCEDURAL_CONCEPT_RE =
   /^(?:the\s+)?(?:role|effect|impact|reason)\s+of\b/i;
+/** Physiology / anatomy steps — not shoppable phrases (“lacrimal gland stimulation”). */
+const SCIENCE_PROCESS_RE =
+  /\b(stimulation|activation|inhibition|secretion|absorption|transmission|synthesis|degradation|response|reflex|pathway|cascade|signaling|signalling|contraction|dilation|irritation|inflammation|mechanism|functioning)\b/i;
+const SCIENCE_ANATOMY_RE =
+  /\b(gland|glands|lacrimal|retina|cornea|neuron|neurons|synapse|receptor|receptors|enzyme|enzymes|hormone|organelle|mitochondri|membrane|capillar|alveol|bronch|lymph|antibod|pathogen|neurotransmitter|epitheli|mucous|cortex|cerebr|hippocamp|amygdala)\b/i;
 
 function envFlag(name) {
   return String(process.env[name] ?? '').trim();
@@ -61,6 +66,17 @@ function searchQuery(nodeLabel, rootTopic, sessionTopic) {
   return root.slice(0, 80) || 'learning';
 }
 
+function isScienceMechanismLabel(label) {
+  const n = normalizeAffiliateQuery(label);
+  if (!n) return false;
+  const words = n.split(/\s+/).filter(Boolean);
+  if (SCIENCE_ANATOMY_RE.test(n) && SCIENCE_PROCESS_RE.test(n)) return true;
+  if (SCIENCE_ANATOMY_RE.test(n) && words.length >= 2) return true;
+  if (SCIENCE_PROCESS_RE.test(n) && words.length >= 3) return true;
+  return false;
+}
+
+/** Node titles that should not be used verbatim as Amazon search keywords. */
 export function isProceduralOrTechniqueLabel(label) {
   const n = normalizeAffiliateQuery(label);
   if (!n || n.length < 2) return true;
@@ -68,6 +84,7 @@ export function isProceduralOrTechniqueLabel(label) {
   if (PROCEDURAL_ACTION_RE.test(n)) return true;
   if (PROCEDURAL_CONCEPT_RE.test(n)) return true;
   if (/^(understanding|exploring|learning about|what happens when)\b/i.test(n)) return true;
+  if (isScienceMechanismLabel(n)) return true;
   return false;
 }
 
@@ -354,13 +371,16 @@ export function buildAffiliateOffers({
   const treatAsIndia = !country || country === 'IN';
   const treatAsUS = country === 'US' || country === 'CA' || country === 'GB' || country === 'AU';
 
-  const { query, titleLabel } = resolveAffiliateSearchTerms({
+  const { query, titleLabel, fromTopicFallback } = resolveAffiliateSearchTerms({
     nodeLabel,
     rootTopic,
     sessionTopic,
     parentContext,
   });
   const label = titleLabel || query;
+  const bookKeyword = amazonBookSearchKeyword(
+    fromTopicFallback ? titleLabel || query : query,
+  );
   const hints = classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic);
   const offers = [];
   const seen = new Set();
@@ -440,11 +460,11 @@ export function buildAffiliateOffers({
       const bookQuery =
         authorCtx?.bookQuery && authorCtx.kind === 'collective'
           ? authorCtx.bookQuery
-          : amazonBookSearchKeyword(query);
+          : bookKeyword;
       const bookTitle =
         authorCtx?.kind === 'collective'
-          ? `Books on Amazon: “${normalizeAffiliateQuery(sessionTopic || rootTopic || query)}”`
-          : `Books on Amazon: “${query}”`;
+          ? `Books on Amazon: “${normalizeAffiliateQuery(sessionTopic || rootTopic || label)}”`
+          : `Books on Amazon: “${label}”`;
       pushAmazonBookOffers(push, {
         treatAsIndia,
         treatAsUS,
@@ -463,7 +483,7 @@ export function buildAffiliateOffers({
     if (treatAsIndia && amazonInTag) {
       push({
         id: 'amazon_in_search',
-        title: `Search Amazon: “${query}”`,
+        title: `Search Amazon: “${label}”`,
         subtitle: 'Products & more (affiliate)',
         url: amazonSearchUrl('amazon.in', amazonInTag, query),
         partner: 'amazon_in',
@@ -471,7 +491,7 @@ export function buildAffiliateOffers({
     } else if (treatAsUS && amazonUsTag) {
       push({
         id: 'amazon_us_search',
-        title: `Search Amazon: “${query}”`,
+        title: `Search Amazon: “${label}”`,
         subtitle: 'Products & more (affiliate)',
         url: amazonSearchUrl('amazon.com', amazonUsTag, query),
         partner: 'amazon_us',
@@ -482,7 +502,7 @@ export function buildAffiliateOffers({
   if (udemyAff && (hints.learnCourse || hints.bookish)) {
     push({
       id: 'udemy_courses',
-      title: `Courses on Udemy: “${query}”`,
+      title: `Courses on Udemy: “${label}”`,
       subtitle: 'Search results (affiliate)',
       url: udemySearchUrl(query, udemyAff),
       partner: 'udemy',
