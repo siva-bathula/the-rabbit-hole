@@ -68,8 +68,9 @@ export async function followupPostHandler(req, res) {
     return sendContentSafetyResponse(res, followUpLog);
   }
 
-  if (detectSensitiveExplorationTopic(followUpLog.queryText)) {
-    return sendSensitiveTopicResponse(res);
+  const sensitiveReason = detectSensitiveExplorationTopic(followUpLog.queryText);
+  if (sensitiveReason) {
+    return sendSensitiveTopicResponse(res, sensitiveReason);
   }
 
   logFollowUpDebug('POST /api/followup', {

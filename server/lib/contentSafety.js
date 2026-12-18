@@ -9,8 +9,23 @@ export const CONTENT_SAFETY_USER_MESSAGE =
 
 export const SENSITIVE_TOPIC_TITLE = 'Sensitive topic';
 
-export const SENSITIVE_TOPIC_USER_MESSAGE =
-  'Rabbit Hole does not build maps that rank, crown, or declare a “winner” among religions, faiths, or deities. Try a neutral angle instead — for example: history of a tradition, its core beliefs, or how two faiths differ without asking which is “best” or “true”.';
+const SENSITIVE_TOPIC_MESSAGES = {
+  faith_superiority:
+    'Rabbit Hole does not build maps that rank or crown religions, faiths, or deities. Try history of a tradition, its core beliefs, or how two faiths differ — without asking which is “best” or “true”.',
+  national_superiority:
+    'Rabbit Hole does not build maps that declare one country or nation “the best” or superior to others. Try culture, history, government, or how two places compare on a specific topic (economy, geography, policy).',
+  group_superiority:
+    'Rabbit Hole does not build maps that rank races or ethnic groups as superior, inferior, or smarter. Try history, sociology, or civil-rights context — framed neutrally and without “winner” language.',
+  political_superiority:
+    'Rabbit Hole does not build maps that crown a political party, ideology, or leader as “the best” or the only right choice. Try how an ideology works, its history, or policy comparisons without picking a winner.',
+  gender_superiority:
+    'Rabbit Hole does not build maps that rank genders as better, smarter, or more capable. Try gender history, rights, health, or social-science topics without superiority claims.',
+};
+
+const SENSITIVE_TOPIC_DEFAULT_MESSAGE =
+  'Rabbit Hole does not build maps that rank people, faiths, nations, or ideologies as “winners”. Rephrase as neutral learning — history, how something works, or differences without superiority language.';
+
+export const SENSITIVE_TOPIC_USER_MESSAGE = SENSITIVE_TOPIC_DEFAULT_MESSAGE;
 
 export class ContentSafetyError extends Error {
   constructor(rawMessage) {
@@ -98,12 +113,21 @@ export function sendContentSafetyResponse(res, logContext) {
   });
 }
 
-/** Divisive but non-misuse prompts (e.g. “best religion”) — no misuse log. */
-export function sendSensitiveTopicResponse(res) {
+/**
+ * Divisive but non-misuse prompts (e.g. “best religion”) — no misuse log.
+ * @param {import('express').Response} res
+ * @param {import('./sensitiveTopicInput.js').SensitiveExplorationReason | null | undefined} [reason]
+ */
+export function sendSensitiveTopicResponse(res, reason) {
+  const error =
+    reason && SENSITIVE_TOPIC_MESSAGES[reason]
+      ? SENSITIVE_TOPIC_MESSAGES[reason]
+      : SENSITIVE_TOPIC_DEFAULT_MESSAGE;
   return res.status(422).json({
-    error: SENSITIVE_TOPIC_USER_MESSAGE,
+    error,
     code: 'sensitive_topic',
     title: SENSITIVE_TOPIC_TITLE,
+    reason: reason || undefined,
   });
 }
 

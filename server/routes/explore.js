@@ -44,8 +44,9 @@ router.post('/', async (req, res) => {
     return sendContentSafetyResponse(res, safetyLog);
   }
 
-  if (detectSensitiveExplorationTopic(topicTrim)) {
-    return sendSensitiveTopicResponse(res);
+  const sensitiveReason = detectSensitiveExplorationTopic(topicTrim);
+  if (sensitiveReason) {
+    return sendSensitiveTopicResponse(res, sensitiveReason);
   }
 
   try {
