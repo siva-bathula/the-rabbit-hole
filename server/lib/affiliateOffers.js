@@ -32,8 +32,12 @@ const PROCEDURAL_CONCEPT_RE =
 /** Physiology / anatomy steps — not shoppable phrases (“lacrimal gland stimulation”). */
 const SCIENCE_PROCESS_RE =
   /\b(stimulation|activation|inhibition|secretion|absorption|transmission|synthesis|degradation|response|reflex|pathway|cascade|signaling|signalling|contraction|dilation|irritation|inflammation|mechanism|functioning)\b/i;
+const SCIENCE_EVENT_RE =
+  /\b(rupture|lysis|breakdown|cleavage|fusion|fission|diffusion|osmosis|mutation|apoptosis|necrosis|hydrolysis|oxidation|reduction|evaporation|condensation|polymerization|release|binding|uptake)\b/i;
 const SCIENCE_ANATOMY_RE =
   /\b(gland|glands|lacrimal|retina|cornea|neuron|neurons|synapse|receptor|receptors|enzyme|enzymes|hormone|organelle|mitochondri|membrane|capillar|alveol|bronch|lymph|antibod|pathogen|neurotransmitter|epitheli|mucous|cortex|cerebr|hippocamp|amygdala)\b/i;
+const SCIENCE_STRUCTURE_RE =
+  /\b(cell wall|cell membrane|plasma membrane|nucleus|chloroplast|vacuole|cytoplasm|chromosome|organelle|mitochondri|membrane|protein|peptide|amino acid|molecule|compound|ion|lipid|carbohydrate|glucose|vapor|gas|sulfur|sulphur|allium|propanethial|thio|lyase|enzyme)\b/i;
 
 function envFlag(name) {
   return String(process.env[name] ?? '').trim();
@@ -72,6 +76,9 @@ function isScienceMechanismLabel(label) {
   const words = n.split(/\s+/).filter(Boolean);
   if (SCIENCE_ANATOMY_RE.test(n) && SCIENCE_PROCESS_RE.test(n)) return true;
   if (SCIENCE_ANATOMY_RE.test(n) && words.length >= 2) return true;
+  if (SCIENCE_STRUCTURE_RE.test(n) && SCIENCE_EVENT_RE.test(n)) return true;
+  if (SCIENCE_STRUCTURE_RE.test(n) && words.length >= 2 && words.length <= 5) return true;
+  if (SCIENCE_EVENT_RE.test(n) && words.length >= 2) return true;
   if (SCIENCE_PROCESS_RE.test(n) && words.length >= 3) return true;
   return false;
 }
