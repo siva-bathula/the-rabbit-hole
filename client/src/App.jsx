@@ -2218,9 +2218,9 @@ export default function App() {
 
   return (
     <div
-      className={`w-full relative rh-page-bg ${phase === 'graph' ? 'h-screen overflow-hidden' : 'min-h-screen'} ${
-        feedbackBannerVisible ? 'pt-11' : ''
-      }`}
+      className={`w-full relative rh-page-bg ${
+        phase === 'graph' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
+      } ${feedbackBannerVisible ? 'pt-11' : ''}`}
     >
       <FeedbackBanner visible={feedbackBannerVisible} onDismiss={dismissFeedbackBanner} />
 
@@ -2456,7 +2456,7 @@ export default function App() {
 
           {/* Top bar — floats over both modes */}
           <div
-            className={`absolute left-0 right-0 z-30 pointer-events-none overflow-x-clip overflow-y-visible ${
+            className={`absolute left-0 right-0 z-40 pointer-events-none overflow-x-clip overflow-y-visible max-sm:pt-[env(safe-area-inset-top,0px)] ${
                 feedbackBannerVisible ? 'top-11' : 'top-0'
               }`}
             style={{
@@ -2466,7 +2466,7 @@ export default function App() {
           >
             <div
               className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2
-                px-4 sm:px-5 pt-2.5 max-sm:pb-1 sm:pb-2.5"
+                px-4 max-sm:pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-5 pt-2.5 max-sm:pb-1 sm:pb-2.5"
             >
             {/* Row 1: New Search + current topic */}
             <div className="flex w-full items-center gap-2 pointer-events-auto min-w-0 sm:flex-1">

@@ -676,7 +676,10 @@ export default function SlowBurnView({
         </div>
 
         {/* Navigation footer */}
-        <div className="rh-explain-footer flex-shrink-0 px-5 pt-3 pb-4 flex flex-col gap-2.5">
+        <div
+          className="rh-explain-footer flex-shrink-0 px-5 pt-3 pb-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]
+            flex flex-col gap-2.5 z-20"
+        >
           {/* Ask follow-up — including the main topic (root) */}
           {onAskFollowUp && currentNode && !currentNode.followUp && (
             <button
@@ -729,6 +732,7 @@ export default function SlowBurnView({
             )}
             {canGoBack && (
               <button
+                type="button"
                 onClick={back}
                 className="rh-ghost-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium rounded-xl"
               >
