@@ -24,7 +24,7 @@ const FOOD_KITCHEN_RE =
   /\b(onion|onions|garlic|recipe|cooking|kitchen|cookbook|chef|culinary|ingredient|spice|food|bake|baking|meal|produce)\b/i;
 /** Graph step labels (techniques), not product names — bad as Amazon `k=` queries. */
 const PROCEDURAL_VERB_RE =
-  /^(?:how to|ways to|steps to|tips for)\s+/i;
+  /^(?:how to|ways to|steps to|tips for|using|use|with|without|by)\s+(?:a\s+|an\s+|the\s+|sharp\s+)?/i;
 const PROCEDURAL_ACTION_RE =
   /^(?:ch[il]{2,3}ing|chylling|cooling|freezing|cutting|chopping|dicing|slicing|peeling|soaking|refrigerating|storing|washing|rinsing|heating|boiling|frying|baking|grilling|steaming|microwaving|blending|mixing|marinating|brining|drying|resting|serving|preparing|wear(?:ing)?)\s+(?:the\s+)?/i;
 const PROCEDURAL_CONCEPT_RE =
