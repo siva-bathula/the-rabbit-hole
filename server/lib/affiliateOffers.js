@@ -20,6 +20,15 @@ const TOPIC_NOT_PERSON_RE =
   /\b(revolution|period|movement|era|century|school|genre|physics|chemistry|theory|democracy|economics|renaissance|enlightenment|romanticism|modernism)\b/i;
 const LEARN_COURSE_RE =
   /\b(course|tutorial|programming|python|javascript|typescript|react|machine learning|data science|web development|certification|udemy|skill|learn|coding|aws|devops)\b/i;
+const FOOD_KITCHEN_RE =
+  /\b(onion|onions|garlic|recipe|cooking|kitchen|cookbook|chef|culinary|ingredient|spice|food|bake|baking|meal|produce)\b/i;
+/** Graph step labels (techniques), not product names — bad as Amazon `k=` queries. */
+const PROCEDURAL_VERB_RE =
+  /^(?:how to|ways to|steps to|tips for)\s+/i;
+const PROCEDURAL_ACTION_RE =
+  /^(?:ch[il]{2,3}ing|chylling|cooling|freezing|cutting|chopping|dicing|slicing|peeling|soaking|refrigerating|storing|washing|rinsing|heating|boiling|frying|baking|grilling|steaming|microwaving|blending|mixing|marinating|brining|drying|resting|serving|preparing|wear(?:ing)?)\s+(?:the\s+)?/i;
+const PROCEDURAL_CONCEPT_RE =
+  /^(?:the\s+)?(?:role|effect|impact|reason)\s+of\b/i;
 
 function envFlag(name) {
   return String(process.env[name] ?? '').trim();
@@ -50,6 +59,76 @@ function searchQuery(nodeLabel, rootTopic, sessionTopic) {
   if (primary.length >= 2) return primary.slice(0, 80);
   const root = normalizeAffiliateQuery(rootTopic || sessionTopic);
   return root.slice(0, 80) || 'learning';
+}
+
+export function isProceduralOrTechniqueLabel(label) {
+  const n = normalizeAffiliateQuery(label);
+  if (!n || n.length < 2) return true;
+  if (PROCEDURAL_VERB_RE.test(n)) return true;
+  if (PROCEDURAL_ACTION_RE.test(n)) return true;
+  if (PROCEDURAL_CONCEPT_RE.test(n)) return true;
+  if (/^(understanding|exploring|learning about|what happens when)\b/i.test(n)) return true;
+  return false;
+}
+
+/** Topic/root phrasing → shorter product-oriented keywords (e.g. “Why do onions make you cry?” → “onions”). */
+function extractTopicProductPhrase(topic) {
+  let q = normalizeAffiliateQuery(topic);
+  if (!q) return '';
+  q = q.replace(
+    /^(?:why|how|what|when|where|who)\s+(?:do|does|did|is|are|was|were)\s+(?:the\s+)?/gi,
+    '',
+  );
+  q = q.replace(/\bmake(?:s)?\s+you\s+\w+/gi, '').trim();
+  q = q.replace(/\bwork(?:s)?\b/gi, '').replace(/\s+/g, ' ').trim();
+  const words = q.split(/\s+/).filter(Boolean);
+  const stop = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'in', 'on', 'for', 'of', 'your', 'you']);
+  const kept = words.filter((w) => !stop.has(w.toLowerCase()));
+  const core = (kept.length ? kept : words).slice(0, 3).join(' ');
+  return core.trim();
+}
+
+/**
+ * Search keywords + short label for offer titles.
+ * Technique nodes use session/root topic, not the node title (“chilling the onions”).
+ */
+export function resolveAffiliateSearchTerms({
+  nodeLabel,
+  rootTopic = '',
+  sessionTopic = '',
+  parentContext = '',
+}) {
+  const rawLabel = String(nodeLabel || '').trim();
+  const root = rootTopic || sessionTopic;
+  const hay = contextHay(nodeLabel, parentContext, rootTopic, sessionTopic);
+
+  if (!isProceduralOrTechniqueLabel(rawLabel)) {
+    const query = searchQuery(nodeLabel, rootTopic, sessionTopic);
+    const titleLabel = normalizeAffiliateQuery(rawLabel) || query;
+    return { query, titleLabel, fromTopicFallback: false };
+  }
+
+  let query =
+    extractTopicProductPhrase(root) ||
+    extractTopicProductPhrase(sessionTopic) ||
+    (parentContext && !isProceduralOrTechniqueLabel(parentContext)
+      ? normalizeAffiliateQuery(parentContext)
+      : '') ||
+    searchQuery(nodeLabel, rootTopic, sessionTopic);
+
+  if (FOOD_KITCHEN_RE.test(hay) && query) {
+    if (!/\b(kitchen|cookbook|goggles|knife)\b/i.test(query)) {
+      query = `${query} kitchen`;
+    }
+  }
+
+  query = query.slice(0, 80) || 'learning';
+  const titleLabel =
+    extractTopicProductPhrase(root) ||
+    normalizeAffiliateQuery(root) ||
+    query;
+
+  return { query, titleLabel, fromTopicFallback: true };
 }
 
 /** Strip question phrasing so Amazon gets a title/topic, not a full sentence. */
@@ -228,8 +307,13 @@ export function buildAffiliateOffers({
   const treatAsIndia = !country || country === 'IN';
   const treatAsUS = country === 'US' || country === 'CA' || country === 'GB' || country === 'AU';
 
-  const query = searchQuery(nodeLabel, rootTopic, sessionTopic);
-  const label = String(nodeLabel || '').trim() || query;
+  const { query, titleLabel } = resolveAffiliateSearchTerms({
+    nodeLabel,
+    rootTopic,
+    sessionTopic,
+    parentContext,
+  });
+  const label = titleLabel || query;
   const hints = classifyHints(nodeLabel, parentContext, rootTopic, sessionTopic);
   const offers = [];
   const seen = new Set();
@@ -287,15 +371,21 @@ export function buildAffiliateOffers({
         title: `Books by ${authorCtx.authorName} on Amazon`,
         bookQuery: authorCtx.bookQuery,
       });
-      const nodeBookQuery = amazonBookSearchKeyword(searchQuery(nodeLabel, rootTopic, sessionTopic));
-      const nodeTitle = String(nodeLabel || '').trim() || query;
-      if (nodeTitle.length >= 2 && !labelsOverlap(nodeTitle, authorCtx.authorName)) {
+      const nodeTitle = String(nodeLabel || '').trim();
+      if (
+        nodeTitle.length >= 2 &&
+        !isProceduralOrTechniqueLabel(nodeTitle) &&
+        !labelsOverlap(nodeTitle, authorCtx.authorName)
+      ) {
+        const nodeBookQuery = amazonBookSearchKeyword(
+          searchQuery(nodeLabel, rootTopic, sessionTopic),
+        );
         pushAmazonBookOffers(push, {
           treatAsIndia,
           treatAsUS,
           amazonInTag,
           amazonUsTag,
-          title: `“${nodeTitle}” on Amazon Books`,
+          title: `“${normalizeAffiliateQuery(nodeTitle)}” on Amazon Books`,
           bookQuery: nodeBookQuery,
         });
       }
