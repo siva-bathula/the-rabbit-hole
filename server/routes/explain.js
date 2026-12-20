@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { explainNode } from '../services/deepseek.js';
 import { sendRouteError } from '../lib/contentSafety.js';
-import { findWikipediaArticleForContext } from '../lib/wikipediaMatch.js';
 import { buildAffiliateOffers, clientCountryFromRequest } from '../lib/affiliateOffers.js';
 
 const router = Router();
@@ -89,17 +88,14 @@ router.post('/', async (req, res) => {
   const session = sessionTopic || '';
 
   try {
-    const [data, wikipedia] = await Promise.all([
-      explainNode(
-        nodeLabel,
-        parent,
-        root,
-        mode || 'normal',
-        session,
-        typeof groundingContext === 'string' ? groundingContext : '',
-      ),
-      findWikipediaArticleForContext(nodeLabel, parent),
-    ]);
+    const data = await explainNode(
+      nodeLabel,
+      parent,
+      root,
+      mode || 'normal',
+      session,
+      typeof groundingContext === 'string' ? groundingContext : '',
+    );
 
     if (!data.title || !data.summary) {
       return res.status(500).json({ error: 'Invalid response from AI' });
@@ -115,7 +111,7 @@ router.post('/', async (req, res) => {
       countryCode: country,
     });
 
-    const payload = { ...data, wikipedia: wikipedia ?? null };
+    const payload = { ...data };
     if (learnMore) payload.learnMore = learnMore;
     else delete payload.learnMore;
     if (affiliateOffers.length > 0) payload.affiliateOffers = affiliateOffers;

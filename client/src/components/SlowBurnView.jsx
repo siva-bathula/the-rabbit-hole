@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import FolderTree from './FolderTree.jsx';
 import { useSlowBurn } from '../hooks/useSlowBurn.js';
 import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
@@ -8,7 +8,9 @@ import ExplainDepthControls from './ExplainDepthControls.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
 import AffiliateOfferLinks from './AffiliateOfferLinks.jsx';
+import WikipediaResourceRow from './WikipediaResourceRow.jsx';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
+import { useNodeWikipedia } from '../hooks/useNodeWikipedia.js';
 
 function modeCacheKey(nodeId, mode) {
   return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
@@ -187,6 +189,15 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
     handleReload,
     reloadNonce,
   } = useNodeExplanation(node, parentContext, rootLabel, sessionTopic, groundingContext, cache, explainMode);
+  const wikiCacheRef = useRef(null);
+  if (!wikiCacheRef.current) wikiCacheRef.current = new Map();
+  const { wikipedia, wikiLoading } = useNodeWikipedia({
+    node,
+    parentContext,
+    rootTopic: rootLabel,
+    sessionTopic,
+    wikiCacheRef,
+  });
   const [copied, setCopied] = useState(false);
   const [copiedDeeper, setCopiedDeeper] = useState(false);
 
@@ -281,7 +292,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
           )}
 
           {/* Resources */}
-          {(explanation.wikipedia ||
+          {((wikiLoading || wikipedia?.url) ||
             explanation.learnMore?.url ||
             explanation.affiliateOffers?.length > 0) && (
             <div>
@@ -289,19 +300,8 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
                 Resources
               </h3>
               <div className="flex flex-col gap-2">
-                {explanation.wikipedia?.url && (
-                  <a
-                    href={explanation.wikipedia.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rh-explain-resource-link group"
-                  >
-                    <span className="rh-explain-resource-icon">W</span>
-                    <span className="flex-1 truncate">Wikipedia — {explanation.wikipedia.title}</span>
-                    <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
+                {(wikiLoading || wikipedia?.url) && (
+                  <WikipediaResourceRow wikipedia={wikipedia} loading={wikiLoading} />
                 )}
                 {explanation.learnMore?.url && (
                   <a

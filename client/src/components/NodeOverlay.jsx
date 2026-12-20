@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
 import { errorKindFromPayload } from '../lib/apiErrors.js';
@@ -8,6 +8,8 @@ import AffiliateOfferLinks from './AffiliateOfferLinks.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
+import WikipediaResourceRow from './WikipediaResourceRow.jsx';
+import { useNodeWikipedia } from '../hooks/useNodeWikipedia.js';
 
 function modeCacheKey(nodeId, mode) {
   return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
@@ -51,6 +53,17 @@ export default function NodeOverlay({
   const [deeperErrorKind, setDeeperErrorKind] = useState('error');
   const [copiedDeeper, setCopiedDeeper] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const wikiCacheRef = useRef(null);
+  if (!wikiCacheRef.current) wikiCacheRef.current = new Map();
+
+  const { wikipedia, wikiLoading } = useNodeWikipedia({
+    node,
+    parentContext: node ? explainParentContext(node, rootTopic) : '',
+    rootTopic: rootTopic || '',
+    sessionTopic,
+    enabled: Boolean(node && !node.followUp),
+    wikiCacheRef,
+  });
 
   const handleReloadExplanation = useCallback(() => {
     if (!node || node.followUp) return;
@@ -447,7 +460,7 @@ export default function NodeOverlay({
                   )}
 
                   {/* External Resources */}
-                  {(explanation.wikipedia ||
+                  {((wikiLoading || wikipedia?.url) ||
                     explanation.learnMore?.url ||
                     explanation.affiliateOffers?.length > 0) && (
                     <div>
@@ -455,21 +468,8 @@ export default function NodeOverlay({
                         Resources
                       </h3>
                       <div className="flex flex-col gap-2">
-                        {explanation.wikipedia?.url && (
-                          <a
-                            href={explanation.wikipedia.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rh-explain-resource-link group"
-                          >
-                            <span className="rh-explain-resource-icon">W</span>
-                            <span className="flex-1 truncate">
-                              Wikipedia — {explanation.wikipedia.title}
-                            </span>
-                            <svg className="rh-explain-resource-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                          </a>
+                        {(wikiLoading || wikipedia?.url) && (
+                          <WikipediaResourceRow wikipedia={wikipedia} loading={wikiLoading} />
                         )}
                         {explanation.learnMore?.url && (
                           <a

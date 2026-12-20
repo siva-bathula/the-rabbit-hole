@@ -13,11 +13,69 @@ const WEAK_WIKI_TOKENS = new Set([
   'general', 'basic', 'main', 'role', 'part', 'form', 'change', 'effect', 'impact', 'work',
   'life', 'time', 'first', 'social', 'economic', 'political', 'global', 'local', 'human',
   'indian', 'american', 'modern', 'ancient', 'class', 'group', 'area', 'case', 'issue',
+  'teach', 'learn', 'about', 'explain',
 ]);
+
+/** Session / stack hints — steer ambiguous node labels (e.g. producers & consumers). */
+const COMPUTING_TOPIC_TOKENS = new Set([
+  'bullmq', 'bull', 'redis', 'queue', 'queues', 'kafka', 'rabbitmq', 'celery', 'sidekiq',
+  'worker', 'workers', 'job', 'jobs', 'async', 'nodejs', 'node', 'javascript', 'typescript',
+  'programming', 'software', 'computer', 'computing', 'thread', 'threads', 'concurrency',
+  'message', 'messaging', 'pubsub', 'publish', 'subscriber', 'api', 'backend', 'distributed',
+]);
+
+/** Titles that often win generic “producer/consumer” snippet matches in economics. */
+const ECON_PRODUCER_CONSUMER_TITLE_RE =
+  /\b(price\s+signal|free\s+price|price\s+system|supply\s+and\s+demand|market\s+equilibrium|invisible\s+hand|marginal\s+(utility|cost)|middleman\s+minority)\b/i;
+
+const AMBIGUOUS_MULTIWORD_LABEL_RE =
+  /\b(producers?\s+and\s+consumers?|consumers?\s+and\s+producers?|publishers?\s+and\s+subscribers?|subscribers?\s+and\s+publishers?)\b/i;
 
 const WIKI_SEARCH_LIMIT = 8;
 const WIKI_QUERY_MAX_LEN = 120;
 const FETCH_TIMEOUT_MS = 4000;
+const WIKI_MAX_QUERY_ROUNDS = 4;
+const WIKI_EARLY_EXIT_SCORE = 28;
+const WIKI_CACHE_MAX = 400;
+const WIKI_CACHE_HIT_TTL_MS = 12 * 60 * 60 * 1000;
+const WIKI_CACHE_MISS_TTL_MS = 90 * 1000;
+
+/** @type {Map<string, { expiresAt: number, value: { title: string, url: string } | null }>} */
+const wikiResultCache = new Map();
+
+let wikiFetchChain = Promise.resolve();
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function wikiLookupCacheKey(nodeLabel, parentContext, rootTopic, sessionTopic) {
+  return [nodeLabel, parentContext, rootTopic, sessionTopic]
+    .map((s) => String(s || '').trim().toLowerCase())
+    .join('\x1f');
+}
+
+function readWikiCache(key) {
+  const row = wikiResultCache.get(key);
+  if (!row || row.expiresAt <= Date.now()) {
+    if (row) wikiResultCache.delete(key);
+    return undefined;
+  }
+  return row.value;
+}
+
+function writeWikiCache(key, value) {
+  if (wikiResultCache.size >= WIKI_CACHE_MAX) {
+    const first = wikiResultCache.keys().next().value;
+    if (first) wikiResultCache.delete(first);
+  }
+  wikiResultCache.set(key, {
+    value,
+    expiresAt: Date.now() + (value ? WIKI_CACHE_HIT_TTL_MS : WIKI_CACHE_MISS_TTL_MS),
+  });
+}
 
 function stripHtml(html) {
   if (!html || typeof html !== 'string') return '';
@@ -55,6 +113,20 @@ function wordSetFromHaystack(haystack) {
   return new Set(haystack.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
 }
 
+function wikiTokenMatches(words, token) {
+  if (!token) return false;
+  if (words.has(token)) return true;
+  const singular = token.endsWith('s') && token.length > 3 ? token.slice(0, -1) : token;
+  const plural = `${token}s`;
+  if (words.has(singular) || words.has(plural)) return true;
+  for (const w of words) {
+    if (w.length >= 4 && singular.length >= 4) {
+      if (w.startsWith(singular) || singular.startsWith(w)) return true;
+    }
+  }
+  return false;
+}
+
 function normalizeLabel(label) {
   return String(label || '')
     .toLowerCase()
@@ -80,7 +152,7 @@ export function labelTitleMatchStrength(nodeLabel, title) {
   const titleWords = wordSetFromHaystack(normTitle);
   let hits = 0;
   for (const w of anchors) {
-    if (titleWords.has(w)) hits++;
+    if (wikiTokenMatches(titleWords, w)) hits++;
   }
   return hits / anchors.length;
 }
@@ -92,18 +164,18 @@ function scoreHitForNode(hit, nodeLabel, labelAnchors, contextTokenList) {
 
   let labelHits = 0;
   for (const t of labelAnchors) {
-    if (words.has(t)) labelHits++;
+    if (wikiTokenMatches(words, t)) labelHits++;
   }
 
   const sig = significantLabelAnchors(labelAnchors);
   let sigHits = 0;
   for (const t of sig) {
-    if (words.has(t)) sigHits++;
+    if (wikiTokenMatches(words, t)) sigHits++;
   }
 
   let ctxHits = 0;
   for (const t of contextTokenList) {
-    if (words.has(t)) ctxHits++;
+    if (wikiTokenMatches(words, t)) ctxHits++;
   }
 
   const titleMatch = labelTitleMatchStrength(nodeLabel, hit.title || '');
@@ -111,7 +183,45 @@ function scoreHitForNode(hit, nodeLabel, labelAnchors, contextTokenList) {
   return { labelHits, sigHits, ctxHits, titleMatch, score };
 }
 
-export function wikipediaHitPassesGate(hit, nodeLabel, labelAnchors, contextTokenList) {
+function topicContextTokens(nodeLabel, parentContext, rootTopic, sessionTopic) {
+  const labelWords = new Set(labelAnchorTokens(nodeLabel));
+  return contextTokensFrom(parentContext, rootTopic, sessionTopic).filter(
+    (t) => !labelWords.has(t) && !WEAK_WIKI_TOKENS.has(t),
+  );
+}
+
+function countTopicTokenHits(topicTokens, words) {
+  let n = 0;
+  for (const t of topicTokens) {
+    if (wikiTokenMatches(words, t)) n++;
+  }
+  return n;
+}
+
+function topicHitsBonus(hit, topicTokenList) {
+  const snippet = stripHtml(hit.snippet || '');
+  const words = wordSetFromHaystack(`${hit.title} ${snippet}`);
+  const topicHits = countTopicTokenHits(topicTokenList, words);
+  let bonus = topicHits * 4;
+  const title = String(hit.title || '').toLowerCase();
+  if (/\bproducer[\s–-]+consumer\b/i.test(title) || title.includes('message queue')) {
+    bonus += 12;
+  }
+  if (title.includes('publish') && title.includes('subscribe')) bonus += 8;
+  return bonus;
+}
+
+function hasComputingTopicContext(topicTokens) {
+  return topicTokens.some((t) => COMPUTING_TOPIC_TOKENS.has(t));
+}
+
+export function wikipediaHitPassesGate(
+  hit,
+  nodeLabel,
+  labelAnchors,
+  contextTokenList,
+  topicTokenList = [],
+) {
   const { labelHits, sigHits, ctxHits, titleMatch } = scoreHitForNode(
     hit,
     nodeLabel,
@@ -119,11 +229,42 @@ export function wikipediaHitPassesGate(hit, nodeLabel, labelAnchors, contextToke
     contextTokenList,
   );
 
+  const snippet = stripHtml(hit.snippet || '');
+  const words = wordSetFromHaystack(`${hit.title} ${snippet}`);
+  const topicHits = countTopicTokenHits(topicTokenList, words);
+  const computingTopic = hasComputingTopicContext(topicTokenList);
+  const ambiguousLabel = AMBIGUOUS_MULTIWORD_LABEL_RE.test(String(nodeLabel || ''));
+
+  if (ambiguousLabel) {
+    const title = String(hit.title || '');
+    if (computingTopic && ECON_PRODUCER_CONSUMER_TITLE_RE.test(title) && topicHits === 0) {
+      return false;
+    }
+    const titleLooksLikeCsPattern =
+      /\bproducer[\s–-]+consumer\b/i.test(title) ||
+      /\bmessage\s+queue\b/i.test(title) ||
+      (title.toLowerCase().includes('publish') && title.toLowerCase().includes('subscribe'));
+    if (titleLooksLikeCsPattern && sigHits >= 2) return true;
+    if (titleMatch >= 0.5) return true;
+    if (topicHits >= 1 && sigHits >= 1 && titleMatch >= 0.2) return true;
+    if (topicHits >= 2) return true;
+    if (!computingTopic) {
+      const sig = significantLabelAnchors(labelAnchors);
+      if (sig.length >= 2 && sigHits >= Math.ceil(sig.length * 0.6) && titleMatch >= 0.35) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   if (titleMatch >= 0.65) return true;
 
   const sig = significantLabelAnchors(labelAnchors);
   if (sig.length >= 2) {
-    if (sigHits >= Math.ceil(sig.length * 0.6)) return true;
+    if (sigHits >= Math.ceil(sig.length * 0.6)) {
+      if (computingTopic && topicHits === 0 && titleMatch < 0.45) return false;
+      return true;
+    }
     return false;
   }
 
@@ -143,15 +284,24 @@ export function wikipediaHitPassesGate(hit, nodeLabel, labelAnchors, contextToke
 }
 
 /**
- * Search queries: node label first (intitle + phrase), then label + parent only.
- * Root/session topic omitted — they often skew results away from the subtopic.
+ * Search queries: node label first, then label + parent/root/session hints.
  */
-export function buildWikiSearchQueries(nodeLabel, parentContext) {
+export function buildWikiSearchQueries(nodeLabel, parentContext, rootTopic = '', sessionTopic = '') {
   const label = String(nodeLabel || '').trim();
   if (!label) return [];
 
   const escaped = label.replace(/"/g, '').slice(0, 80);
   const queries = [];
+
+  const topicTokens = topicContextTokens(label, parentContext, rootTopic, sessionTopic);
+  const computing = hasComputingTopicContext(topicTokens);
+  const techHint = topicTokens.find((t) => COMPUTING_TOPIC_TOKENS.has(t)) || '';
+
+  if (AMBIGUOUS_MULTIWORD_LABEL_RE.test(label) && computing) {
+    queries.push('Producer consumer problem computer science');
+    queries.push('Message queue');
+    if (techHint) queries.push(`Publish subscribe ${techHint}`);
+  }
 
   if (escaped.includes(' ')) {
     queries.push(`intitle:"${escaped}"`);
@@ -167,65 +317,140 @@ export function buildWikiSearchQueries(nodeLabel, parentContext) {
     if (combined.length > escaped.length) queries.push(combined);
   }
 
-  return [...new Set(queries)];
+  if (techHint) {
+    const withTech = `${escaped} ${techHint}`.slice(0, WIKI_QUERY_MAX_LEN).trim();
+    if (withTech.length > escaped.length) queries.push(withTech);
+  }
+
+  const root = String(rootTopic || sessionTopic || '').trim();
+  if (root && root.toLowerCase() !== label.toLowerCase()) {
+    const fromRoot = `${escaped} ${root}`.slice(0, WIKI_QUERY_MAX_LEN).trim();
+    if (fromRoot.length > escaped.length) queries.push(fromRoot);
+  }
+
+  const unique = [...new Set(queries)];
+  return unique.slice(0, WIKI_MAX_QUERY_ROUNDS + 1);
 }
 
-async function fetchWikiSearch(srsearch) {
+/**
+ * @returns {Promise<{ hits: object[], rateLimited: boolean }>}
+ */
+async function fetchWikiSearchOnce(srsearch) {
   const url =
     `https://en.wikipedia.org/w/api.php?action=query&list=search` +
     `&srsearch=${encodeURIComponent(srsearch)}&srlimit=${WIKI_SEARCH_LIMIT}` +
     `&srprop=snippet&utf8=&format=json&origin=*`;
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (!res.ok) return [];
-  const data = await res.json();
+  if (!res.ok) return { hits: [], rateLimited: false };
+  const raw = await res.text();
+  if (raw.startsWith('You are making too many requests')) {
+    return { hits: [], rateLimited: true };
+  }
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { hits: [], rateLimited: false };
+  }
   const hits = data?.query?.search;
-  return Array.isArray(hits) ? hits : [];
+  return { hits: Array.isArray(hits) ? hits : [], rateLimited: false };
+}
+
+async function fetchWikiSearch(srsearch) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { hits, rateLimited } = await fetchWikiSearchOnce(srsearch);
+    if (hits.length > 0) return hits;
+    if (!rateLimited) break;
+    await sleep(400 * (attempt + 1));
+  }
+  return [];
 }
 
 /**
  * Wikipedia article for a graph node, or null if nothing passes relevance gates.
+ * @param {string} nodeLabel
+ * @param {string} parentContext
+ * @param {{ rootTopic?: string, sessionTopic?: string }} [options]
  */
-export async function findWikipediaArticleForContext(nodeLabel, parentContext) {
+function pickBestWikiHit(hits, label, labelAnchors, contextTokenList, topicTokenList, seenTitles) {
+  let best = null;
+  let bestScore = -1;
+  for (const hit of hits) {
+    if (!hit?.title || seenTitles.has(hit.title)) continue;
+    seenTitles.add(hit.title);
+    if (!wikipediaHitPassesGate(hit, label, labelAnchors, contextTokenList, topicTokenList)) {
+      continue;
+    }
+    const { score } = scoreHitForNode(hit, label, labelAnchors, contextTokenList);
+    const adjustedScore = score + topicHitsBonus(hit, topicTokenList);
+    if (adjustedScore > bestScore) {
+      bestScore = adjustedScore;
+      best = hit;
+    }
+  }
+  return { best, bestScore };
+}
+
+async function findWikipediaArticleForContextImpl(nodeLabel, parentContext, options = {}) {
   try {
     const label = String(nodeLabel || '').trim();
     if (!label) return null;
 
+    const rootTopic = String(options.rootTopic || '').trim();
+    const sessionTopic = String(options.sessionTopic || '').trim();
+    const cacheKey = wikiLookupCacheKey(label, parentContext, rootTopic, sessionTopic);
+    const cached = readWikiCache(cacheKey);
+    if (cached !== undefined) return cached;
+
     const labelAnchors = labelAnchorTokens(label);
-    const contextTokenList = contextTokensFrom(label, parentContext);
-    const queries = buildWikiSearchQueries(label, parentContext);
+    const contextTokenList = contextTokensFrom(label, parentContext, rootTopic, sessionTopic);
+    const topicTokenList = topicContextTokens(label, parentContext, rootTopic, sessionTopic);
+    const queries = buildWikiSearchQueries(label, parentContext, rootTopic, sessionTopic);
 
     const seenTitles = new Set();
-    const candidates = [];
-
-    for (const q of queries) {
-      const hits = await fetchWikiSearch(q);
-      for (const hit of hits) {
-        if (!hit?.title || seenTitles.has(hit.title)) continue;
-        seenTitles.add(hit.title);
-        candidates.push(hit);
-      }
-    }
-
-    if (candidates.length === 0) return null;
-
     let best = null;
     let bestScore = -1;
-    for (const hit of candidates) {
-      if (!wikipediaHitPassesGate(hit, label, labelAnchors, contextTokenList)) continue;
-      const { score } = scoreHitForNode(hit, label, labelAnchors, contextTokenList);
-      if (score > bestScore) {
-        bestScore = score;
-        best = hit;
+    let rounds = 0;
+
+    for (const q of queries) {
+      if (rounds >= WIKI_MAX_QUERY_ROUNDS) break;
+      rounds += 1;
+      const hits = await fetchWikiSearch(q);
+      const picked = pickBestWikiHit(
+        hits,
+        label,
+        labelAnchors,
+        contextTokenList,
+        topicTokenList,
+        seenTitles,
+      );
+      if (picked.best && picked.bestScore > bestScore) {
+        best = picked.best;
+        bestScore = picked.bestScore;
       }
+      if (best && bestScore >= WIKI_EARLY_EXIT_SCORE) break;
     }
 
     if (!best?.title) return null;
 
-    return {
+    const result = {
       title: best.title,
       url: `https://en.wikipedia.org/wiki/${encodeURIComponent(best.title.replace(/ /g, '_'))}`,
     };
+    writeWikiCache(cacheKey, result);
+    return result;
   } catch {
     return null;
   }
+}
+
+/** Serialized Wikipedia lookups — avoids parallel /api/explain calls tripping API rate limits. */
+export function findWikipediaArticleForContext(nodeLabel, parentContext, options = {}) {
+  const run = () => findWikipediaArticleForContextImpl(nodeLabel, parentContext, options);
+  const chained = wikiFetchChain.then(run, run);
+  wikiFetchChain = chained.then(
+    () => {},
+    () => {},
+  );
+  return chained;
 }

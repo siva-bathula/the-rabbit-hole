@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import exploreRouter from './routes/explore.js';
 import expandRouter from './routes/expand.js';
 import explainRouter from './routes/explain.js';
+import wikipediaRouter from './routes/wikipedia.js';
 import deepenRouter from './routes/deepen.js';
 import trendingRouter from './routes/trending.js';
 import quizRouter from './routes/quiz.js';
@@ -308,6 +309,7 @@ app.use((req, res, next) => {
 app.use('/api/explore', requireTurnstile, exploreRouter);
 app.use('/api/expand', requireTurnstile, expandRouter);
 app.use('/api/explain', requireTurnstile, explainRouter);
+app.use('/api/wikipedia', requireTurnstile, wikipediaRouter);
 app.use('/api/deepen', requireTurnstile, deepenRouter);
 app.use('/api/trending', trendingRouter);
 app.use('/api/quiz', requireTurnstile, quizRouter);
