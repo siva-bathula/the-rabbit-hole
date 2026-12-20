@@ -9,6 +9,7 @@ import exploreRouter from './routes/explore.js';
 import expandRouter from './routes/expand.js';
 import explainRouter from './routes/explain.js';
 import wikipediaRouter from './routes/wikipedia.js';
+import { isWikiDebug } from './lib/wikiDebugLog.js';
 import deepenRouter from './routes/deepen.js';
 import trendingRouter from './routes/trending.js';
 import quizRouter from './routes/quiz.js';
@@ -477,6 +478,10 @@ const server = app.listen(PORT, () => {
   console.log(
     '[misuse-log] %s — Firestore collection misuse_attempts (MISUSE_LOG_ENABLED=0 to disable)',
     isMisuseLogEnabled() ? 'enabled' : 'disabled',
+  );
+  console.log(
+    '[wiki-debug] %s — set DEBUG_WIKI=1 or run NODE_ENV≠production; DEBUG_WIKI=0 to silence',
+    isWikiDebug() ? 'enabled' : 'disabled',
   );
   probeGeminiFlashGraphOnStartup().catch((e) =>
     console.error('[gemini] startup probe unexpected error:', e?.message || e),

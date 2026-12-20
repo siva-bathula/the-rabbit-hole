@@ -1,5 +1,7 @@
 /** Wikipedia search + relevance gating for explain-node resources. */
 
+import { wikiDebugLog } from './wikiDebugLog.js';
+
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'from', 'that', 'this', 'are', 'was', 'has', 'have', 'been',
   'not', 'but', 'what', 'all', 'can', 'her', 'his', 'how', 'its', 'may', 'new', 'now', 'old',
@@ -341,19 +343,37 @@ async function fetchWikiSearchOnce(srsearch) {
     `&srsearch=${encodeURIComponent(srsearch)}&srlimit=${WIKI_SEARCH_LIMIT}` +
     `&srprop=snippet&utf8=&format=json&origin=*`;
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-  if (!res.ok) return { hits: [], rateLimited: false };
+  if (!res.ok) {
+    wikiDebugLog('mediawiki search failed', {
+      srsearch,
+      httpStatus: res.status,
+      httpStatusText: res.statusText,
+    });
+    return { hits: [], rateLimited: false };
+  }
   const raw = await res.text();
   if (raw.startsWith('You are making too many requests')) {
+    wikiDebugLog('mediawiki rate limited', { srsearch, rawPreview: raw.slice(0, 120) });
     return { hits: [], rateLimited: true };
   }
   let data;
   try {
     data = JSON.parse(raw);
   } catch {
+    wikiDebugLog('mediawiki invalid JSON', {
+      srsearch,
+      rawPreview: raw.slice(0, 200),
+    });
     return { hits: [], rateLimited: false };
   }
   const hits = data?.query?.search;
-  return { hits: Array.isArray(hits) ? hits : [], rateLimited: false };
+  const list = Array.isArray(hits) ? hits : [];
+  wikiDebugLog('mediawiki search ok', {
+    srsearch,
+    hitCount: list.length,
+    titles: list.slice(0, 5).map((h) => h?.title).filter(Boolean),
+  });
+  return { hits: list, rateLimited: false };
 }
 
 async function fetchWikiSearch(srsearch) {
@@ -378,11 +398,17 @@ function pickBestWikiHit(hits, label, labelAnchors, contextTokenList, topicToken
   for (const hit of hits) {
     if (!hit?.title || seenTitles.has(hit.title)) continue;
     seenTitles.add(hit.title);
-    if (!wikipediaHitPassesGate(hit, label, labelAnchors, contextTokenList, topicTokenList)) {
-      continue;
-    }
-    const { score } = scoreHitForNode(hit, label, labelAnchors, contextTokenList);
-    const adjustedScore = score + topicHitsBonus(hit, topicTokenList);
+    const pass = wikipediaHitPassesGate(hit, label, labelAnchors, contextTokenList, topicTokenList);
+    const scored = scoreHitForNode(hit, label, labelAnchors, contextTokenList);
+    const adjustedScore = scored.score + topicHitsBonus(hit, topicTokenList);
+    wikiDebugLog('candidate', {
+      title: hit.title,
+      gatePass: pass,
+      score: scored.score,
+      adjustedScore,
+      titleMatch: scored.titleMatch,
+    });
+    if (!pass) continue;
     if (adjustedScore > bestScore) {
       bestScore = adjustedScore;
       best = hit;
@@ -400,12 +426,23 @@ async function findWikipediaArticleForContextImpl(nodeLabel, parentContext, opti
     const sessionTopic = String(options.sessionTopic || '').trim();
     const cacheKey = wikiLookupCacheKey(label, parentContext, rootTopic, sessionTopic);
     const cached = readWikiCache(cacheKey);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+      wikiDebugLog('cache hit', { cacheKey, title: cached?.title ?? null });
+      return cached;
+    }
 
     const labelAnchors = labelAnchorTokens(label);
     const contextTokenList = contextTokensFrom(label, parentContext, rootTopic, sessionTopic);
     const topicTokenList = topicContextTokens(label, parentContext, rootTopic, sessionTopic);
     const queries = buildWikiSearchQueries(label, parentContext, rootTopic, sessionTopic);
+    wikiDebugLog('lookup start', {
+      nodeLabel: label,
+      parentContext,
+      rootTopic,
+      sessionTopic,
+      topicTokens: topicTokenList,
+      queries,
+    });
 
     const seenTitles = new Set();
     let best = null;
@@ -431,15 +468,20 @@ async function findWikipediaArticleForContextImpl(nodeLabel, parentContext, opti
       if (best && bestScore >= WIKI_EARLY_EXIT_SCORE) break;
     }
 
-    if (!best?.title) return null;
+    if (!best?.title) {
+      wikiDebugLog('lookup miss', { nodeLabel: label, rounds, seenTitles: [...seenTitles] });
+      return null;
+    }
 
     const result = {
       title: best.title,
       url: `https://en.wikipedia.org/wiki/${encodeURIComponent(best.title.replace(/ /g, '_'))}`,
     };
+    wikiDebugLog('lookup hit', { nodeLabel: label, title: best.title, bestScore });
     writeWikiCache(cacheKey, result);
     return result;
-  } catch {
+  } catch (err) {
+    wikiDebugLog('lookup error', { message: err?.message || String(err) });
     return null;
   }
 }
