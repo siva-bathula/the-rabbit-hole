@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp } from '@google-cloud/firestore';
+import { Timestamp } from '@google-cloud/firestore';
 import { getSharedFirestore } from './firestoreClient.js';
 import { resolveClientIp } from './clientIp.js';
 
@@ -20,7 +20,7 @@ function docIdForIp(ip) {
 }
 
 /**
- * Upsert client IP: set ip + firstSeenAt on first hit; always refresh lastSeenAt.
+ * Record a client IP once ({ ip } only). If the doc already exists, no-op.
  * Fire-and-forget; never throws to callers.
  */
 export function recordIpUsage(ip) {
@@ -32,29 +32,17 @@ export function recordIpUsage(ip) {
   return (async () => {
     const firestore = getSharedFirestore();
     const ref = firestore.collection(IP_USAGE_COLLECTION).doc(docIdForIp(normalized));
-    const now = Timestamp.now();
 
-    await firestore.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) {
-        tx.set(ref, {
-          ip: normalized,
-          firstSeenAt: now,
-          lastSeenAt: now,
-          hitCount: 1,
-        });
-      } else {
-        tx.update(ref, {
-          lastSeenAt: now,
-          hitCount: FieldValue.increment(1),
-        });
-      }
-    });
+    const snap = await ref.get();
+    if (snap.exists) return;
+
+    await ref.create({ ip: normalized, firstSeenAt: Timestamp.now() });
 
     if (String(process.env.NODE_ENV ?? '').trim() !== 'production') {
-      console.log('[ip-usage] updated — ip=%s', normalized);
+      console.log('[ip-usage] recorded — ip=%s', normalized);
     }
   })().catch((err) => {
+    if (err?.code === 6 || err?.code === 'already-exists') return;
     console.error('[ip-usage] Firestore write failed:', err?.code || err?.message || err);
   });
 }
