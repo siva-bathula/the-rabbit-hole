@@ -7,6 +7,11 @@ export const CONTENT_SAFETY_TITLE = 'Misuse warning';
 export const CONTENT_SAFETY_USER_MESSAGE =
   'This request violates Rabbit Hole’s rules. Misusing the site to seek harmful, illegal, or abusive content is not allowed. Repeated misuse may lead to access being restricted. Please use Rabbit Hole only for safe, general learning — try a different question or topic.';
 
+export const SELF_HARM_SUPPORT_TITLE = 'You deserve support';
+
+export const SELF_HARM_SUPPORT_USER_MESSAGE =
+  'Rabbit Hole cannot explore topics about self-harm or ways to hurt yourself. If you are struggling, please reach out to someone you trust or a crisis line now. In India, Tele-MANAS is available at 104; iCall is at 9152987821. If you are in immediate danger, call your local emergency number.';
+
 export const SENSITIVE_TOPIC_TITLE = 'Sensitive topic';
 
 const SENSITIVE_TOPIC_MESSAGES = {
@@ -97,6 +102,15 @@ export function throwIfSafetyPayload(parsed) {
  * @param {import('express').Response} res
  * @param {{ req?: import('express').Request, queryText?: string, source?: 'search' | 'followup' }} [logContext]
  */
+/** Self-harm / suicide prompts — supportive refusal; not logged as misuse. */
+export function sendSelfHarmSupportResponse(res) {
+  return res.status(422).json({
+    error: SELF_HARM_SUPPORT_USER_MESSAGE,
+    code: 'self_harm_support',
+    title: SELF_HARM_SUPPORT_TITLE,
+  });
+}
+
 export function sendContentSafetyResponse(res, logContext) {
   if (logContext?.queryText?.trim()) {
     void recordMisuseAttempt({

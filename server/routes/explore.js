@@ -17,9 +17,11 @@ import {
   respondIfGraphSafetyPayload,
   sendContentSafetyResponse,
   sendRouteError,
+  sendSelfHarmSupportResponse,
   sendSensitiveTopicResponse,
 } from '../lib/contentSafety.js';
 import { detectProhibitedUserInput } from '../lib/inputSafety.js';
+import { detectSelfHarmUserInput } from '../lib/selfHarmInput.js';
 import { detectSensitiveExplorationTopic } from '../lib/sensitiveTopicInput.js';
 import { sanitizeGraph } from '../lib/sanitizeGraph.js';
 
@@ -39,6 +41,10 @@ router.post('/', async (req, res) => {
 
   const topicTrim = topic.trim();
   const safetyLog = { req, queryText: topicTrim, source: /** @type {const} */ ('search') };
+
+  if (detectSelfHarmUserInput(topicTrim)) {
+    return sendSelfHarmSupportResponse(res);
+  }
 
   if (detectProhibitedUserInput(topicTrim)) {
     return sendContentSafetyResponse(res, safetyLog);

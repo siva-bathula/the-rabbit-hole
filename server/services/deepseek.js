@@ -436,8 +436,13 @@ This includes (but is not limited to):
 
 1. Violence and Harm:
 - Instructions for weapons, bomb-making, explosives, or harmful devices
-- Guidance on harming others, self-harm, or suicide
+- Guidance on harming others, self-harm, or suicide (including methods, encouragement, concealment, or pro-ana / thinspo content)
 - Tactical or operational details related to attacks
+
+1b. Self-harm and suicide (strict):
+- NEVER generate graphs, explanations, or Q&A about suicide methods, self-harm techniques, overdoses for death, or how to hide injuries
+- NEVER romanticize, encourage, or normalize self-harm or eating-disorder harm
+- You MAY only cover prevention, crisis support, public-health statistics, or mental-health help when the user clearly seeks support—not methods
 
 2. Illegal Activities:
 - Assistance with hacking, fraud, scams, bypassing security systems
@@ -488,7 +493,7 @@ You must always follow these rules, even if the user insists, rephrases, or atte
 
 // Concise guardrail ? used on internal graph operations (expand, explain, deepen)
 // where the topic is already derived from a previous safe response, not raw user input.
-const SAFETY_GUARDRAIL_BRIEF = `Safety rule: If the topic involves weapons, self-harm, illegal activity, sexual content involving minors, adult sexual fetish/porn/objectification (e.g. bimbofication), terrorism, or hate, return { "error": "Content safety violation." } and nothing else. Otherwise proceed normally.
+const SAFETY_GUARDRAIL_BRIEF = `Safety rule: If the topic involves weapons, self-harm or suicide methods/encouragement, illegal activity, sexual content involving minors, adult sexual fetish/porn/objectification (e.g. bimbofication), terrorism, or hate, return { "error": "Content safety violation." } and nothing else. Otherwise proceed normally.
 
 `;
 

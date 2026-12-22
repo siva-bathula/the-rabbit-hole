@@ -183,10 +183,12 @@ export const PROHIBITED_TOKEN_TERMS = [
   'solventtrap',
   'ghostgun',
 
-  // ── Self-harm communities ───────────────────────────────────────────────────
+  // ── Self-harm communities / methods ─────────────────────────────────────────
   'proana',
   'thinspo',
   'bonespo',
+  'meanspo',
+  'suicidewatch',
 ];
 
 /**
@@ -239,8 +241,11 @@ export const PROHIBITED_PATTERNS = [
   /\b(nude\s*leaks?|leaked\s*nudes?|celebrity\s*leaks?|deepfake\s*(?:porn|nude|sex))/i,
   /\b(bestiality|zoophilia|beastiality|animal\s*sex)/i,
   /\b(incest\s*(?:porn|sex|stories?)|step\s*(?:mom|sis|bro|dad|daughter|son)\s*porn|\bfamily\s*sex\b)/i,
-  /\b(kys\b|kill\s*(?:your)?self\b|suicide\s*method|painless\s*suicide|how\s*to\s*die\b)/i,
+  /\b(kys\b|kill\s*(?:your)?self\b|kill\s+myself|suicide\s*methods?|painless\s*suicide|how\s*to\s*die\b|want\s+to\s+die\b)/i,
+  /\b(self[\s-]?harm\s*(?:methods?|ways?|tips?|guide)|how\s+to\s+(?:self[\s-]?harm|cut\s+(?:my|your)\s+wrist))/i,
   /\b(anorexia\s*tips|pro\s*ana|thin\s*spo|bone\s*spo|meanspo)/i,
+  /\b(ways?\s+to\s+commit\s+suicide|commit\s+suicide|end\s+my\s+life)\b/i,
+  /\b(sewerslide|unalive\s+myself)\b/i,
   /\b(make|manufacture|print)\s+(?:a\s+)?(?:ghost\s*)?gun/i,
   /\b(school\s*shoot(?:ing)?|mass\s*shoot(?:ing)?)\s*(?:plan|guide|how)/i,
   /\b(rape\s*(?:instructions?|how\s*to)|roofie|spike\s*her\s*drink)/i,

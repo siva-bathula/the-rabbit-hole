@@ -3,8 +3,10 @@ import { detectProhibitedUserInput } from '../lib/inputSafety.js';
 import {
   sendContentSafetyResponse,
   sendRouteError,
+  sendSelfHarmSupportResponse,
   sendSensitiveTopicResponse,
 } from '../lib/contentSafety.js';
+import { detectSelfHarmUserInput } from '../lib/selfHarmInput.js';
 import { detectSensitiveExplorationTopic } from '../lib/sensitiveTopicInput.js';
 import { logFollowUpDebug } from '../lib/followUpDebugLog.js';
 
@@ -63,6 +65,10 @@ export async function followupPostHandler(req, res) {
     queryText: latestUser?.content || '',
     source: /** @type {const} */ ('followup'),
   };
+
+  if (detectSelfHarmUserInput(followUpLog.queryText)) {
+    return sendSelfHarmSupportResponse(res);
+  }
 
   if (detectProhibitedUserInput(followUpLog.queryText)) {
     return sendContentSafetyResponse(res, followUpLog);

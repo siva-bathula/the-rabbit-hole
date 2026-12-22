@@ -13,17 +13,20 @@ export default function RequestNotice({
 
   const isSafety = kind === 'content_safety';
   const isSensitive = kind === 'sensitive_topic';
+  const isSelfHarmSupport = kind === 'self_harm_support';
   const isRateLimit = kind === 'rate_limit';
-  const isWarn = isSafety || isSensitive || isRateLimit;
+  const isWarn = isSafety || isSensitive || isSelfHarmSupport || isRateLimit;
   const heading =
     title ||
     (isSafety
       ? 'Misuse warning'
       : isSensitive
         ? 'Sensitive topic'
-        : isRateLimit
-          ? 'Slow down a moment'
-          : null);
+        : isSelfHarmSupport
+          ? 'You deserve support'
+          : isRateLimit
+            ? 'Slow down a moment'
+            : null);
 
   const variantClass = isWarn ? 'rh-request-notice--warn' : 'rh-request-notice--error';
 
