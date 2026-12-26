@@ -301,6 +301,8 @@ export default function App() {
   const [slowBurnAnchor, setSlowBurnAnchor] = useState(null);
   /** One-shot reopen: last read node when restoring a saved map (graph overlay or slow-burn card). */
   const [sessionResumeNodeId, setSessionResumeNodeId] = useState(null);
+  /** Graph camera — zoom/pan to last node when resuming in graph mode */
+  const [graphResumeCameraNodeId, setGraphResumeCameraNodeId] = useState(null);
 
   const [comparePanelOpen, setComparePanelOpen] = useState(false);
   const [mobileGraphToolbarOpen, setMobileGraphToolbarOpen] = useState(false);
@@ -444,7 +446,13 @@ export default function App() {
   const { pathIds, appendStep, resetPath, replacePath, canReplay } = useExplorationPath();
 
   const queueSessionResume = useCallback((explorationPathIds, nodes) => {
-    setSessionResumeNodeId(lastResumeNodeId(explorationPathIds, nodes));
+    const id = lastResumeNodeId(explorationPathIds, nodes);
+    setSessionResumeNodeId(id);
+    setGraphResumeCameraNodeId(id);
+  }, []);
+
+  const handleGraphResumeCameraApplied = useCallback(() => {
+    setGraphResumeCameraNodeId(null);
   }, []);
 
   const recordExplorationStep = useCallback(
@@ -1957,6 +1965,7 @@ export default function App() {
     setShareId(null);
     setSlowBurnAnchor(null);
     setSessionResumeNodeId(null);
+    setGraphResumeCameraNodeId(null);
     setExplainMode('normal');
     setMobileGraphToolbarOpen(false);
     setToolbarTourOpen(false);
@@ -2357,6 +2366,8 @@ export default function App() {
                 expandingNodeId={expandingNodeId}
                 onNodeClick={handleNodeClick}
                 readNodeIds={explorationReadIds}
+                cameraFocusNodeId={graphResumeCameraNodeId}
+                onCameraFocusApplied={handleGraphResumeCameraApplied}
                 backgroundColor={graphBg}
                 colorTheme={colorTheme}
               />

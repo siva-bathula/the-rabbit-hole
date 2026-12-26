@@ -146,6 +146,9 @@ const Graph = forwardRef(function Graph(
     explorationReplay = null,
     /** Node ids the user has opened on the exploration path — small read tick on canvas */
     readNodeIds = [],
+    /** Resume / reopen — frame this node (zoom + pan) instead of fitting the whole graph */
+    cameraFocusNodeId = null,
+    onCameraFocusApplied,
     widthOverride = null,
     heightOverride = null,
     backgroundColor = '#07070f',
@@ -206,6 +209,27 @@ const Graph = forwardRef(function Graph(
         const set = new Set(nodeIds);
         fg.zoomToFit(durationMs, paddingPx, (n) => set.has(n.id));
       },
+      /** Tight zoom on one node, then center (retries while coords settle). */
+      focusNodeId: (nodeId, durationMs = 500) => {
+        const fg = fgRef.current;
+        if (!fg || !nodeId) return;
+        const set = new Set([nodeId]);
+        const narrow = width < 640;
+        const padding = narrow ? 72 : 96;
+        fg.zoomToFit(durationMs, padding, (n) => set.has(n.id));
+        const center = () => {
+          const g = fgRef.current;
+          if (!g) return;
+          const node = graphDataRef.current.nodes.find((n) => n.id === nodeId);
+          if (!node || !isFinite(node.x) || !isFinite(node.y)) return false;
+          g.centerAt(node.x, node.y, durationMs);
+          replayNudgeZoomK(g, maxZoomLimit);
+          return true;
+        };
+        [80, 280, 600].forEach((delay) => {
+          window.setTimeout(center, delay);
+        });
+      },
       /** Multiply current zoom by factor (clamped — react-force-graph ref has no maxZoom/minZoom). */
       zoomByFactor: (factor, durationMs = 200) => {
         const fg = fgRef.current;
@@ -261,7 +285,7 @@ const Graph = forwardRef(function Graph(
         });
       },
     }),
-    [maxZoomLimit, replayActive, clearReplayPanTimers],
+    [maxZoomLimit, replayActive, clearReplayPanTimers, width],
   );
 
   useEffect(() => {
@@ -378,6 +402,7 @@ const Graph = forwardRef(function Graph(
   useEffect(() => {
     if (widthOverride != null) return;
     if (replayOpen) return;
+    if (cameraFocusNodeId) return;
     if (!hasNodes || !fgRef.current) return;
 
     const n = graphData.nodes.length;
@@ -426,7 +451,66 @@ const Graph = forwardRef(function Graph(
     return () => {
       timers.forEach(clearTimeout);
     };
-  }, [hasNodes, widthOverride, replayOpen, graphData.nodes.length, width, height]);
+  }, [hasNodes, widthOverride, replayOpen, cameraFocusNodeId, graphData.nodes.length, width, height]);
+
+  useEffect(() => {
+    if (widthOverride != null) return;
+    if (replayOpen) return;
+    if (!cameraFocusNodeId || !hasNodes) return;
+
+    const nodeId = cameraFocusNodeId;
+    const narrow = width < 640;
+    const timers = [];
+    const zoomLeadMs = narrow ? 400 : 280;
+
+    timers.push(
+      window.setTimeout(() => {
+        const g = fgRef.current;
+        if (!g?.zoomToFit) return;
+        const set = new Set([nodeId]);
+        g.zoomToFit(500, narrow ? 72 : 96, (n) => set.has(n.id));
+      }, zoomLeadMs),
+    );
+
+    if (narrow) {
+      timers.push(
+        window.setTimeout(() => {
+          const g = fgRef.current;
+          if (!g?.zoom) return;
+          const z0 = g.zoom();
+          const next = Math.min(
+            maxZoomLimit,
+            Math.max(GRAPH_MIN_ZOOM, z0 * MOBILE_OPEN_ZOOM_NUDGE),
+          );
+          if (Math.abs(next - z0) > 1e-6) g.zoom(next, 220);
+        }, zoomLeadMs + 520),
+      );
+    }
+
+    const centerLeadMs = narrow ? 1260 : zoomLeadMs + 220;
+    timers.push(
+      window.setTimeout(() => {
+        const g = fgRef.current;
+        if (!g) return;
+        const node = graphDataRef.current.nodes.find((n) => n.id === nodeId);
+        if (node && isFinite(node.x) && isFinite(node.y)) {
+          g.centerAt(node.x, node.y, 450);
+          replayNudgeZoomK(g, maxZoomLimit);
+        }
+        onCameraFocusApplied?.();
+      }, centerLeadMs),
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [
+    cameraFocusNodeId,
+    hasNodes,
+    widthOverride,
+    replayOpen,
+    width,
+    maxZoomLimit,
+    onCameraFocusApplied,
+  ]);
 
   const isMobile = width < 640;
 
