@@ -512,6 +512,8 @@ export default function SlowBurnView({
   onExplainModeChange,
   onExplorationStep,
   onCurrentNodeChange,
+  resumeNodeId = null,
+  onResumeFocusConsumed,
   pullingNodeId = null,
   onRegisterTourApi,
 }) {
@@ -549,6 +551,8 @@ export default function SlowBurnView({
     startWithRoot,
     graphSessionKey,
     seedVisitedIds,
+    resumeNodeId,
+    onResumeFocusConsumed,
   });
 
   useEffect(() => {

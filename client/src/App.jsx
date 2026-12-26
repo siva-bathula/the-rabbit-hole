@@ -16,6 +16,10 @@ import { usePullLevel } from './hooks/usePullLevel.js';
 import { usePrefetchRootExplanation } from './hooks/usePrefetchRootExplanation.js';
 import { usePrefetchRingOneExplanations } from './hooks/usePrefetchRingOneExplanations.js';
 import { isGraphViewMode } from './lib/explorationMode.js';
+import {
+  filterPathToGraph,
+  lastResumeNodeId,
+} from './lib/explorationPathUtils.js';
 import { UPFRONT_TOPICS_LABEL } from './lib/upfrontTopicsCopy.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
@@ -126,13 +130,6 @@ function buildSession(
     comparisonSubjects: snap.comparisonSubjects ?? null,
     comparisonAlignment: snap.comparisonAlignment ?? null,
   };
-}
-
-/** Keep stored exploration order; drop ids not present on the graph (stale after edits). */
-function filterPathToGraph(pathIds, nodes) {
-  if (!Array.isArray(pathIds) || !pathIds.length || !nodes?.length) return [];
-  const set = new Set(nodes.map((n) => n.id));
-  return pathIds.filter((id) => id && set.has(id));
 }
 
 function normalizeTopicKey(topic) {
@@ -302,6 +299,8 @@ export default function App() {
 
   /** Slow Burn: current card node (graph mode uses selectedNode). */
   const [slowBurnAnchor, setSlowBurnAnchor] = useState(null);
+  /** One-shot reopen: last read node when restoring a saved map (graph overlay or slow-burn card). */
+  const [sessionResumeNodeId, setSessionResumeNodeId] = useState(null);
 
   const [comparePanelOpen, setComparePanelOpen] = useState(false);
   const [mobileGraphToolbarOpen, setMobileGraphToolbarOpen] = useState(false);
@@ -444,6 +443,10 @@ export default function App() {
 
   const { pathIds, appendStep, resetPath, replacePath, canReplay } = useExplorationPath();
 
+  const queueSessionResume = useCallback((explorationPathIds, nodes) => {
+    setSessionResumeNodeId(lastResumeNodeId(explorationPathIds, nodes));
+  }, []);
+
   const recordExplorationStep = useCallback(
     (nodeId) => {
       appendStep(nodeId);
@@ -515,6 +518,21 @@ export default function App() {
     if (phase !== 'graph' || !isGraphViewMode(mode)) return;
     if (selectedNode?.id) recordExplorationStep(selectedNode.id);
   }, [phase, mode, selectedNode?.id, recordExplorationStep]);
+
+  useEffect(() => {
+    if (phase !== 'graph' || isExploring || !sessionResumeNodeId) return;
+    if (!isGraphViewMode(mode)) return;
+    const node = graphData.nodes.find((n) => n.id === sessionResumeNodeId);
+    if (node) setSelectedNode(node);
+    setSessionResumeNodeId(null);
+  }, [
+    phase,
+    isExploring,
+    sessionResumeNodeId,
+    mode,
+    graphData.nodes,
+    setSelectedNode,
+  ]);
 
   // Path replay: manual steps only (Previous / Next / arrow keys) — no autoplay.
 
@@ -784,9 +802,12 @@ export default function App() {
         comparisonSubjects: saved.comparisonSubjects ?? null,
         comparisonAlignment: saved.comparisonAlignment ?? null,
       });
-      replacePath(
-        filterPathToGraph(saved.explorationPathIds, saved.graphData.nodes),
+      const restoredPath = filterPathToGraph(
+        saved.explorationPathIds,
+        saved.graphData.nodes,
       );
+      replacePath(restoredPath);
+      queueSessionResume(restoredPath, saved.graphData.nodes);
       setCurrentTopic(saved.topic);
       setMode(saved.mode);
       setPhase('graph');
@@ -816,6 +837,7 @@ export default function App() {
       showActionStatus,
       setSelectedNode,
       setGraphInteractionEpoch,
+      queueSessionResume,
     ],
   );
 
@@ -870,7 +892,9 @@ export default function App() {
         : null;
     setShareId(featuredId);
     setCurrentTopic(topic);
-    replacePath(filterPathToGraph(pathIds, snap.graphData.nodes));
+    const featuredPath = filterPathToGraph(pathIds, snap.graphData.nodes);
+    replacePath(featuredPath);
+    queueSessionResume(featuredPath, snap.graphData.nodes);
     setPhase('graph');
     setActiveSessionId(null);
     setSelectedNode(null);
@@ -902,6 +926,7 @@ export default function App() {
     setSelectedNode,
     setGraphInteractionEpoch,
     guidedTourDone,
+    queueSessionResume,
   ]);
 
   const openFeaturedFromArchive = useCallback(
@@ -930,9 +955,12 @@ export default function App() {
         data.shareId || featuredShareIdForDateKey(data.dateKey),
       );
       setCurrentTopic(data.meta.topic);
-      replacePath(
-        filterPathToGraph(data.explorationPathIds || [], snap.graphData.nodes),
+      const archivePath = filterPathToGraph(
+        data.explorationPathIds || [],
+        snap.graphData.nodes,
       );
+      replacePath(archivePath);
+      queueSessionResume(archivePath, snap.graphData.nodes);
       setPhase('graph');
       setActiveSessionId(null);
       setSelectedNode(null);
@@ -1047,15 +1075,19 @@ export default function App() {
         comparisonSubjects: existing.comparisonSubjects ?? null,
         comparisonAlignment: existing.comparisonAlignment ?? null,
       });
-      replacePath(
-        filterPathToGraph(existing.explorationPathIds, existing.graphData.nodes),
+      const sharedPath = filterPathToGraph(
+        existing.explorationPathIds,
+        existing.graphData.nodes,
       );
+      replacePath(sharedPath);
+      queueSessionResume(sharedPath, existing.graphData.nodes);
       setShareId(shareId);
       setCurrentTopic(existing.topic);
       setMode(existing.mode);
       leaveLibraryRouteForGraph();
       setPhase('graph');
       setActiveSessionId(existing.id);
+      setSelectedNode(null);
       commitSessions((prev) =>
         prev.map((s) =>
           s.id === existing.id ? { ...s, lastUsedAt: Date.now() } : s,
@@ -1092,7 +1124,16 @@ export default function App() {
       })
       .catch((err) => console.error('[share restore]', err));
     return true;
-  }, [restore, resetSessionPath, replacePath, commitSessions, setGraphInteractionEpoch, leaveLibraryRouteForGraph]);
+  }, [
+    restore,
+    resetSessionPath,
+    replacePath,
+    commitSessions,
+    setGraphInteractionEpoch,
+    leaveLibraryRouteForGraph,
+    queueSessionResume,
+    setSelectedNode,
+  ]);
 
   // #1 — Restore live graph on first mount (runs once)
   // ?share= shared map; ?topic= / ?q= from learn guides → start exploration.
@@ -1141,9 +1182,12 @@ export default function App() {
       isGuidedTourCompleted()
     ) {
       restore(saved.snap);
-      replacePath(
-        filterPathToGraph(saved.explorationPathIds, saved.snap.graphData.nodes),
+      const livePath = filterPathToGraph(
+        saved.explorationPathIds,
+        saved.snap.graphData.nodes,
       );
+      replacePath(livePath);
+      queueSessionResume(livePath, saved.snap.graphData.nodes);
       setCurrentTopic(saved.topic);
       setMode(saved.mode);
       setPhase('graph');
@@ -1186,6 +1230,9 @@ export default function App() {
   // Switch to a saved session (saves current first)
   const switchToSession = useCallback((id) => {
     if (!guidedTourDone) return;
+    const target = sessions.find((s) => s.id === id);
+    if (!target?.graphData?.nodes?.length) return;
+
     // Save current live graph back to its own session (only if there is one)
     if (graphData.nodes.length > 0 && activeSessionId) {
       const snap = snapshot();
@@ -1206,42 +1253,39 @@ export default function App() {
       );
     }
 
-    let openedPastSession = false;
-    commitSessions((prev) => {
-      const target = prev.find((s) => s.id === id);
-      if (!target) return prev;
-      openedPastSession = true;
+    currentFeaturedDateKeyRef.current = target.featuredDateKey || null;
 
-      currentFeaturedDateKeyRef.current = target.featuredDateKey || null;
-
-      restore({
-        graphData: target.graphData,
-        expandedNodes: target.expandedNodes,
-        rootLabel: target.rootLabel,
-        sessionTopic: target.topic || '',
-        parentLabelOf: target.parentLabelOf,
-        originalPosition: target.originalPosition,
-        explanationCache: target.explanationCache,
-        expandDataCache: target.expandDataCache,
-        groundingContext: target.groundingContext || '',
-        comparisonSubjects: target.comparisonSubjects ?? null,
-        comparisonAlignment: target.comparisonAlignment ?? null,
-      });
-      replacePath(
-        filterPathToGraph(target.explorationPathIds, target.graphData.nodes),
-      );
-      setCurrentTopic(target.topic);
-      setMode(target.mode);
-      setPhase('graph');
-      setActiveSessionId(id);
-      setShareId(target.shareId || null);
-      setSessionsOpen(false);
-      // Bump lastUsedAt so the list stays sorted by most-recently-used
-      return prev.map((s) => s.id === id ? { ...s, lastUsedAt: Date.now() } : s);
+    restore({
+      graphData: target.graphData,
+      expandedNodes: target.expandedNodes,
+      rootLabel: target.rootLabel,
+      sessionTopic: target.topic || '',
+      parentLabelOf: target.parentLabelOf,
+      originalPosition: target.originalPosition,
+      explanationCache: target.explanationCache,
+      expandDataCache: target.expandDataCache,
+      groundingContext: target.groundingContext || '',
+      comparisonSubjects: target.comparisonSubjects ?? null,
+      comparisonAlignment: target.comparisonAlignment ?? null,
     });
-    if (openedPastSession) {
-      trackInteraction('past_session_open');
-    }
+    const restoredPath = filterPathToGraph(
+      target.explorationPathIds,
+      target.graphData.nodes,
+    );
+    replacePath(restoredPath);
+    queueSessionResume(restoredPath, target.graphData.nodes);
+    setCurrentTopic(target.topic);
+    setMode(target.mode);
+    setPhase('graph');
+    setActiveSessionId(id);
+    setShareId(target.shareId || null);
+    setSessionsOpen(false);
+    setSelectedNode(null);
+
+    commitSessions((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, lastUsedAt: Date.now() } : s)),
+    );
+    trackInteraction('past_session_open');
     leaveLibraryRouteForGraph();
     bumpGraphEpoch();
   }, [
@@ -1258,6 +1302,9 @@ export default function App() {
     commitSessions,
     guidedTourDone,
     leaveLibraryRouteForGraph,
+    sessions,
+    queueSessionResume,
+    setSelectedNode,
   ]);
 
   const deleteSession = useCallback((id) => {
@@ -1909,6 +1956,7 @@ export default function App() {
     setActiveSessionId(null);
     setShareId(null);
     setSlowBurnAnchor(null);
+    setSessionResumeNodeId(null);
     setExplainMode('normal');
     setMobileGraphToolbarOpen(false);
     setToolbarTourOpen(false);
@@ -2446,6 +2494,8 @@ export default function App() {
                 onAskFollowUp={openFollowUpPanel}
                 onExplorationStep={recordExplorationStep}
                 onCurrentNodeChange={setSlowBurnAnchor}
+                resumeNodeId={sessionResumeNodeId}
+                onResumeFocusConsumed={() => setSessionResumeNodeId(null)}
                 pullingNodeId={isPullingLevel ? pullProgress.nodeId : null}
                 onRegisterTourApi={(api) => {
                   slowBurnTourApiRef.current = api;

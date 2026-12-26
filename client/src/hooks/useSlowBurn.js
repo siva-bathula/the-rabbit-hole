@@ -131,6 +131,9 @@ export function useSlowBurn({
   graphSessionKey = 'default',
   /** Unique node ids from persisted exploration path — seed FolderTree "read" ticks on load */
   seedVisitedIds = [],
+  /** When reopening a map, jump to the last read node once slow burn has initialized */
+  resumeNodeId = null,
+  onResumeFocusConsumed,
 }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
@@ -146,6 +149,14 @@ export function useSlowBurn({
 
   const seedVisitedIdsRef = useRef(seedVisitedIds);
   seedVisitedIdsRef.current = seedVisitedIds;
+
+  const resumeNodeIdRef = useRef(resumeNodeId);
+  resumeNodeIdRef.current = resumeNodeId;
+
+  const onResumeFocusConsumedRef = useRef(onResumeFocusConsumed);
+  onResumeFocusConsumedRef.current = onResumeFocusConsumed;
+
+  const consumedResumeForSessionRef = useRef(null);
 
   const graphRootIdRef = useRef(graphRootId);
   graphRootIdRef.current = graphRootId;
@@ -163,6 +174,7 @@ export function useSlowBurn({
     const sessionKeyChanged = graphSessionKey !== prevGraphSessionKeyRef.current;
     if (sessionKeyChanged) {
       prevGraphSessionKeyRef.current = graphSessionKey;
+      consumedResumeForSessionRef.current = null;
       dispatch({ type: 'RESET' });
       prevNodeCountRef.current = 0;
       pendingExpandRef.current = null;
@@ -217,6 +229,65 @@ export function useSlowBurn({
       }
     }
   }, [graphData.nodes.length, graphSessionKey, graphRootId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jumpToNode = useCallback((nodeId) => {
+    const { links } = graphDataRef.current;
+    const rid = graphRootIdRef.current || 'root';
+
+    if (nodeId === rid) {
+      const rootChildren = getChildIds(rid, links);
+      const queue = rootChildren.length > 0 ? [rid, ...rootChildren] : [rid];
+      dispatch({
+        type: 'JUMP_TO_NODE',
+        payload: {
+          queue,
+          index: 0,
+          levelStack: [],
+          nodeId: rid,
+        },
+      });
+      return;
+    }
+
+    const path = findPathToNode(nodeId, links, rid);
+    if (!path || path.length < 2) return;
+    const newLevelStack = [];
+    for (let i = 1; i < path.length - 1; i++) {
+      const q = getChildIds(path[i - 1], links);
+      newLevelStack.push({ queue: q, index: Math.max(0, q.indexOf(path[i])), parentNodeId: path[i - 1] });
+    }
+    const parentId = path[path.length - 2];
+    const newQueue = getChildIds(parentId, links);
+    const newIndex = Math.max(0, newQueue.indexOf(nodeId));
+    dispatch({ type: 'JUMP_TO_NODE', payload: { queue: newQueue, index: newIndex, levelStack: newLevelStack, nodeId } });
+  }, []);
+
+  useEffect(() => {
+    const resumeId = resumeNodeIdRef.current;
+    if (!resumeId || consumedResumeForSessionRef.current === graphSessionKey) return;
+    if (state.slowQueue.length === 0) return;
+    const valid = graphData.nodes.some((n) => n.id === resumeId);
+    if (!valid) {
+      consumedResumeForSessionRef.current = graphSessionKey;
+      onResumeFocusConsumedRef.current?.();
+      return;
+    }
+    const currentId = state.slowQueue[state.slowIndex] ?? null;
+    if (currentId === resumeId) {
+      consumedResumeForSessionRef.current = graphSessionKey;
+      onResumeFocusConsumedRef.current?.();
+      return;
+    }
+    jumpToNode(resumeId);
+    consumedResumeForSessionRef.current = graphSessionKey;
+    onResumeFocusConsumedRef.current?.();
+  }, [
+    graphSessionKey,
+    state.slowQueue,
+    state.slowIndex,
+    graphData.nodes,
+    jumpToNode,
+  ]);
 
   // Derived current node
   const currentNodeId = state.slowQueue[state.slowIndex] ?? null;
@@ -304,38 +375,6 @@ export function useSlowBurn({
   const back = useCallback(() => {
     dispatch({ type: 'BACK' });
   }, []);
-
-  const jumpToNode = useCallback((nodeId) => {
-    const { links } = graphDataRef.current;
-    const rid = graphRootIdRef.current || 'root';
-
-    if (nodeId === rid) {
-      const rootChildren = getChildIds(rid, links);
-      const queue = rootChildren.length > 0 ? [rid, ...rootChildren] : [rid];
-      dispatch({
-        type: 'JUMP_TO_NODE',
-        payload: {
-          queue,
-          index: 0,
-          levelStack: [],
-          nodeId: rid,
-        },
-      });
-      return;
-    }
-
-    const path = findPathToNode(nodeId, links, rid);
-    if (!path || path.length < 2) return;
-    const newLevelStack = [];
-    for (let i = 1; i < path.length - 1; i++) {
-      const q = getChildIds(path[i - 1], links);
-      newLevelStack.push({ queue: q, index: Math.max(0, q.indexOf(path[i])), parentNodeId: path[i - 1] });
-    }
-    const parentId = path[path.length - 2];
-    const newQueue = getChildIds(parentId, links);
-    const newIndex = Math.max(0, newQueue.indexOf(nodeId));
-    dispatch({ type: 'JUMP_TO_NODE', payload: { queue: newQueue, index: newIndex, levelStack: newLevelStack, nodeId } });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     currentNode,
