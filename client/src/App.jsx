@@ -35,6 +35,7 @@ import MandatoryTourGate from './components/MandatoryTourGate.jsx';
 import { getToolbarTourSteps } from './lib/toolbarTourSteps.js';
 import {
   GUIDED_TOUR_VERSION,
+  MANDATORY_TOUR_ENABLED,
   isGuidedTourCompleted,
   markGuidedTourCompleted,
 } from './lib/mandatoryTour.js';
@@ -2349,7 +2350,9 @@ export default function App() {
             onCancelExplore={cancelExplore}
             onClearRequestNotice={clearError}
           />
-          {!guidedTourDone && <MandatoryTourGate onStart={beginMandatoryTour} />}
+          {MANDATORY_TOUR_ENABLED && !guidedTourDone && (
+            <MandatoryTourGate onStart={beginMandatoryTour} />
+          )}
         </>
       )}
 

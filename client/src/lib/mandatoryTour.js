@@ -1,6 +1,9 @@
 /** Bump when toolbar / mandatory tour content changes so returning users see the walkthrough again. */
 export const GUIDED_TOUR_VERSION = 2;
 
+/** When false, skip first-run gate, auto-start countdown, and exploration lock (re-enable later). */
+export const MANDATORY_TOUR_ENABLED = false;
+
 const STORAGE_KEY = `rabbit-hole-guided-tour-completed-v${GUIDED_TOUR_VERSION}`;
 const SESSION_KEY = `rabbit-hole-guided-tour-session-v${GUIDED_TOUR_VERSION}`;
 const COOKIE_NAME = `rh_guided_tour_v${GUIDED_TOUR_VERSION}`;
@@ -48,6 +51,7 @@ function writeCookieFlag() {
 }
 
 export function isGuidedTourCompleted() {
+  if (!MANDATORY_TOUR_ENABLED) return true;
   return readLocalFlag() || readCookieFlag() || readSessionFlag();
 }
 
