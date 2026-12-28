@@ -51,7 +51,13 @@ import { FirestoreRateLimitStore } from './lib/rateLimitFirestoreStore.js';
 import { startRateLimitFirestoreCleanup } from './lib/rateLimitFirestoreCleanup.js';
 import { resolveTurnstileSessionSignerSecret } from './lib/rhTurnstileSession.js';
 import { createRequireTurnstile } from './middleware/requireTurnstile.js';
-import { createRequireTrustedIngress, requestHost } from './middleware/requireTrustedIngress.js';
+import { createRequireTrustedIngress } from './middleware/requireTrustedIngress.js';
+import { createRequireBrowserApiOrigin } from './middleware/requireBrowserApiOrigin.js';
+import {
+  buildProductionAllowedOrigins,
+  createBrowserOriginPolicy,
+  hostsFromOrigins,
+} from './lib/browserOrigin.js';
 import { createTurnstileSessionPostHandler } from './routes/turnstileSession.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -99,40 +105,27 @@ app.use((_, res, next) => {
   next();
 });
 
-// ── CORS ─────────────────────────────────────────────────────────────────────
+// ── CORS / browser origin ────────────────────────────────────────────────────
 // Dev: allow the Vite dev server.
 // Production: allow our domain(s) via ALLOWED_ORIGINS (comma-separated), plus
 // Firebase Hosting defaults (*.web.app / *.firebaseapp.com from GCLOUD_PROJECT).
-// Same-site requests (Origin host matches Host) are always allowed so alternate
-// entry URLs (Firebase default domains) work without listing every host.
-function buildProductionAllowedOrigins() {
-  const fromEnv = (process.env.ALLOWED_ORIGINS || 'https://rabbitholeorg.org,https://www.rabbitholeorg.org')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  const projectId = String(process.env.GCLOUD_PROJECT ?? '').trim();
-  if (projectId) {
-    fromEnv.push(`https://${projectId}.web.app`, `https://${projectId}.firebaseapp.com`);
-  }
-  return new Set(fromEnv);
-}
-
+// Same-origin requests must match scheme + host + port, and the request host
+// must be on the allowlist.
 const allowedOrigins = IS_DEV ? new Set(['http://localhost:3000']) : buildProductionAllowedOrigins();
+const allowedHosts = hostsFromOrigins(allowedOrigins);
+if (!IS_DEV && !String(process.env.GCLOUD_PROJECT ?? '').trim()) {
+  console.warn(
+    '[origin] GCLOUD_PROJECT is unset — Firebase Hosting default hosts are not allowlisted for /api.',
+  );
+}
+const { isAllowedApiHost, isAllowedBrowserOrigin } = createBrowserOriginPolicy({
+  isDev: IS_DEV,
+  allowedOrigins,
+  allowedHosts,
+});
 
 /** Custom-domain hostnames (not Firebase defaults) that must arrive via Cloudflare edge secret. */
-const customDomainHosts = IS_DEV
-  ? new Set()
-  : new Set(
-      [...allowedOrigins]
-        .map((origin) => {
-          try {
-            return new URL(origin).hostname.toLowerCase();
-          } catch {
-            return '';
-          }
-        })
-        .filter(Boolean),
-    );
+const customDomainHosts = IS_DEV ? new Set() : new Set(allowedHosts);
 
 const rhEdgeSecret = String(process.env.RH_EDGE_SECRET ?? '').trim();
 if (!IS_DEV && !rhEdgeSecret) {
@@ -141,29 +134,6 @@ if (!IS_DEV && !rhEdgeSecret) {
   );
 } else if (!IS_DEV) {
   console.log('[ingress] RH_EDGE_SECRET set — custom-domain /api requires X-RH-Edge-Secret from Cloudflare');
-}
-
-/** Origin matches the request host — legitimate same-site browser traffic on any deploy URL. */
-function isSameSiteOrigin(origin, req) {
-  if (!req || !origin) return false;
-  try {
-    return new URL(origin).hostname.toLowerCase() === requestHost(req);
-  } catch {
-    return false;
-  }
-}
-
-/** Local dev only — production must not accept cross-origin calls from localhost. */
-function isLocalhostOrigin(origin) {
-  return /^https?:\/\/localhost(:\d+)?$/.test(origin);
-}
-
-/** Used by CORS and production POST /api origin enforcement. */
-function isAllowedBrowserOrigin(origin, req) {
-  if (!origin || typeof origin !== 'string') return false;
-  if (IS_DEV && isLocalhostOrigin(origin)) return true;
-  if (isSameSiteOrigin(origin, req)) return true;
-  return allowedOrigins.has(origin);
 }
 
 // Pass req into origin callback (cors package does not provide it by default).
@@ -191,6 +161,17 @@ app.use(
   }),
 );
 
+// Browser / origin gate for /api: allowlisted Host, full Origin match, Fetch Metadata.
+// POST still requires an allowed Origin in production. Forged Origin is possible;
+// Turnstile on LLM + share routes is the stronger check.
+app.use(
+  createRequireBrowserApiOrigin({
+    isDev: IS_DEV,
+    isAllowedApiHost,
+    isAllowedBrowserOrigin,
+  }),
+);
+
 const useFirestoreRateLimitFlag = String(process.env.USE_FIRESTORE_RATE_LIMIT ?? '').trim();
 const useFirestoreRateLimit =
   useFirestoreRateLimitFlag === '1' ||
@@ -207,26 +188,62 @@ const parsedRateMax = parseInt(String(process.env.API_RATE_LIMIT_MAX ?? ''), 10)
 const apiRateLimitMax =
   Number.isFinite(parsedRateMax) && parsedRateMax > 0 ? parsedRateMax : IS_DEV ? 80 : 40;
 
-const apiLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: apiRateLimitMax,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many requests — please wait a minute before trying again.' },
-  keyGenerator: (req) => {
-    const ip = resolveClientIp(req) || req.ip;
-    if (!ip || ip === 'unknown') return 'unknown';
-    return ipKeyGenerator(ip);
-  },
-  ...(useFirestoreRateLimit
-    ? { store: new FirestoreRateLimitStore(), passOnStoreError: true }
-    : {}),
+function clientRateLimitKey(req, bucket) {
+  const ip = resolveClientIp(req) || req.ip;
+  if (!ip || ip === 'unknown') return `${bucket}:unknown`;
+  return `${bucket}:${ipKeyGenerator(ip)}`;
+}
+
+function createApiRateLimiter({ max, bucket }) {
+  return rateLimit({
+    windowMs: 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests — please wait a minute before trying again.' },
+    keyGenerator: (req) => clientRateLimitKey(req, bucket),
+    ...(useFirestoreRateLimit
+      ? { store: new FirestoreRateLimitStore(), passOnStoreError: true }
+      : {}),
+  });
+}
+
+const apiLimiter = createApiRateLimiter({ max: apiRateLimitMax, bucket: 'llm' });
+
+const parsedShareRateMax = parseInt(String(process.env.SHARE_RATE_LIMIT_MAX ?? ''), 10);
+const shareRateLimitMax =
+  Number.isFinite(parsedShareRateMax) && parsedShareRateMax > 0
+    ? parsedShareRateMax
+    : IS_DEV
+      ? 30
+      : 15;
+const shareWriteLimiter = createApiRateLimiter({ max: shareRateLimitMax, bucket: 'share' });
+
+const parsedWriteRateMax = parseInt(String(process.env.WRITE_RATE_LIMIT_MAX ?? ''), 10);
+const writeRateLimitMax =
+  Number.isFinite(parsedWriteRateMax) && parsedWriteRateMax > 0
+    ? parsedWriteRateMax
+    : IS_DEV
+      ? 120
+      : 60;
+const writeApiLimiter = createApiRateLimiter({ max: writeRateLimitMax, bucket: 'write' });
+
+const parsedClientEventRateMax = parseInt(String(process.env.CLIENT_EVENT_RATE_LIMIT_MAX ?? ''), 10);
+const clientEventRateLimitMax =
+  Number.isFinite(parsedClientEventRateMax) && parsedClientEventRateMax > 0
+    ? parsedClientEventRateMax
+    : 100;
+const clientEventLimiter = createApiRateLimiter({
+  max: clientEventRateLimitMax,
+  bucket: 'client-event',
 });
 
 console.log(
-  '[rate-limit] AI routes only — max %s per %ss per visitor IP (API_RATE_LIMIT_MAX; CF-Connecting-IP key)',
+  '[rate-limit] AI routes max %s/min; share POST max %s/min; search-log max %s/min; client-event max %s/min (CF-Connecting-IP key)',
   apiRateLimitMax,
-  60,
+  shareRateLimitMax,
+  writeRateLimitMax,
+  clientEventRateLimitMax,
 );
 
 /** LLM-backed routes only — reads (featured, trending, analytics) do not share this bucket. */
@@ -288,18 +305,6 @@ app.post(
   }),
 );
 
-// Production: POST /api must declare an allowed Origin (blocks naive curl/Postman without Origin).
-// Does not stop clients that forge Origin; pairs with Turnstile on LLM routes.
-app.use((req, res, next) => {
-  if (IS_DEV) return next();
-  if (req.method !== 'POST' || !req.path.startsWith('/api')) return next();
-  const origin = req.get('Origin');
-  if (!isAllowedBrowserOrigin(origin, req)) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
-  next();
-});
-
 app.use(createRecordIpUsageMiddleware());
 
 app.use((req, res, next) => {
@@ -315,9 +320,20 @@ app.use('/api/deepen', requireTurnstile, deepenRouter);
 app.use('/api/trending', trendingRouter);
 app.use('/api/quiz', requireTurnstile, quizRouter);
 app.use('/api/recap', requireTurnstile, recapRouter);
-app.use('/api/share', shareRouter);
-app.use('/api/search-log', searchLogRouter);
-app.use('/api/client-event', clientEventRouter);
+app.use(
+  '/api/share',
+  (req, res, next) => {
+    if (req.method !== 'POST') return next();
+    return shareWriteLimiter(req, res, next);
+  },
+  (req, res, next) => {
+    if (req.method !== 'POST') return next();
+    return requireTurnstile(req, res, next);
+  },
+  shareRouter,
+);
+app.use('/api/search-log', writeApiLimiter, searchLogRouter);
+app.use('/api/client-event', clientEventLimiter, clientEventRouter);
 app.use('/api/compare', requireTurnstile, compareRouter);
 app.post('/api/followup', requireTurnstile, followupPostHandler);
 app.get('/api/affiliate-offers', affiliateOffersHandler);

@@ -42,6 +42,7 @@ import {
 import { useActionStatus } from './hooks/useActionStatus.js';
 import { useFeedbackBanner } from './hooks/useFeedbackBanner.js';
 import { errorKindFromError } from './lib/apiErrors.js';
+import { withTurnstilePayload, fetchWithTurnstile } from './lib/turnstile.js';
 import {
   buildExplorationHtml,
   downloadExplorationHtml,
@@ -1382,11 +1383,11 @@ export default function App() {
     showActionStatus('Creating share link…', { persist: true });
     try {
       const snap = snapshot();
-      const body = {
+      const body = await withTurnstilePayload({
         ...serializeShareSnap(snap, currentTopic),
         ...(shareId ? { id: shareId } : {}),
-      };
-      const res = await fetch('/api/share', {
+      });
+      const res = await fetchWithTurnstile('/api/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -1446,10 +1447,10 @@ export default function App() {
       try {
         const body = buildSharePostBodyFromSession(session);
         if (!body) throw new Error('empty session');
-        const res = await fetch('/api/share', {
+        const res = await fetchWithTurnstile('/api/share', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(await withTurnstilePayload(body)),
         });
         if (!res.ok) throw new Error('Share failed');
         const { id } = await res.json();

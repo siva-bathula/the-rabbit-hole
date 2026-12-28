@@ -16,7 +16,7 @@ copy .env.example .env
 
 ### Abuse protection (production)
 
-LLM routes (`/api/explore`, `/api/expand`, `/api/explain`, `/api/deepen`, `/api/quiz`, `/api/compare`, `/api/followup`) expect **Cloudflare Turnstile**:
+LLM routes (`/api/explore`, `/api/expand`, `/api/explain`, `/api/deepen`, `/api/quiz`, `/api/compare`, `/api/followup`) and **`POST /api/share`** expect **Cloudflare Turnstile**:
 
 - **Server:** set `TURNSTILE_SECRET_KEY` in `server/.env`. Without it in production, those routes return `503` until configured (or set `DISABLE_TURNSTILE=1` only if you intentionally accept open endpoints).
 - **Client:** set `VITE_TURNSTILE_SITE_KEY` in `client/.env` before `npm run build` so the SPA can mint tokens. Local dev can omit both keys; verification is skipped when no secret is set in development.
@@ -24,9 +24,9 @@ LLM routes (`/api/explore`, `/api/expand`, `/api/explain`, `/api/deepen`, `/api/
 
 - **Latency / sliding session:** The SPA exchanges one Turnstile widget token for a signed **`turnstileSession`** (`POST /api/turnstile/session`). Each successful AI response returns **`X-RH-Turnstile-Session`** so the browser can **slide** expiry without running Turnstile again until **idle** or **absolute max** lifetime is hit. Env: **`TURNSTILE_SESSION_SLIDE_SEC`** (seconds added per success; defaults like **`TURNSTILE_SESSION_TTL_SEC`**, default 600), **`TURNSTILE_SESSION_IDLE_SEC`** (default 1800), **`TURNSTILE_SESSION_MAX_ABS_SEC`** (default 86400). Tokens minted before sliding shipped only contain `{ exp }` (fixed window) until re-exchange. Optional **`TURNSTILE_SESSION_SECRET`** pins HMAC signing across deploys.
 
-All **`POST /api/*`** requests in production must send an **`Origin`** header that matches `ALLOWED_ORIGINS` (comma-separated) or the request host (same-site). **`localhost` origins are rejected in production** — local dev uses the Vite proxy to a local API only. Turnstile blocks most scripted abuse that spoofs `Origin`.
+In production, **`/api/*`** (except `/api/health`) must arrive on an allowlisted host (`ALLOWED_ORIGINS` plus Firebase defaults for `GCLOUD_PROJECT`). A present **`Origin`** must be a full match (`https` + host + port) against that list, or the exact request origin on an allowlisted host. **`POST /api/*`** must send an allowed **`Origin`**. **`Sec-Fetch-Site: cross-site`** is rejected. **`localhost` origins are rejected on public production hosts.** Loopback requests to a local `npm start` process are still allowed so you can smoke-test the production build. Local Vite dev uses the proxy to a local API only. Turnstile blocks most scripted abuse that spoofs `Origin`.
 
-**Rate limits:** **LLM routes only** (`explore`, `expand`, `explain`, `deepen`, `quiz`, `compare`, `followup`) — default **40 requests per minute per visitor IP** (`API_RATE_LIMIT_MAX`; keyed on **`CF-Connecting-IP`** behind Cloudflare). Reads (`featured`, `trending`, `client-event`, etc.) are not counted. Shared Firestore counter in production by default.
+**Rate limits:** **LLM routes** (`explore`, `expand`, `explain`, `deepen`, `quiz`, `compare`, `followup`) — default **40 requests per minute per visitor IP** (`API_RATE_LIMIT_MAX`; keyed on **`CF-Connecting-IP`** behind Cloudflare). **`POST /api/share`** defaults to **15/min** (`SHARE_RATE_LIMIT_MAX`). **`POST /api/search-log`** defaults to **60/min** (`WRITE_RATE_LIMIT_MAX`). **`POST /api/client-event`** defaults to **100/min** (`CLIENT_EVENT_RATE_LIMIT_MAX`). Reads (`featured`, `trending`, share GET, etc.) are not counted. Shared Firestore counter in production by default.
 
 **Rate-limit Firestore growth:** Each client IP gets a document in `api_rate_limits`. Every hit refreshes `expireAt` (~1 day after last request). The server runs a periodic job (default every 6 hours) that deletes documents where **`expireAt` ≤ now**. Disable with `RATE_LIMIT_CLEANUP_ENABLED=0`; interval via `RATE_LIMIT_CLEANUP_INTERVAL_MS` (minimum 60000).
 

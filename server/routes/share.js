@@ -19,6 +19,7 @@ function makeId(len = 8) {
 // Body: { id?, topic, graphData, rootLabel, expandedNodes, parentLabelOf, originalPosition }
 // If id is provided, upserts that document (stable link). Otherwise creates a new one.
 // Returns: { id }
+// Production: Turnstile + share write rate limit are applied in index.js.
 router.post('/', async (req, res) => {
   const {
     id: existingId,
