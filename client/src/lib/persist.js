@@ -113,7 +113,15 @@ export function deserializeStoredSnap(raw) {
 
 // ─── Live graph ───────────────────────────────────────────────────────────────
 
-export function saveLive({ snap, topic, mode, activeSessionId, shareId, explorationPathIds }) {
+export function saveLive({
+  snap,
+  topic,
+  mode,
+  activeSessionId,
+  shareId,
+  explorationPathIds,
+  luckyExploration = false,
+}) {
   if (!snap.graphData.nodes.length) return { ok: true };
   const path = Array.isArray(explorationPathIds) ? explorationPathIds : [];
   const payloadFull = {
@@ -123,6 +131,7 @@ export function saveLive({ snap, topic, mode, activeSessionId, shareId, explorat
     activeSessionId: activeSessionId ?? null,
     shareId: shareId ?? null,
     explorationPathIds: path,
+    luckyExploration: Boolean(luckyExploration),
   };
   const payloadSlim = {
     ...serializeSnapSlim(snap),
@@ -131,6 +140,7 @@ export function saveLive({ snap, topic, mode, activeSessionId, shareId, explorat
     activeSessionId: activeSessionId ?? null,
     shareId: shareId ?? null,
     explorationPathIds: path,
+    luckyExploration: Boolean(luckyExploration),
   };
   try {
     localStorage.setItem(KEYS.LIVE, JSON.stringify(payloadFull));
@@ -165,6 +175,7 @@ export function loadLive() {
       activeSessionId: raw.activeSessionId ?? null,
       shareId: raw.shareId ?? null,
       explorationPathIds: Array.isArray(raw.explorationPathIds) ? raw.explorationPathIds : [],
+      luckyExploration: Boolean(raw.luckyExploration),
     };
   } catch {
     return null;

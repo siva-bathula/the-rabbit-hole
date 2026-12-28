@@ -70,6 +70,12 @@ import {
   getFeaturedExplorationSnap,
 } from './lib/featuredExploration.js';
 import { fetchFeaturedArchive, fetchFeaturedToday } from './lib/featuredApi.js';
+import {
+  clearLuckyExploreQuery,
+  fetchLuckyExploration,
+  findLuckySession,
+  isLuckyExploreRequest,
+} from './lib/luckyExploration.js';
 import { parseFeaturedPathname } from './lib/featuredConstants.js';
 import { explainModeLabel } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
@@ -101,6 +107,7 @@ function buildSession(
   shareId = null,
   explorationPathIds = [],
   featuredDateKey = null,
+  luckyExploration = false,
 ) {
   const primary = graphPrimaryRootId(snap.graphData.nodes);
   const previewNodes = snap.graphData.nodes
@@ -120,6 +127,7 @@ function buildSession(
     previewNodes,
     shareId: shareId || null,
     featuredDateKey: featuredDateKey || null,
+    luckyExploration: Boolean(luckyExploration),
     explorationPathIds: [...path],
     // full restorable state
     graphData: snap.graphData,
@@ -606,6 +614,7 @@ export default function App() {
   const restoredRef = useRef(false);
   /** IST date key when the live graph came from featured (today or archive); cleared on new search. */
   const currentFeaturedDateKeyRef = useRef(null);
+  const currentLuckyRef = useRef(false);
   const graphViewRef = useRef(null);
   const persistLive = useCallback(() => {
     if (!restoredRef.current) return;
@@ -618,6 +627,7 @@ export default function App() {
       activeSessionId,
       shareId,
       explorationPathIds: pathIds,
+      luckyExploration: currentLuckyRef.current,
     });
   }, [snapshot, currentTopic, mode, activeSessionId, shareId, pathIds]);
 
@@ -738,6 +748,7 @@ export default function App() {
       shareId,
       pathIds,
       currentFeaturedDateKeyRef.current,
+      currentLuckyRef.current,
     );
     const aid = activeSessionIdRef.current;
     let resolvedActiveId = aid;
@@ -799,6 +810,7 @@ export default function App() {
     (saved, dateKey, statusMessage, source) => {
       restoredRef.current = true;
       currentFeaturedDateKeyRef.current = dateKey;
+      currentLuckyRef.current = false;
       restore({
         graphData: saved.graphData,
         expandedNodes: saved.expandedNodes,
@@ -888,6 +900,7 @@ export default function App() {
       : FEATURED_EXPLORATION_PATH;
 
     currentFeaturedDateKeyRef.current = useApi ? featuredToday?.dateKey || null : null;
+    currentLuckyRef.current = false;
 
     if (!useApi && featuredToday?.meta?.title && featuredToday.ready === false) {
       showActionStatus('Today’s map is still preparing — opening the sample exploration');
@@ -944,6 +957,7 @@ export default function App() {
       if (!data?.ready || !data.snapshot?.graphData?.nodes?.length) return;
 
       currentFeaturedDateKeyRef.current = data.dateKey || null;
+      currentLuckyRef.current = false;
 
       const viewMode = loadMode();
       saveMode(viewMode);
@@ -1019,6 +1033,7 @@ export default function App() {
   const openSampleExploration = useCallback(() => {
     if (!guidedTourDone && !mandatoryTourLaunchRef.current) return;
     currentFeaturedDateKeyRef.current = null;
+    currentLuckyRef.current = false;
     const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
     saveMode(viewMode);
     setMode(viewMode);
@@ -1050,6 +1065,88 @@ export default function App() {
     setSelectedNode,
     setGraphInteractionEpoch,
     guidedTourDone,
+  ]);
+
+  const openLuckyExploration = useCallback(async () => {
+    clearLuckyExploreQuery();
+    saveMode('slow');
+    setMode('slow');
+    currentFeaturedDateKeyRef.current = null;
+    currentLuckyRef.current = true;
+
+    const saved = findLuckySession(sessions);
+    if (saved) {
+      restoredRef.current = true;
+      restore({
+        graphData: saved.graphData,
+        expandedNodes: saved.expandedNodes,
+        rootLabel: saved.rootLabel,
+        sessionTopic: saved.topic || '',
+        parentLabelOf: saved.parentLabelOf,
+        originalPosition: saved.originalPosition,
+        explanationCache: saved.explanationCache,
+        expandDataCache: saved.expandDataCache,
+        groundingContext: saved.groundingContext || '',
+        comparisonSubjects: saved.comparisonSubjects ?? null,
+        comparisonAlignment: saved.comparisonAlignment ?? null,
+      });
+      const restoredPath = filterPathToGraph(
+        saved.explorationPathIds,
+        saved.graphData.nodes,
+      );
+      replacePath(restoredPath);
+      queueSessionResume(restoredPath, saved.graphData.nodes);
+      setCurrentTopic(saved.topic);
+      setPhase('graph');
+      setActiveSessionId(saved.id);
+      setShareId(saved.shareId || null);
+      setSelectedNode(null);
+      setAppSurface('home');
+      setGraphInteractionEpoch((n) => n + 1);
+      commitSessions((prev) =>
+        prev.map((s) =>
+          s.id === saved.id ? { ...s, lastUsedAt: Date.now(), mode: 'slow' } : s,
+        ),
+      );
+      showActionStatus('I’m Lucky — continuing your saved exploration');
+      return;
+    }
+
+    try {
+      const data = await fetchLuckyExploration();
+      const snap = deserializeStoredSnap(data.snapshot);
+      resetSessionPath();
+      restoredRef.current = true;
+      restore(snap);
+      setShareId(null);
+      setCurrentTopic(data.topic);
+      const luckyPath = filterPathToGraph(
+        data.explorationPathIds || [],
+        snap.graphData.nodes,
+      );
+      replacePath(luckyPath);
+      queueSessionResume(luckyPath, snap.graphData.nodes);
+      setPhase('graph');
+      setActiveSessionId(null);
+      setSelectedNode(null);
+      setAppSurface('home');
+      setGraphInteractionEpoch((n) => n + 1);
+      showActionStatus('I’m Lucky — Slow Burn with every topic loaded');
+    } catch (err) {
+      currentLuckyRef.current = false;
+      console.error('[lucky] open failed:', err);
+      showActionStatus('Could not open I’m Lucky');
+    }
+  }, [
+    sessions,
+    restore,
+    resetSessionPath,
+    replacePath,
+    queueSessionResume,
+    commitSessions,
+    showActionStatus,
+    setSelectedNode,
+    setGraphInteractionEpoch,
   ]);
 
   const beginMandatoryTour = useCallback(() => {
@@ -1158,6 +1255,12 @@ export default function App() {
       return;
     }
 
+    if (isLuckyExploreRequest()) {
+      restoredRef.current = true;
+      void openLuckyExploration();
+      return;
+    }
+
     const topicFromLearn = claimLearnTopicForExplore();
     if (topicFromLearn) {
       restoredRef.current = true;
@@ -1165,6 +1268,7 @@ export default function App() {
       setPhase('search');
       logSearchStart({ query: topicFromLearn, source: 'learn_guide' });
       currentFeaturedDateKeyRef.current = null;
+      currentLuckyRef.current = false;
       setPrefillTopic('');
       setCurrentTopic(topicFromLearn);
       resetSessionPath();
@@ -1203,6 +1307,7 @@ export default function App() {
       setPhase('graph');
       if (saved.activeSessionId) setActiveSessionId(saved.activeSessionId);
       if (saved.shareId) setShareId(saved.shareId);
+      currentLuckyRef.current = Boolean(saved.luckyExploration);
       setGraphInteractionEpoch((n) => n + 1);
     }
     restoredRef.current = true;
@@ -1223,6 +1328,7 @@ export default function App() {
       shareId,
       pathIds,
       currentFeaturedDateKeyRef.current,
+      currentLuckyRef.current,
     );
     const aid = activeSessionIdRef.current;
     let resolvedActiveId = aid;
@@ -1253,6 +1359,7 @@ export default function App() {
         shareId,
         pathIds,
         currentFeaturedDateKeyRef.current,
+        currentLuckyRef.current,
       );
       commitSessions((prev) =>
         prev.map((s) =>
@@ -1264,6 +1371,7 @@ export default function App() {
     }
 
     currentFeaturedDateKeyRef.current = target.featuredDateKey || null;
+    currentLuckyRef.current = Boolean(target.luckyExploration);
 
     restore({
       graphData: target.graphData,
@@ -1572,6 +1680,7 @@ export default function App() {
         shareId,
         pathIds,
         currentFeaturedDateKeyRef.current,
+        currentLuckyRef.current,
       );
       commitSessions((prev) => {
         if (activeSessionId) {
@@ -1588,6 +1697,7 @@ export default function App() {
       });
     }
     currentFeaturedDateKeyRef.current = null;
+    currentLuckyRef.current = false;
     setSelectedNode(null);
     setPrefillTopic(nodeTopic);
     reset();
@@ -1661,6 +1771,7 @@ export default function App() {
       const fromTrending = typeof input === 'object' && Boolean(input.fromTrending);
       saveToHistory(displayLabel);
       currentFeaturedDateKeyRef.current = null;
+      currentLuckyRef.current = false;
       setPrefillTopic('');
       setCurrentTopic(query);
       resetSessionPath();
@@ -1708,6 +1819,7 @@ export default function App() {
           shareId,
           pathIds,
           currentFeaturedDateKeyRef.current,
+          currentLuckyRef.current,
         );
         commitSessions((prev) => {
           if (activeSessionId) {
@@ -1724,6 +1836,7 @@ export default function App() {
         });
       }
       currentFeaturedDateKeyRef.current = null;
+      currentLuckyRef.current = false;
       setSelectedNode(null);
       setPrefillTopic('');
       trackInteraction('session_recap_explore_next', { query: query.slice(0, 80) });
@@ -1763,6 +1876,7 @@ export default function App() {
         trackInteraction('search_restore', { source: 'recent_chip' });
         saveToHistory(trimmed);
         currentFeaturedDateKeyRef.current = null;
+        currentLuckyRef.current = false;
         setPrefillTopic('');
         switchToSession(saved.id);
         showActionStatus(
@@ -1939,6 +2053,7 @@ export default function App() {
         shareId,
         pathIds,
         currentFeaturedDateKeyRef.current,
+        currentLuckyRef.current,
       );
       commitSessions((prev) => {
         if (activeSessionId) {
@@ -1955,6 +2070,7 @@ export default function App() {
       });
     }
     currentFeaturedDateKeyRef.current = null;
+    currentLuckyRef.current = false;
     clearLive(); // user explicitly left — don't auto-restore this graph
     reset();
     resetSessionPath();
@@ -2025,6 +2141,7 @@ export default function App() {
         );
       }
       currentFeaturedDateKeyRef.current = null;
+      currentLuckyRef.current = false;
       clearLive();
       reset();
       resetSessionPath();

@@ -86,7 +86,7 @@ export function applyLearnGuideCtaLinks(rawHtml, urlPath) {
   const guide = LEARN_GUIDES.find((g) => g.href === path);
   if (!guide) return rawHtml;
   const topic = guide.exploreTopic ?? guide.label;
-  const href = buildLearnExploreHref(topic);
+  const href = guide.exploreHref || buildLearnExploreHref(topic);
   // Match full opening tag — do not use href="[^"]*" (breaks on apostrophes in stale HTML).
   return rawHtml.replace(
     /<a class="learn-cta"[^>]*>/g,

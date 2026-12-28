@@ -32,4 +32,10 @@ export const LEARN_GUIDES = [
   { href: '/learn/how-electric-vehicles-work.html', label: 'How electric vehicles work' },
   { href: '/learn/indias-upi-how-instant-payments-work.html', label: "India's UPI: how instant payments work" },
   { href: '/learn/how-misinformation-spreads-online.html', label: 'How misinformation spreads online' },
+  {
+    href: '/learn/investment-options-for-indians.html',
+    label: 'Investment Options for Indians',
+    exploreTopic: 'Investment Options for Indians',
+    exploreHref: '/?lucky=1',
+  },
 ];

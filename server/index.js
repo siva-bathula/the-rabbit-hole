@@ -19,6 +19,8 @@ import searchLogRouter from './routes/searchLog.js';
 import clientEventRouter from './routes/clientEvent.js';
 import compareRouter from './routes/compare.js';
 import featuredRouter from './routes/featured.js';
+import { luckyExplorationHandler } from './routes/lucky.js';
+import { loadLuckyExplorationFromDisk } from './lib/luckyExplorationCache.js';
 import { followupPostHandler } from './routes/followup.js';
 import { affiliateOffersHandler } from './routes/affiliateOffers.js';
 import { startTrendingRefresh } from './services/trending.js';
@@ -338,6 +340,7 @@ app.use('/api/compare', requireTurnstile, compareRouter);
 app.post('/api/followup', requireTurnstile, followupPostHandler);
 app.get('/api/affiliate-offers', affiliateOffersHandler);
 app.use('/api/featured', featuredRouter);
+app.get('/api/lucky', luckyExplorationHandler);
 app.get('/api/health', (req, res) => {
   if (req.query.featuredEnsure === '1') {
     void proactiveFeaturedEnsureForToday();
@@ -477,6 +480,11 @@ const server = app.listen(PORT, () => {
   // Warm the cache immediately, then refresh every 30 minutes
   startTrendingRefresh();
   startFeaturedLifecycle();
+  try {
+    loadLuckyExplorationFromDisk();
+  } catch {
+    /* logged in loader */
+  }
   if (useFirestoreRateLimit) startRateLimitFirestoreCleanup();
   startLlmMetrics();
   console.log(
