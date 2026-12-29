@@ -236,10 +236,15 @@ export async function readApiJson(res) {
   }
 }
 
+function turnstileClientEnabled() {
+  if (import.meta.env.VITE_DISABLE_TURNSTILE === '1') return false;
+  return Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim());
+}
+
 /** Adds `turnstileSession` when Turnstile + session exchange are configured (amortizes widget latency). */
 export async function withTurnstilePayload(payload) {
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
-  if (!siteKey) return payload;
+  if (!turnstileClientEnabled()) return payload;
   const session = await ensureRhTurnstileSession(siteKey);
   return { ...payload, turnstileSession: session };
 }

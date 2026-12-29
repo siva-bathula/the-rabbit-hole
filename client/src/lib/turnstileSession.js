@@ -58,15 +58,26 @@ export function captureRhTurnstileSessionFromResponse(res) {
   if (t?.trim()) writeStored(t.trim());
 }
 
-async function mintSession(siteKey) {
-  const { getTurnstileToken } = await import('./turnstile.js');
-  const tsToken = await getTurnstileToken(siteKey);
+async function exchangeTurnstileSession(body) {
   const res = await fetch('/api/turnstile/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ turnstileToken: tsToken }),
+    body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
+  return { res, data };
+}
+
+async function mintSession(siteKey) {
+  // Server may skip widget verify (DISABLE_TURNSTILE or dev without secret) — avoid waiting on Cloudflare.
+  let { res, data } = await exchangeTurnstileSession({});
+
+  if (res.status === 400 && /turnstileToken/i.test(String(data?.error || ''))) {
+    const { getTurnstileToken } = await import('./turnstile.js');
+    const tsToken = await getTurnstileToken(siteKey);
+    ({ res, data } = await exchangeTurnstileSession({ turnstileToken: tsToken }));
+  }
+
   if (!res.ok) {
     throw new Error(data.error || 'Could not establish verification session');
   }
@@ -102,6 +113,7 @@ export async function ensureRhTurnstileSession(siteKey) {
 
 /** Warm session after load so the first exploration skips Turnstile wait when possible. */
 export function prefetchRhTurnstileSession() {
+  if (import.meta.env.VITE_DISABLE_TURNSTILE === '1') return Promise.resolve();
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
   if (!siteKey) return Promise.resolve();
   return ensureRhTurnstileSession(siteKey).catch(() => {});

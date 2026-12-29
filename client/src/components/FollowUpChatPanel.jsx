@@ -23,6 +23,7 @@ export default function FollowUpChatPanel({
   getFollowUpLeafId,
   onStartNewExploration,
   onPersist,
+  initialQuestion = '',
 }) {
   const { nodes, links } = graphData;
   const { branchAnchorId, anchorLabel } = getFollowUpBranchAnchor(triggerNode, nodes);
@@ -38,6 +39,10 @@ export default function FollowUpChatPanel({
   const lastQuestionRef = useRef('');
 
   const thread = collectFollowUpMessages(nodes, links, branchAnchorId);
+
+  useEffect(() => {
+    setInput(initialQuestion || '');
+  }, [triggerNode?.id, initialQuestion]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

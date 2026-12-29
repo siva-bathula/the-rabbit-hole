@@ -153,12 +153,18 @@ const Graph = forwardRef(function Graph(
     heightOverride = null,
     backgroundColor = '#07070f',
     colorTheme = 'dark',
+    focusModeActive = false,
+    focusHighlightIds = null,
   },
   ref,
 ) {
   const palette = useMemo(() => getGraphCanvasPalette(colorTheme), [colorTheme]);
   const fgRef = useRef(null);
   const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
+  const focusSet = useMemo(
+    () => (focusHighlightIds instanceof Set ? focusHighlightIds : null),
+    [focusHighlightIds],
+  );
   /** react-force-graph-2d ref does not expose graphData(); use React props via ref for lookups. */
   const graphDataRef = useRef(graphData);
   graphDataRef.current = graphData;
@@ -536,6 +542,11 @@ const Graph = forwardRef(function Graph(
       // Skip drawing until the force simulation has assigned finite coordinates
       if (!isFinite(node.x) || !isFinite(node.y)) return;
 
+      const focusDimmed =
+        focusModeActive && focusSet && !focusSet.has(node.id);
+      ctx.save();
+      if (focusDimmed) ctx.globalAlpha = 0.28;
+
       const r = getNodeRadius(node);
       const color = getNodeColor(node, selectedNode, expandedNodes, replayVisual, palette);
       const isExpanding = !replayVisual && node.id === expandingNodeId;
@@ -640,8 +651,19 @@ const Graph = forwardRef(function Graph(
           : compact;
       ctx.fillText(labelText, node.x, node.y + r + 4 / globalScale);
       ctx.restore();
+      ctx.restore();
     },
-    [selectedNode, expandedNodes, expandingNodeId, isMobile, replayVisual, readSet, palette]
+    [
+      selectedNode,
+      expandedNodes,
+      expandingNodeId,
+      isMobile,
+      replayVisual,
+      readSet,
+      palette,
+      focusModeActive,
+      focusSet,
+    ]
   );
 
   const nodeById = useCallback(
@@ -710,6 +732,19 @@ const Graph = forwardRef(function Graph(
 
   const replayLocked = Boolean(replayVisual);
 
+  const paintLink = useCallback(
+    (link) => {
+      if (replayLocked) return palette.linkDim;
+      if (focusModeActive && focusSet) {
+        const s = typeof link.source === 'object' ? link.source.id : link.source;
+        const t = typeof link.target === 'object' ? link.target.id : link.target;
+        if (!focusSet.has(s) || !focusSet.has(t)) return palette.linkDim;
+      }
+      return palette.link;
+    },
+    [replayLocked, palette, focusModeActive, focusSet],
+  );
+
   const replayNodeLabel = useCallback(
     (n) => {
       if (!replayVisual?.pathSet?.has(n.id)) return '';
@@ -749,7 +784,7 @@ const Graph = forwardRef(function Graph(
       nodePointerAreaPaint={paintPointerArea}
       nodeLabel={replayVisual ? replayNodeLabel : mainGraphNodeLabel}
       onNodeClick={replayLocked ? () => {} : onNodeClick}
-      linkColor={() => (replayLocked ? palette.linkDim : palette.link)}
+      linkColor={paintLink}
       linkWidth={replayLocked ? 0.8 : 1.8}
       linkDirectionalParticles={replayLocked ? 0 : 2}
       linkDirectionalParticleWidth={2}

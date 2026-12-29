@@ -321,6 +321,12 @@ export function useSlowBurn({
   const canGoNext =
     state.slowQueue.length > 0 && state.slowIndex < state.slowQueue.length - 1;
 
+  const nextNodeId = canGoNext ? state.slowQueue[state.slowIndex + 1] : null;
+  const nextNode =
+    nextNodeId != null
+      ? graphData.nodes.find((n) => n.id === nextNodeId) ?? null
+      : null;
+
   const canGoBack = state.levelStack.length > 0;
 
   const isExpanding = !!pendingExpandRef.current || !!expandingNodeId;
@@ -390,6 +396,7 @@ export function useSlowBurn({
     jumpToNode,
     isAtEnd,
     canGoNext,
+    nextNode,
     isLevelComplete,
     canGoBack,
     canGoDeeper,

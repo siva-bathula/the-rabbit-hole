@@ -404,9 +404,11 @@ export function loadPreloadRingEnabled() {
       localStorage.setItem(KEYS.MODE, 'fast');
       localStorage.setItem(KEYS.PRELOAD_RING, '1');
     }
-    return localStorage.getItem(KEYS.PRELOAD_RING) === '1';
+    const stored = localStorage.getItem(KEYS.PRELOAD_RING);
+    if (stored === null) return true;
+    return stored === '1';
   } catch {
-    return false;
+    return true;
   }
 }
 

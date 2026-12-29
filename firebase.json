@@ -1,17 +1,40 @@
 {
-  "hosting": {
-    "public": "public",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [{
-      "source": "**",
-      "run": {
-        "serviceId": "the-rabbit-hole",
-        "region": "asia-south1" 
-      }
-    }]
-  }
+  "hosting": [
+    {
+      "target": "production",
+      "public": "public",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "run": {
+            "serviceId": "the-rabbit-hole",
+            "region": "asia-south1"
+          }
+        }
+      ]
+    },
+    {
+      "target": "sandbox",
+      "public": "public",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "run": {
+            "serviceId": "the-rabbit-hole-sandbox",
+            "region": "asia-south1"
+          }
+        }
+      ]
+    }
+  ]
 }

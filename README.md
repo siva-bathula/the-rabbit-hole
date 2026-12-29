@@ -96,15 +96,25 @@ Express serves the React SPA at `/` and the API at `/api/*` — one process, one
 
 Home (`/`), Featured (`/featured`), and learn guides inject **JSON-LD** (`WebSite`, `Organization`, `BreadcrumbList`, `Article` / `CollectionPage`, `ItemList` on the archive). Validate with [Google Rich Results Test](https://search.google.com/test/rich-results) after deploy.
 
+### Sandbox (test branch on Firebase)
+
+Parallel stack: Cloud Run **`the-rabbit-hole-sandbox`** + Hosting site **`therabbithole-sandbox`**. Step-by-step setup and deploy commands: **[docs/sandbox-deploy.md](docs/sandbox-deploy.md)**.
+
+```bash
+chmod +x scripts/deploy-sandbox.sh
+./scripts/deploy-sandbox.sh
+```
+
 ### Deploy to Cloud Run (required for code changes)
 
-Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container.
+Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container. With multiple Hosting targets, deploy production explicitly: `firebase deploy --only hosting:production`.
 
 **Site verification** (e.g. `BingSiteAuth.xml`): keep a copy under repo `public/` (Firebase static) **and** `client/public/` (Vite → `server/public/` + allowlist in `server/index.js`). After adding a file, run hosting deploy and/or Cloud Run deploy so production returns 200.
 
 ```bash
 chmod +x scripts/deploy-cloud-run.sh
 ./scripts/deploy-cloud-run.sh
+firebase deploy --only hosting:production --project therabbithole-491011
 ```
 
 After deploy, confirm the live revision (not an old cached shell):

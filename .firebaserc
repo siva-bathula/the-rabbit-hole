@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "therabbithole-491011"
-  }
+  },
+  "targets": {
+    "therabbithole-491011": {
+      "hosting": {
+        "production": [
+          "therabbithole-491011"
+        ],
+        "sandbox": [
+          "therabbithole-sandbox"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

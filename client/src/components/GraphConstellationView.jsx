@@ -1,0 +1,331 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
+import {
+  boundsForLayoutNodes,
+  computeRadialConstellationLayout,
+} from '../lib/layoutRadialConstellation.js';
+
+const MIN_ZOOM = 0.48;
+const MAX_ZOOM = 1.45;
+
+const GraphConstellationView = forwardRef(function GraphConstellationView(
+  {
+    graphData,
+    selectedNode,
+    expandedNodes,
+    onNodeClick,
+    readNodeIds = [],
+    cameraFocusNodeId = null,
+    onCameraFocusApplied,
+    backgroundColor = '#F4F3EF',
+    colorTheme = 'light',
+    focusModeActive = false,
+    focusHighlightIds = null,
+    graphSessionKey = 0,
+  },
+  ref,
+) {
+  const viewportRef = useRef(null);
+  const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
+  const [size, setSize] = useState({ width: 800, height: 600 });
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(0.85);
+  const dragRef = useRef(null);
+
+  const layout = useMemo(
+    () =>
+      computeRadialConstellationLayout({
+        graphData,
+        expandedNodes,
+        focusModeActive,
+        focusHighlightIds,
+      }),
+    [graphData, expandedNodes, focusModeActive, focusHighlightIds],
+  );
+
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+
+  const isDark = colorTheme === 'dark';
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    });
+    ro.observe(el);
+    setSize({ width: el.clientWidth, height: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+
+  const applyFit = useCallback(
+    (nodeFilter = null, targetZoomCap = 0.92) => {
+      const { nodes } = layoutRef.current;
+      const filtered = nodeFilter ? nodes.filter(nodeFilter) : nodes;
+      const bounds = boundsForLayoutNodes(filtered);
+      if (!bounds) return;
+      const vw = Math.max(320, size.width - 110);
+      const vh = Math.max(320, size.height - 105);
+      const bw = Math.max(200, bounds.maxX - bounds.minX);
+      const bh = Math.max(200, bounds.maxY - bounds.minY);
+      const nextZoom = Math.min(
+        targetZoomCap,
+        Math.max(MIN_ZOOM, Math.min(vw / bw, vh / bh)),
+      );
+      setZoom(nextZoom);
+      setPan({ x: -bounds.cx * nextZoom, y: -bounds.cy * nextZoom });
+    },
+    [size.width, size.height],
+  );
+
+  useEffect(() => {
+    if (graphData.nodes.length > 0) {
+      applyFit(null, 0.92);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refit only on new exploration session
+  }, [graphSessionKey]);
+
+  useEffect(() => {
+    if (!cameraFocusNodeId) return;
+    applyFit((n) => n.focused || n.id === cameraFocusNodeId, 0.95);
+    onCameraFocusApplied?.();
+  }, [cameraFocusNodeId, applyFit, onCameraFocusApplied]);
+
+  const expandedCount = expandedNodes?.size ?? 0;
+  useEffect(() => {
+    if (expandedCount > 0 && focusModeActive) {
+      applyFit((n) => n.focused, 0.9);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refit when branches expand in focus mode
+  }, [expandedCount]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      zoomToFit: (_duration, _padding) => applyFit(null, 0.92),
+      zoomToFitNodeIds: (nodeIds, _duration, _padding) => {
+        if (!nodeIds?.length) return;
+        const set = new Set(nodeIds);
+        applyFit((n) => set.has(n.id), 0.95);
+      },
+      focusNodeId: (nodeId) => {
+        if (!nodeId) return;
+        applyFit((n) => n.id === nodeId || n.focused, 1.05);
+      },
+      zoomByFactor: (factor) => {
+        if (!factor) return;
+        setZoom((z) =>
+          Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * factor)),
+        );
+      },
+      centerOnNodeId: (nodeId) => {
+        const ln = layoutRef.current.nodes.find((n) => n.id === nodeId);
+        if (!ln) return;
+        setPan({ x: -ln.x * zoom, y: -ln.y * zoom });
+      },
+      replayStabilizeCamera: () => {},
+    }),
+    [applyFit, zoom],
+  );
+
+  const onPointerDown = (e) => {
+    if (e.target.closest('.rh-constellation-node')) return;
+    dragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+  };
+
+  const onPointerMove = (e) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.x;
+    const dy = e.clientY - dragRef.current.y;
+    setPan({
+      x: dragRef.current.panX + dx,
+      y: dragRef.current.panY + dy,
+    });
+  };
+
+  const onPointerUp = () => {
+    dragRef.current = null;
+  };
+
+  const onWheel = (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.92 : 1.08;
+    setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * delta)));
+  };
+
+  const edgeStroke = (focused) =>
+    focused ? (isDark ? '#A78BFA' : '#7C3AED') : isDark ? '#475569' : '#94A3B8';
+
+  return (
+    <div
+      ref={viewportRef}
+      className="absolute inset-0 overflow-hidden rh-graph-dots cursor-grab active:cursor-grabbing"
+      style={{ backgroundColor }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerLeave={onPointerUp}
+      onWheel={onWheel}
+      role="application"
+      aria-label="Topic map"
+    >
+      <div
+        className="rh-constellation-world absolute top-1/2 left-1/2 w-0 h-0 rh-constellation-world-transition"
+        style={{
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+        }}
+      >
+        <svg className="absolute overflow-visible pointer-events-none" width={1} height={1}>
+          {layout.edges.map((e) => {
+            const mx = (e.x1 + e.x2) / 2;
+            const my = (e.y1 + e.y2) / 2;
+            const dx = e.x2 - e.x1;
+            const dy = e.y2 - e.y1;
+            const qx = mx - dy * 0.08;
+            const qy = my + dx * 0.08;
+            return (
+              <path
+                key={e.id}
+                d={`M ${e.x1} ${e.y1} Q ${qx} ${qy} ${e.x2} ${e.y2}`}
+                fill="none"
+                stroke={e.focused ? edgeStroke(true) : edgeStroke(false)}
+                strokeWidth={e.thick ? 2.4 : e.isSub ? 1.8 : 1.75}
+                strokeOpacity={e.focused ? (e.isSub ? 0.68 : 0.82) : 0.22}
+              />
+            );
+          })}
+        </svg>
+
+        {layout.nodes.map((ln) => {
+          const isSelected = selectedNode?.id === ln.id;
+          const isRead = readSet.has(ln.id);
+          const dimClass = ln.focused ? '' : 'rh-constellation-dim';
+          const isRoot = isPrimaryGraphRoot(ln.id);
+          if (isRoot) {
+            return (
+              <button
+                key={ln.id}
+                type="button"
+                className={`rh-constellation-node rh-constellation-node-root z-20 px-5 py-3 rounded-2xl bg-brand-50 dark:bg-[#221A3A] text-slate-900 dark:text-white shadow-lg border-2 max-w-[230px] text-center ${dimClass} ${
+                  isSelected
+                    ? 'ring-4 ring-brand-500/35 border-brand-600'
+                    : 'ring-4 ring-brand-500/15 border-brand-400/80 dark:border-brand-500/60'
+                }`}
+                style={{ left: ln.x, top: ln.y }}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onNodeClick?.(ln.node);
+                }}
+              >
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-300">
+                  Root topic
+                </p>
+                <p className="text-sm font-extrabold leading-snug mt-0.5 line-clamp-3">
+                  {ln.label}
+                </p>
+              </button>
+            );
+          }
+
+          if (ln.kind === 'branch') {
+            return (
+              <div
+                key={ln.id}
+                role="button"
+                tabIndex={0}
+                className={`rh-constellation-node z-15 flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-[#1A1927] border shadow-md max-w-[215px] ${dimClass} ${
+                  isSelected
+                    ? 'ring-2 ring-brand-600 border-brand-500 shadow-lg'
+                    : 'border-slate-200/90 dark:border-slate-700 hover:border-brand-400'
+                }`}
+                style={{ left: ln.x, top: ln.y }}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onNodeClick?.(ln.node);
+                }}
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    onNodeClick?.(ln.node);
+                  }
+                }}
+              >
+                {isRead ? (
+                  <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    ✓
+                  </span>
+                ) : (
+                  <span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-slate-400 dark:border-slate-500 shrink-0" />
+                )}
+                <span className="text-xs font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                  {ln.label}
+                </span>
+                {ln.childCount > 0 ? (
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-lg text-[10px] font-bold shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                    +{ln.childCount}
+                  </span>
+                ) : null}
+              </div>
+            );
+          }
+
+          return (
+            <div
+              key={ln.id}
+              role="button"
+              tabIndex={0}
+              className={`rh-constellation-node z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border max-w-[175px] ${dimClass} ${
+                isSelected
+                  ? 'ring-2 ring-brand-600 border-brand-500 shadow-lg bg-brand-50 dark:bg-brand-600/25'
+                  : 'border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-[#181724] shadow-sm hover:border-brand-400'
+              }`}
+              style={{ left: ln.x, top: ln.y }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onNodeClick?.(ln.node);
+              }}
+              onKeyDown={(ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                  ev.preventDefault();
+                  onNodeClick?.(ln.node);
+                }
+              }}
+            >
+              {isRead ? (
+                <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[9px] font-bold flex items-center justify-center shrink-0">
+                  ✓
+                </span>
+              ) : (
+                <span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-slate-400 dark:border-slate-500 shrink-0" />
+              )}
+              <span className="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">
+                {ln.label}
+              </span>
+              {ln.childCount > 0 ? (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  +{ln.childCount}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
+export default GraphConstellationView;
+
+export function shouldUseConstellationView(graphData) {
+  const rootId = graphPrimaryRootId(graphData?.nodes || []);
+  return rootId !== 'meta_root';
+}
