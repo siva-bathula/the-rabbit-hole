@@ -1,6 +1,16 @@
 /** Cloudflare Turnstile — serialized token minting for AI POST bodies (widget type: Invisible in dashboard). */
 
 import { captureRhTurnstileSessionFromResponse, ensureRhTurnstileSession } from './turnstileSession.js';
+import {
+  applyGuestUsageFromApiPayload,
+  assertGuestMayUseAi,
+  blockGuestAiFetchIfNeeded,
+  bumpLocalGuestUsageIfNeeded,
+  captureGuestUsageFromResponse,
+  notifySignInRequiredFromServer,
+  rhApiHeaders,
+  SIGN_IN_REQUIRED_CODE,
+} from './apiAuth.js';
 
 // API revision stays `v0`; do not proxy/cache this script (Turnstile requirement).
 // https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/
@@ -213,10 +223,33 @@ const GATEWAY_TIMEOUT_STATUSES = new Set([502, 503, 504]);
 
 /** Wrap fetch so sliding Turnstile session headers update sessionStorage after AI calls. */
 export async function fetchWithTurnstile(url, init, { retries = 1 } = {}) {
+  const blocked = await blockGuestAiFetchIfNeeded(url);
+  if (blocked) return blocked;
+
+  const authHeaders = await rhApiHeaders(
+    init?.headers instanceof Headers
+      ? Object.fromEntries(init.headers.entries())
+      : { ...(init?.headers || {}) },
+  );
+  const mergedInit = { ...init, headers: authHeaders };
+
   let res;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    res = await fetch(url, init);
+    res = await fetch(url, mergedInit);
     captureRhTurnstileSessionFromResponse(res);
+    await captureGuestUsageFromResponse(res);
+    await bumpLocalGuestUsageIfNeeded(url, res);
+    if (res.status === 403) {
+      try {
+        const clone = res.clone();
+        const data = await clone.json();
+        if (data?.code === SIGN_IN_REQUIRED_CODE) {
+          await notifySignInRequiredFromServer({ used: data.used, limit: data.limit });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
     if (!GATEWAY_TIMEOUT_STATUSES.has(res.status) || attempt >= retries) break;
     await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
   }
@@ -227,7 +260,9 @@ export async function fetchWithTurnstile(url, init, { retries = 1 } = {}) {
 export async function readApiJson(res) {
   const text = await res.text();
   try {
-    return JSON.parse(text);
+    const data = JSON.parse(text);
+    applyGuestUsageFromApiPayload(data);
+    return data;
   } catch {
     if (GATEWAY_TIMEOUT_STATUSES.has(res.status)) {
       return { error: 'Server timed out — try again or switch to Normal explain mode.' };
@@ -243,6 +278,7 @@ function turnstileClientEnabled() {
 
 /** Adds `turnstileSession` when Turnstile + session exchange are configured (amortizes widget latency). */
 export async function withTurnstilePayload(payload) {
+  await assertGuestMayUseAi();
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
   if (!turnstileClientEnabled()) return payload;
   const session = await ensureRhTurnstileSession(siteKey);

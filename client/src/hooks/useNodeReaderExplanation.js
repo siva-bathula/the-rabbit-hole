@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
-import { errorKindFromPayload } from '../lib/apiErrors.js';
+import { errorKindFromPayload, errorKindFromError } from '../lib/apiErrors.js';
+import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 
 export function modeCacheKey(nodeId, mode) {
@@ -132,10 +133,15 @@ export function useNodeReaderExplanation({
             onExplanationCached?.();
           }
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError('Failed to load explanation.');
-          setErrorKind('error');
+          if (err?.code === SIGN_IN_REQUIRED_CODE) {
+            setError(err.message);
+            setErrorKind(errorKindFromError(err));
+          } else {
+            setError('Failed to load explanation.');
+            setErrorKind('error');
+          }
         }
       } finally {
         if (!cancelled) setIsLoading(false);

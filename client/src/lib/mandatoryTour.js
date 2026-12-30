@@ -1,5 +1,5 @@
 /** Bump when toolbar / mandatory tour content changes so returning users see the walkthrough again. */
-export const GUIDED_TOUR_VERSION = 2;
+export const GUIDED_TOUR_VERSION = 3;
 
 /** When false, skip first-run gate, auto-start countdown, and exploration lock (re-enable later). */
 export const MANDATORY_TOUR_ENABLED = false;

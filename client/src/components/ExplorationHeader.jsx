@@ -1,4 +1,3 @@
-import ThemeToggle from './ThemeToggle.jsx';
 import { isGraphViewMode } from '../lib/explorationMode.js';
 
 export default function ExplorationHeader({
@@ -11,8 +10,6 @@ export default function ExplorationHeader({
   onShare,
   shareCopied = false,
   isSharing = false,
-  colorTheme,
-  onColorThemeToggle,
   showSlowBurnTreeToggle = false,
   slowBurnSidebarOpen = true,
   onToggleSlowBurnSidebar,
@@ -140,17 +137,6 @@ export default function ExplorationHeader({
         ) : null}
 
         {extraDesktopActions}
-
-        {onColorThemeToggle ? (
-          <ThemeToggle
-            theme={colorTheme}
-            onToggle={onColorThemeToggle}
-            compact
-            tourId="theme"
-            className="!border-slate-200 dark:!border-slate-700 !bg-white dark:!bg-slate-900 rh-home-theme-toggle"
-          />
-        ) : null}
-
         {mobileToolsToggle}
       </div>
 

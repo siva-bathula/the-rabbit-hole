@@ -3,7 +3,8 @@ import FolderTree from './FolderTree.jsx';
 import { useSlowBurn } from '../hooks/useSlowBurn.js';
 import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
-import { errorKindFromPayload } from '../lib/apiErrors.js';
+import { errorKindFromPayload, errorKindFromError } from '../lib/apiErrors.js';
+import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
@@ -16,12 +17,32 @@ import TopicOutlineDrawer from './TopicOutlineDrawer.jsx';
 import SlowBurnSiblingRail from './SlowBurnSiblingRail.jsx';
 import SlowBurnChildGrid from './SlowBurnChildGrid.jsx';
 import SlowBurnInlineFollowUp from './SlowBurnInlineFollowUp.jsx';
+import { modeCacheKey } from '../lib/replayRecall.js';
 
-function modeCacheKey(nodeId, mode) {
-  return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
+function getCacheSlot(cacheRef, nodeId, mode) {
+  const map = cacheRef?.current;
+  if (!map || !nodeId) return null;
+  const primaryKey = modeCacheKey(nodeId, mode);
+  if (map.has(primaryKey)) return { key: primaryKey, entry: map.get(primaryKey) };
+  if (mode !== 'normal' && map.has(nodeId)) return { key: nodeId, entry: map.get(nodeId) };
+  for (const key of map.keys()) {
+    if (key === nodeId || String(key).startsWith(`${nodeId}::`)) {
+      return { key, entry: map.get(key) };
+    }
+  }
+  return null;
 }
 
-function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, groundingContext, cache, mode = 'normal') {
+function useNodeExplanation(
+  node,
+  parentContext,
+  rootLabel,
+  sessionTopic,
+  groundingContext,
+  cache,
+  mode = 'normal',
+  onExplanationCached,
+) {
   const [explanation, setExplanation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -43,14 +64,14 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     if (!node) return;
 
     const cacheKey = modeCacheKey(node.id, mode);
+    const cachedSlot = getCacheSlot(cache, node.id, mode);
 
     setDeeperContent(null);
     setDeeperError(null);
     setDeeperErrorKind('error');
     setIsPulling(false);
 
-    // Serve from per-mode cache if available
-    const cached = cache?.current?.get(cacheKey);
+    const cached = cachedSlot?.entry;
     if (cached) {
       const base = cached.explanation ?? cached;
       setExplanation(base);
@@ -69,6 +90,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
         setExplanation(merged);
         if (merged !== base) {
           cache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
+          onExplanationCached?.();
         }
       });
       return () => {
@@ -108,12 +130,18 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
           } else {
             setExplanation(data);
             cache?.current?.set(cacheKey, { explanation: data, deeper: null });
+            onExplanationCached?.();
           }
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError('Failed to load explanation.');
-          setErrorKind('error');
+          if (err?.code === SIGN_IN_REQUIRED_CODE) {
+            setError(err.message);
+            setErrorKind(errorKindFromError(err));
+          } else {
+            setError('Failed to load explanation.');
+            setErrorKind('error');
+          }
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -123,7 +151,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     return () => {
       cancelled = true;
     };
-  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce]);
+  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce, onExplanationCached]);
 
   const handlePullThread = useCallback(async () => {
     if (!explanation || isPulling) return;
@@ -156,6 +184,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
         if (entry) {
           cache.current.set(cacheKey, { ...entry, deeper: data });
         }
+        onExplanationCached?.();
       }
     } catch {
       setDeeperError('Failed to pull deeper content.');
@@ -163,7 +192,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     } finally {
       setIsPulling(false);
     }
-  }, [explanation, isPulling, node, parentContext, rootLabel, sessionTopic, groundingContext, mode, cache]);
+  }, [explanation, isPulling, node, parentContext, rootLabel, sessionTopic, groundingContext, mode, cache, onExplanationCached]);
 
   return {
     explanation,
@@ -197,6 +226,7 @@ function ContentArea({
   onExplainModeChange,
   onAskFollowUp,
   isExploringTopic,
+  onExplanationCached,
 }) {
   const {
     explanation,
@@ -210,7 +240,16 @@ function ContentArea({
     handlePullThread,
     handleReload,
     reloadNonce,
-  } = useNodeExplanation(node, parentContext, rootLabel, sessionTopic, groundingContext, cache, explainMode);
+  } = useNodeExplanation(
+    node,
+    parentContext,
+    rootLabel,
+    sessionTopic,
+    groundingContext,
+    cache,
+    explainMode,
+    onExplanationCached,
+  );
   const wikiCacheRef = useRef(null);
   if (!wikiCacheRef.current) wikiCacheRef.current = new Map();
   const { wikipedia, wikiLoading } = useNodeWikipedia({
@@ -336,12 +375,50 @@ function ContentArea({
             disabled={isExploringTopic}
           />
 
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 pb-2 sm:pb-0" role="note">
-            AI-generated from language models and optional sources (e.g., Wikipedia). Verify important
-            facts independently.
-          </p>
+          <div className="flex flex-col gap-3">
+            {onQuizMe ? (
+              <button
+                type="button"
+                data-toolbar-tour="slow-quiz-me"
+                disabled={!explanation || isLoading}
+                onClick={() => onQuizMe(node, explanation)}
+                className="rh-quiz-cta active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span aria-hidden>🧠</span>
+                Quiz Me on This
+              </button>
+            ) : null}
+            {!deeperContent ? (
+              <>
+                <button
+                  type="button"
+                  data-toolbar-tour="slow-read-more"
+                  onClick={handlePullThread}
+                  disabled={isPulling || !explanation}
+                  title={L.readMoreHint}
+                  aria-label={L.readMore}
+                  className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {isPulling ? (
+                    <span className="flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-purple-400 animate-spin" />
+                      {L.readMoreProgress}
+                    </span>
+                  ) : (
+                    <>
+                      <span>{L.readMore}</span>
+                      <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
+                    </>
+                  )}
+                </button>
+                {deeperError && !isPulling ? (
+                  <RequestNotice kind={deeperErrorKind} message={deeperError} className="text-xs" />
+                ) : null}
+              </>
+            ) : null}
+          </div>
 
-          {/* Resources — below editorial flow */}
+          {/* Resources — secondary blocks below editorial flow */}
           <div className="space-y-8 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
           {((wikiLoading || wikipedia?.url) ||
             explanation.learnMore?.url ||
@@ -400,54 +477,6 @@ function ContentArea({
             </div>
           )}
 
-          {/* Quiz Me */}
-          {onQuizMe && explanation && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onQuizMe(node, explanation)}
-                data-toolbar-tour="slow-quiz-me"
-                className="rh-quiz-cta active:scale-95"
-              >
-                <span>🧠</span>
-                Quiz Me on This
-              </button>
-            </div>
-          )}
-
-          {!deeperContent && (
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={handlePullThread}
-                disabled={isPulling}
-                data-toolbar-tour="slow-read-more"
-                title={L.readMoreHint}
-                aria-label={L.readMore}
-                className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isPulling ? (
-                  <span className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-purple-400 animate-spin" />
-                    {L.readMoreProgress}
-                  </span>
-                ) : (
-                  <>
-                    <span>{L.readMore}</span>
-                    <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
-                  </>
-                )}
-              </button>
-              {deeperError && (
-                <RequestNotice
-                  kind={deeperErrorKind}
-                  message={deeperError}
-                  className="text-xs mt-2"
-                />
-              )}
-            </div>
-          )}
-
           {/* Deeper content sections */}
           {deeperContent && (
             <div className="space-y-5 pt-4 border-t" style={{ borderColor: 'var(--rh-border-faint)' }}>
@@ -498,6 +527,11 @@ function ContentArea({
             </div>
           )}
           </div>
+
+          <p className="mt-8 pb-4 text-[11px] text-slate-400 dark:text-slate-500" role="note">
+            AI-generated from language models and optional sources (e.g., Wikipedia). Verify important
+            facts independently.
+          </p>
         </div>
       )}
     </article>
@@ -558,6 +592,7 @@ export default function SlowBurnView({
   onResumeFocusConsumed,
   pullingNodeId = null,
   onRegisterTourApi,
+  onExplanationCached,
   sidebarOpen: sidebarOpenProp,
   onSidebarOpenChange,
 }) {
@@ -746,6 +781,7 @@ export default function SlowBurnView({
               onExplainModeChange={onExplainModeChange}
               onAskFollowUp={onAskFollowUp}
               isExploringTopic={isExploring}
+              onExplanationCached={onExplanationCached}
             />
           ) : (
             <div className="flex items-center justify-center h-full">

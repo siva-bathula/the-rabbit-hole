@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import BrandMark from './home/BrandMark.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import AuthHeaderControl from './AuthHeaderControl.jsx';
 
 export default function AppNavHeader({
   savedSessionCount = 0,
@@ -9,6 +10,8 @@ export default function AppNavHeader({
   onHomeClick,
   onTakeTour,
   tourDisabled = false,
+  /** When false, theme stays in search Preferences only on desktop; mobile drawer can still toggle if onColorThemeToggle is set. */
+  showHeaderThemeToggle = true,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -65,7 +68,9 @@ export default function AppNavHeader({
             ?
           </a>
 
-          {onColorThemeToggle ? (
+          <AuthHeaderControl compact />
+
+          {onColorThemeToggle && showHeaderThemeToggle ? (
             <ThemeToggle
               theme={colorTheme}
               onToggle={onColorThemeToggle}
@@ -116,18 +121,18 @@ export default function AppNavHeader({
               Take a tour
             </button>
           ) : null}
-          <div className="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 py-1.5">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Dark mode</span>
-            {onColorThemeToggle ? (
+          {onColorThemeToggle ? (
+            <div className="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 py-1.5">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Dark mode</span>
               <button
                 type="button"
-                onClick={onColorThemeToggle}
+                onClick={() => onColorThemeToggle()}
                 className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
               >
                 {colorTheme === 'dark' ? 'On' : 'Off'}
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </header>

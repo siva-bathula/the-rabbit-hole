@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
+import AuthHeaderControl from './AuthHeaderControl.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
 import { sessionListTitle } from './SearchBar.jsx';
 import { parseShareIdFromText, shareUrlForId } from '../lib/shareLinkParse.js';
@@ -94,11 +95,12 @@ export default function HomeLibraryPage({
 
   return (
     <div className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto w-full rh-page-bg rh-hero-glow rh-home-grid">
-      {onColorThemeToggle && (
-        <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <AuthHeaderControl compact />
+        {onColorThemeToggle ? (
           <ThemeToggle theme={colorTheme} onToggle={onColorThemeToggle} compact />
-        </div>
-      )}
+        ) : null}
+      </div>
 
       <div className="relative z-10 w-full max-w-lg py-10 sm:py-14">
         <a

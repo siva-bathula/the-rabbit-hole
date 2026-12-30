@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { withTurnstilePayload, fetchWithTurnstile } from '../lib/turnstile.js';
+import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
 import { errorKindFromError, parseApiResponse } from '../lib/apiErrors.js';
 import {
   buildSessionRecapRequest,
@@ -77,6 +78,10 @@ export default function SessionRecapOverlay({
         trackInteraction('session_recap_generated', { step_count: request.steps.length });
         setPhase('ready');
       } catch (err) {
+        if (err?.code === SIGN_IN_REQUIRED_CODE) {
+          onClose?.();
+          return;
+        }
         setError(err.message || 'Failed to generate recap');
         setErrorKind(errorKindFromError(err));
         setPhase('error');

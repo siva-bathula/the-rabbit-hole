@@ -53,6 +53,7 @@ export default function SearchBar({
   colorTheme = 'dark',
   onColorThemeToggle,
   explorationLocked = false,
+  quotaExhausted = false,
   onOpenSession,
   onTakeTour,
 }) {
@@ -168,6 +169,7 @@ export default function SearchBar({
         savedSessionCount={savedSessionCount}
         colorTheme={colorTheme}
         onColorThemeToggle={onColorThemeToggle}
+        showHeaderThemeToggle={false}
         onHomeClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         onTakeTour={onTakeTour}
         tourDisabled={isLoading}
@@ -221,11 +223,30 @@ export default function SearchBar({
                 onModeChange={onModeChange}
                 preloadRingEnabled={preloadRingEnabled}
                 onPreloadRingChange={onPreloadRingChange}
+                preloadSubtitle={
+                  preloadRingEnabled
+                    ? 'On · load hub and branches after search'
+                    : 'Off · load each topic when opened'
+                }
+                colorTheme={colorTheme}
+                onColorThemeToggle={onColorThemeToggle}
                 starterTopics={starterTopics}
                 onStarterTopic={runSearch}
                 inputRef={inputRef}
-                placeholder={explorationLocked ? lockedPlaceholder : defaultPlaceholder}
+                placeholder={
+                  explorationLocked
+                    ? lockedPlaceholder
+                    : quotaExhausted
+                      ? 'Sign in to start a new search — free previews used'
+                      : defaultPlaceholder
+                }
               />
+
+              {quotaExhausted && !explorationLocked ? (
+                <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+                  You&apos;ve used your free previews. Use <strong className="font-semibold">Sign in</strong> in the header to continue.
+                </p>
+              ) : null}
 
               {requestNotice?.message ? (
                 <div className="mt-4 max-w-3xl mx-auto">
