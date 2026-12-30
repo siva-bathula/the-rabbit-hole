@@ -93,7 +93,7 @@ const SCRIPT_SOURCES = [
   'https://securepubads.g.doubleclick.net',
   'https://www.googletagservices.com',
   'https://pagead2.googlesyndication.com',
-  // Firebase Auth (Google / Facebook popups)
+  // Firebase Auth (Google / GitHub popups; optional Facebook)
   'https://apis.google.com',
   'https://www.gstatic.com',
   'https://connect.facebook.net',
@@ -111,8 +111,8 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.g.doubleclick.net https://graph.facebook.com",
-  "frame-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://*.google.com https://*.firebaseapp.com https://*.web.app https://www.facebook.com https://web.facebook.com https://facebook.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://tpc.googlesyndication.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.g.doubleclick.net https://graph.facebook.com https://github.com https://api.github.com",
+  "frame-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://*.google.com https://*.firebaseapp.com https://*.web.app https://github.com https://www.facebook.com https://web.facebook.com https://facebook.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://tpc.googlesyndication.com",
   ...(IS_DEV ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 

@@ -52,7 +52,7 @@ export function createRequireGuestQuota() {
       if (!slot.ok) {
         setGuestUsageHeaders(res, slot.used, limit, quota.basis);
         return res.status(403).json({
-          error: 'You’ve used your free previews. Sign in with Google or Facebook to keep exploring.',
+          error: 'You’ve used your free previews. Sign in with Google or GitHub to keep exploring.',
           code: 'sign_in_required',
           used: slot.used,
           limit,

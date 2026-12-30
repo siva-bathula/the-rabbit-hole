@@ -9,11 +9,13 @@ import {
 } from 'react';
 import {
   GoogleAuthProvider,
+  GithubAuthProvider,
   FacebookAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
+import { facebookSignInEnabled } from '../lib/authProviders.js';
 import {
   fetchAuthUsage,
   loadPersistedGuestUsage,
@@ -175,7 +177,31 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const signInWithGitHub = useCallback(async () => {
+    if (!isFirebaseAuthConfigured()) {
+      setAuthError('Sign-in is not configured on this build.');
+      return;
+    }
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const provider = new GithubAuthProvider();
+      provider.addScope('user:email');
+      await signInWithPopup(getFirebaseAuth(), provider);
+      trackInteraction('sign_in', { provider: 'github' });
+    } catch (err) {
+      if (err?.code === 'auth/popup-closed-by-user') return;
+      setAuthError(friendlyAuthError(err, 'GitHub'));
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
   const signInWithFacebook = useCallback(async () => {
+    if (!facebookSignInEnabled) {
+      setAuthError('Facebook sign-in is disabled in this build.');
+      return;
+    }
     if (!isFirebaseAuthConfigured()) {
       setAuthError('Sign-in is not configured on this build.');
       return;
@@ -223,7 +249,9 @@ export function AuthProvider({ children }) {
       openSignInGate,
       closeSignInGate,
       signInWithGoogle,
+      signInWithGitHub,
       signInWithFacebook,
+      facebookSignInEnabled,
       signOut,
       authError,
       signingIn,
@@ -240,6 +268,7 @@ export function AuthProvider({ children }) {
       openSignInGate,
       closeSignInGate,
       signInWithGoogle,
+      signInWithGitHub,
       signInWithFacebook,
       signOut,
       authError,

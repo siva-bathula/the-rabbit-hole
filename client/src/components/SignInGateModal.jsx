@@ -5,7 +5,9 @@ export default function SignInGateModal() {
     signInGateOpen,
     closeSignInGate,
     signInWithGoogle,
+    signInWithGitHub,
     signInWithFacebook,
+    facebookSignInEnabled,
     signingIn,
     authError,
     usage,
@@ -47,11 +49,21 @@ export default function SignInGateModal() {
             <button
               type="button"
               disabled={signingIn}
-              onClick={() => signInWithFacebook()}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166fe0] text-white text-sm font-semibold disabled:opacity-50 transition"
+              onClick={() => signInWithGitHub()}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#24292f] hover:bg-[#1b1f23] text-white text-sm font-semibold disabled:opacity-50 transition"
             >
-              Continue with Facebook
+              Continue with GitHub
             </button>
+            {facebookSignInEnabled ? (
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => signInWithFacebook()}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166fe0] text-white text-sm font-semibold disabled:opacity-50 transition"
+              >
+                Continue with Facebook
+              </button>
+            ) : null}
           </div>
         )}
 

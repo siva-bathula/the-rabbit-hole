@@ -58,7 +58,7 @@ export async function assertGuestMayUseAi() {
   const { used, limit } = currentGuestUsageTotals();
   await notifySignInRequiredFromServer({ used, limit });
   const err = new Error(
-    'You’ve used your free previews. Sign in with Google or Facebook to keep exploring.',
+    'You’ve used your free previews. Sign in with Google or GitHub to keep exploring.',
   );
   err.code = SIGN_IN_REQUIRED_CODE;
   throw err;
@@ -82,7 +82,7 @@ export async function blockGuestAiFetchIfNeeded(url) {
   return new Response(
     JSON.stringify({
       error:
-        'You’ve used your free previews. Sign in with Google or Facebook to keep exploring.',
+        'You’ve used your free previews. Sign in with Google or GitHub to keep exploring.',
       code: SIGN_IN_REQUIRED_CODE,
       used,
       limit,
