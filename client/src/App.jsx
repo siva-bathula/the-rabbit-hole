@@ -2439,7 +2439,7 @@ export default function App() {
 
       {phase === 'graph' && (
         <div className="flex flex-col h-full min-h-0 overflow-hidden">
-          <div className="shrink-0 z-40 pt-[env(safe-area-inset-top,0px)]">
+          <div className="relative shrink-0 z-[55] pt-[env(safe-area-inset-top,0px)]">
             <ExplorationHeader
               topicLabel={currentTopic || rootLabel}
               readCount={explorationReadIds.length}

@@ -220,7 +220,7 @@ const ExplorationMoreMenu = forwardRef(function ExplorationMoreMenu(
           id={`${menuId}-panel`}
           role="menu"
           aria-labelledby={`${menuId}-trigger`}
-          className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#171624] border border-slate-200/90 dark:border-slate-700/90 shadow-2xl py-2 z-50 text-left max-h-[min(70vh,28rem)] overflow-y-auto"
+          className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#171624] border border-slate-200/90 dark:border-slate-700/90 shadow-2xl py-2 z-[60] text-left max-h-[min(70vh,28rem)] overflow-y-auto"
         >
           {signedIn ? (
             <>

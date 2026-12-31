@@ -31,8 +31,81 @@ function halfExtents(label, kind) {
   const len = String(label || '').length;
   if (kind === 'root') return { hw: 128, hh: 48 };
   if (kind === 'branch') return { hw: 118, hh: 36 };
+  if (kind === 'followup') {
+    const lines = Math.max(1, Math.ceil(len / 22));
+    return { hw: 96, hh: Math.max(26, 14 + lines * 12) };
+  }
   const lines = Math.max(1, Math.ceil(len / 18));
   return { hw: 102, hh: Math.max(30, 16 + lines * 14) };
+}
+
+/** First direct follow-up child (linear thread), if any. */
+function firstFollowUpChildId(parentId, links, nodeById) {
+  for (const childId of getChildIds(parentId, links)) {
+    if (nodeById.get(childId)?.followUp) return childId;
+  }
+  return null;
+}
+
+/** Place follow-up Q&A nodes chained off a visible layout parent (matches Slow Burn tree). */
+function layoutFollowUpChain({
+  anchorLayout,
+  nodeById,
+  links,
+  focusModeActive,
+  focusSet,
+  nodesOut,
+  edgesOut,
+}) {
+  let parentLayout = anchorLayout;
+  let step = 0;
+  while (true) {
+    const fuId = firstFollowUpChildId(parentLayout.id, links, nodeById);
+    if (!fuId) break;
+    const fuNode = nodeById.get(fuId);
+    if (!fuNode) break;
+
+    step += 1;
+    const angleRad = (parentLayout.baseAngleDeg * Math.PI) / 180;
+    const stepR = 88 + step * 14;
+    const cx = parentLayout.x + Math.cos(angleRad) * stepR * 0.9;
+    const cy = parentLayout.y + Math.sin(angleRad) * stepR * 0.88;
+    const displayLabel =
+      (fuNode.followUpQuestion || fuNode.label || '').trim() || fuNode.label;
+    const kind = 'followup';
+    const { hw, hh } = halfExtents(displayLabel, kind);
+    const focused = !focusModeActive || !focusSet || focusSet.has(fuNode.id);
+
+    const fuLayout = {
+      id: fuNode.id,
+      kind,
+      depth: (parentLayout.depth ?? 0) + 1,
+      branchId: anchorLayout.branchId,
+      branchIndex: anchorLayout.branchIndex,
+      label: displayLabel,
+      node: fuNode,
+      x: cx,
+      y: cy,
+      hw,
+      hh,
+      childCount: getChildIds(fuNode.id, links).length,
+      expanded: false,
+      focused,
+      stroke: GROUP_STROKE.followup,
+      baseAngleDeg: parentLayout.baseAngleDeg,
+    };
+    nodesOut.push(fuLayout);
+    edgesOut.push({
+      id: `e_fu_${parentLayout.id}_${fuNode.id}`,
+      fromId: parentLayout.id,
+      toId: fuNode.id,
+      focused,
+      isSub: true,
+      thick: false,
+      stroke: GROUP_STROKE.followup,
+    });
+    parentLayout = fuLayout;
+  }
 }
 
 function addSubtree({
@@ -107,6 +180,16 @@ function addSubtree({
       isSub: true,
       thick: false,
       stroke: layoutNode.stroke,
+    });
+
+    layoutFollowUpChain({
+      anchorLayout: layoutNode,
+      nodeById,
+      links,
+      focusModeActive,
+      focusSet,
+      nodesOut,
+      edgesOut,
     });
 
     if (isExpanded && grandKids.length > 0) {
@@ -221,6 +304,16 @@ export function computeRadialConstellationLayout({
   };
   layoutNodes.push(rootLayout);
 
+  layoutFollowUpChain({
+    anchorLayout: rootLayout,
+    nodeById,
+    links,
+    focusModeActive,
+    focusSet,
+    nodesOut: layoutNodes,
+    edgesOut: layoutEdges,
+  });
+
   const branchIds = getChildIds(rootId, links);
   branchIds.forEach((branchId, bIdx) => {
     const branch = nodeById.get(branchId);
@@ -267,6 +360,16 @@ export function computeRadialConstellationLayout({
       isSub: false,
       thick: isExpanded,
       stroke,
+    });
+
+    layoutFollowUpChain({
+      anchorLayout: branchLayout,
+      nodeById,
+      links,
+      focusModeActive,
+      focusSet,
+      nodesOut: layoutNodes,
+      edgesOut: layoutEdges,
     });
 
     if (isExpanded && kids.length > 0) {

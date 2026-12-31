@@ -34,6 +34,7 @@ export function countDirectChildren(nodeId, links) {
 
 export function nodeKind(node, rootId) {
   if (!node) return 'subtopic';
+  if (node.followUp) return 'followup';
   if (node.id === rootId) return 'root';
   const depth = node.depth ?? 1;
   if (depth <= 1) return 'branch';

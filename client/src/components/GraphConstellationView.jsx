@@ -237,6 +237,39 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
             );
           }
 
+          if (ln.kind === 'followup') {
+            return (
+              <div
+                key={ln.id}
+                role="button"
+                tabIndex={0}
+                className={`rh-constellation-node z-12 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border max-w-[190px] ${dimClass} ${
+                  isSelected
+                    ? 'ring-2 ring-fuchsia-500 border-fuchsia-500 shadow-lg bg-fuchsia-50 dark:bg-fuchsia-950/40'
+                    : 'border-fuchsia-300/90 dark:border-fuchsia-600/70 bg-fuchsia-50/90 dark:bg-fuchsia-950/25 shadow-sm hover:border-fuchsia-400'
+                }`}
+                style={{ left: ln.x, top: ln.y }}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onNodeClick?.(ln.node);
+                }}
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    onNodeClick?.(ln.node);
+                  }
+                }}
+              >
+                <span className="text-fuchsia-600 dark:text-fuchsia-400 text-[10px] font-bold shrink-0">
+                  ↳
+                </span>
+                <span className="text-[10.5px] font-semibold text-fuchsia-900 dark:text-fuchsia-100 leading-tight line-clamp-2">
+                  {ln.label}
+                </span>
+              </div>
+            );
+          }
+
           if (ln.kind === 'branch') {
             return (
               <div
