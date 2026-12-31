@@ -389,26 +389,31 @@ export function loadMode() {
   return stored || 'slow';
 }
 
-export function savePreloadRingEnabled(enabled) {
+function preloadRingStorageKey(uid) {
+  return uid ? `${KEYS.PRELOAD_RING}:${uid}` : KEYS.PRELOAD_RING;
+}
+
+export function savePreloadRingEnabled(enabled, uid = null) {
   try {
-    localStorage.setItem(KEYS.PRELOAD_RING, enabled ? '1' : '0');
+    localStorage.setItem(preloadRingStorageKey(uid), enabled ? '1' : '0');
   } catch (e) {
     if (isStorageQuotaError(e)) console.warn('[persist] savePreloadRingEnabled: quota');
     else console.warn('[persist] savePreloadRingEnabled failed', e);
   }
 }
 
-export function loadPreloadRingEnabled() {
+/** @param {string | null | undefined} [uid] Firebase uid when signed in; guest uses device key. */
+export function loadPreloadRingEnabled(uid = null) {
   try {
     if (localStorage.getItem(KEYS.MODE) === 'preload') {
       localStorage.setItem(KEYS.MODE, 'fast');
       localStorage.setItem(KEYS.PRELOAD_RING, '1');
     }
-    const stored = localStorage.getItem(KEYS.PRELOAD_RING);
-    if (stored === null) return true;
+    const stored = localStorage.getItem(preloadRingStorageKey(uid));
+    if (stored === null) return false;
     return stored === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 

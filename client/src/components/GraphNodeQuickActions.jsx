@@ -75,6 +75,8 @@ export default function GraphNodeQuickActions({
           open
           onClose={onClose}
           labelledBy={titleId}
+          belowExplorationChrome
+          maxHeightClass="max-h-none"
           className="bg-white dark:bg-[#171624] rounded-t-2xl border-t border-slate-200/90 dark:border-slate-800 shadow-2xl"
           scrimClassName="bg-slate-950/75 backdrop-blur-sm"
         >

@@ -9,6 +9,8 @@ export default function BottomSheet({
   maxHeightClass = 'max-h-[66vh]',
   className = '',
   scrimClassName = 'bg-slate-950/40',
+  /** Pin below graph exploration header (avoids notch/header covering sheet top). */
+  belowExplorationChrome = false,
 }) {
   const panelRef = useRef(null);
   useFocusTrap(open, panelRef);
@@ -24,11 +26,20 @@ export default function BottomSheet({
 
   if (!open) return null;
 
+  const scrimZ = belowExplorationChrome ? 'z-[54]' : 'z-40';
+  const panelZ = belowExplorationChrome ? 'z-[60]' : 'z-50';
+  const scrimPosition = belowExplorationChrome
+    ? 'top-[var(--rh-exploration-chrome-top,3.5rem)]'
+    : 'inset-0';
+  const panelPosition = belowExplorationChrome
+    ? 'top-[var(--rh-exploration-chrome-top,3.5rem)] max-h-none h-auto'
+    : 'pt-[env(safe-area-inset-top,0px)]';
+
   return (
     <>
       <button
         type="button"
-        className={`fixed inset-0 z-40 md:hidden ${scrimClassName}`}
+        className={`fixed ${scrimPosition} bottom-0 left-0 right-0 ${scrimZ} md:hidden ${scrimClassName}`}
         aria-label="Close panel"
         onClick={onClose}
       />
@@ -37,7 +48,7 @@ export default function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`fixed bottom-0 left-0 right-0 z-50 animate-slide-up md:hidden flex flex-col min-h-0 ${maxHeightClass} ${className}`}
+        className={`fixed bottom-0 left-0 right-0 ${panelZ} animate-slide-up md:hidden flex flex-col min-h-0 ${panelPosition} ${maxHeightClass} ${className}`}
       >
         {children}
       </div>

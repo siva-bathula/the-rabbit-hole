@@ -28,13 +28,13 @@ export default function ExplorationHeader({
     ) : null;
 
   const modeSwitch = (
-    <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-xs font-semibold shrink-0">
+    <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px] sm:text-xs font-semibold shrink-0 max-w-[8.5rem] sm:max-w-none">
       <button
         type="button"
         data-toolbar-tour="mode-graph"
         aria-pressed={graphActive}
         onClick={() => onModeChange('fast')}
-        className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+        className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition cursor-pointer ${
           graphActive
             ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm'
             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -47,7 +47,7 @@ export default function ExplorationHeader({
         data-toolbar-tour="mode-slow"
         aria-pressed={!graphActive}
         onClick={() => onModeChange('slow')}
-        className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+        className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition cursor-pointer ${
           !graphActive
             ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm'
             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -59,7 +59,7 @@ export default function ExplorationHeader({
   );
 
   return (
-    <header className="pointer-events-auto h-14 px-3 sm:px-4 bg-white/95 dark:bg-[#15141F]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+    <header className="pointer-events-auto min-h-14 sm:h-14 px-3 sm:px-4 py-2 sm:py-0 bg-white/95 dark:bg-[#15141F]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           type="button"
@@ -92,7 +92,7 @@ export default function ExplorationHeader({
         ) : null}
 
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[10rem] sm:max-w-md">
+          <span className="hidden min-[380px]:inline px-2 sm:px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[7rem] sm:max-w-md">
             {topicLabel || 'Exploration'}
           </span>
           {readBadge}
@@ -106,21 +106,23 @@ export default function ExplorationHeader({
           <button
             type="button"
             onClick={onToggleFocusMode}
-            className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+            data-toolbar-tour="graph-focus-mode"
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl border text-[10px] sm:text-xs font-semibold transition cursor-pointer shrink-0 ${
               focusModeEnabled
                 ? 'bg-brand-50 dark:bg-brand-600/20 border-brand-300 dark:border-brand-500/40 text-brand-700 dark:text-brand-300'
                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
             }`}
-            title="Dim unrelated branches"
+            title={focusModeEnabled ? 'Focus on — dim unrelated branches' : 'Full map — show all branches'}
             aria-pressed={focusModeEnabled}
-            aria-label="Focus mode"
+            aria-label={focusModeEnabled ? 'Focus mode on' : 'Focus mode off, full map'}
           >
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-2 h-2 rounded-full shrink-0 ${
                 focusModeEnabled ? 'bg-brand-600 dark:bg-brand-400' : 'bg-slate-300 dark:bg-slate-600'
               }`}
             />
-            <span className="hidden lg:inline">Focus Mode</span>
+            <span className="lg:hidden">{focusModeEnabled ? 'Focus' : 'Full'}</span>
+            <span className="hidden lg:inline">{focusModeEnabled ? 'Focus on' : 'Full map'}</span>
           </button>
         ) : null}
 

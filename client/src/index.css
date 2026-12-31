@@ -215,6 +215,18 @@ html[data-theme='dark'] .rh-home-theme-toggle {
   animation: drawerSlide 0.22s ease-out forwards;
 }
 
+.drawer-out {
+  animation: drawerSlideOut 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.drawer-scrim-in {
+  animation: drawerScrimIn 0.22s ease-out forwards;
+}
+
+.drawer-scrim-out {
+  animation: drawerScrimOut 0.24s ease-in forwards;
+}
+
 .drawer-slide {
   animation: drawerSlideRight 0.22s ease-out forwards;
 }
@@ -238,6 +250,35 @@ html[data-theme='dark'] .rh-home-theme-toggle {
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+@keyframes drawerSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes drawerScrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawerScrimOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -265,6 +306,17 @@ html[data-theme='dark'] .rh-home-theme-toggle {
 
 html[data-theme='dark'] .rh-graph-dots {
   background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+}
+
+/* Graph exploration: space for fixed header + notch (mobile reader sheet top inset). */
+.rh-graph-phase {
+  --rh-exploration-chrome-top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+}
+
+@media (max-width: 639px) {
+  .rh-graph-phase {
+    --rh-exploration-chrome-top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+  }
 }
 
 .rh-constellation-world-transition {

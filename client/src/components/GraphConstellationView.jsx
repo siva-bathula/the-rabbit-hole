@@ -41,6 +41,14 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(0.85);
   const dragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
+  const panRef = useRef(pan);
+  const zoomRef = useRef(zoom);
+  panRef.current = pan;
+  zoomRef.current = zoom;
+
+  const pointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   const layout = useMemo(
     () =>
@@ -141,11 +149,47 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
 
   const onPointerDown = (e) => {
     if (e.target.closest('.rh-constellation-node')) return;
-    dragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+    const vp = viewportRef.current;
+    try {
+      vp?.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 1) {
+      dragRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      };
+      pinchRef.current = null;
+    } else if (pointersRef.current.size === 2) {
+      dragRef.current = null;
+      const pts = [...pointersRef.current.values()];
+      pinchRef.current = {
+        dist: pointerDistance(pts[0], pts[1]),
+        zoom0: zoomRef.current,
+      };
+    }
   };
 
   const onPointerMove = (e) => {
-    if (!dragRef.current) return;
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size >= 2 && pinchRef.current) {
+      const pts = [...pointersRef.current.values()];
+      const dist = pointerDistance(pts[0], pts[1]);
+      const ratio = dist / pinchRef.current.dist;
+      setZoom((z) =>
+        Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinchRef.current.zoom0 * ratio)),
+      );
+      return;
+    }
+
+    if (!dragRef.current || pointersRef.current.size !== 1) return;
     const dx = e.clientX - dragRef.current.x;
     const dy = e.clientY - dragRef.current.y;
     setPan({
@@ -154,8 +198,30 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
     });
   };
 
-  const onPointerUp = () => {
-    dragRef.current = null;
+  const onPointerUp = (e) => {
+    const vp = viewportRef.current;
+    try {
+      vp?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+    pointersRef.current.delete(e.pointerId);
+
+    if (pointersRef.current.size === 0) {
+      dragRef.current = null;
+      pinchRef.current = null;
+      return;
+    }
+    if (pointersRef.current.size === 1) {
+      pinchRef.current = null;
+      const pt = [...pointersRef.current.values()][0];
+      dragRef.current = {
+        x: pt.x,
+        y: pt.y,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      };
+    }
   };
 
   const onWheel = (e) => {
@@ -174,6 +240,7 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
       onPointerLeave={onPointerUp}
       onWheel={onWheel}
       role="application"

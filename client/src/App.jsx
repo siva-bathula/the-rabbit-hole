@@ -4,7 +4,6 @@ import Graph from './components/Graph.jsx';
 import GraphConstellationView, {
   shouldUseConstellationView,
 } from './components/GraphConstellationView.jsx';
-import MobileFocusRingGraph from './components/MobileFocusRingGraph.jsx';
 import MobileExplorationShell from './components/MobileExplorationShell.jsx';
 import NodeOverlay from './components/NodeOverlay.jsx';
 import GraphNodeQuickActions from './components/GraphNodeQuickActions.jsx';
@@ -619,7 +618,13 @@ export default function App() {
 
   // #4 — Save mode whenever it changes
   useEffect(() => { saveMode(mode); }, [mode]);
-  useEffect(() => { savePreloadRingEnabled(preloadRingEnabled); }, [preloadRingEnabled]);
+  useEffect(() => {
+    setPreloadRingEnabled(loadPreloadRingEnabled(user?.uid ?? null));
+  }, [user?.uid]);
+
+  useEffect(() => {
+    savePreloadRingEnabled(preloadRingEnabled, user?.uid ?? null);
+  }, [preloadRingEnabled, user?.uid]);
 
   // Save explain depth whenever it changes
   useEffect(() => { saveExplainMode(explainMode); }, [explainMode]);
@@ -932,9 +937,10 @@ export default function App() {
     ],
   );
 
-  const openFeaturedExploration = useCallback(() => {
+  const openFeaturedExploration = useCallback((modeOverride) => {
     if (!guidedTourDone) return;
-    const viewMode = loadMode();
+    const viewMode =
+      modeOverride === 'slow' || modeOverride === 'fast' ? modeOverride : loadMode();
     saveMode(viewMode);
     setMode(viewMode);
 
@@ -2057,13 +2063,9 @@ export default function App() {
   const handleGraphNodeExpand = useCallback(
     async (node) => {
       setGraphNodeQuickMenu(null);
-      if (isMobileViewport && isGraphViewMode(mode)) {
-        const drilled = graphViewRef.current?.branchInto?.(node);
-        if (drilled) return;
-      }
       await handleExpand(node);
     },
-    [isMobileViewport, mode, handleExpand],
+    [handleExpand],
   );
 
   const handleCollapse = useCallback(
@@ -2438,8 +2440,8 @@ export default function App() {
       )}
 
       {phase === 'graph' && (
-        <div className="flex flex-col h-full min-h-0 overflow-hidden">
-          <div className="relative shrink-0 z-[55] pt-[env(safe-area-inset-top,0px)]">
+        <div className="rh-graph-phase flex flex-col h-full min-h-0 overflow-hidden">
+          <div className="relative shrink-0 z-[55] pt-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#15141F]/95">
             <ExplorationHeader
               topicLabel={currentTopic || rootLabel}
               readCount={explorationReadIds.length}
@@ -2457,7 +2459,13 @@ export default function App() {
               focusModeEnabled={graphFocusMode}
               onToggleFocusMode={() => setGraphFocusMode((v) => !v)}
               extraDesktopActions={
-                <div className="flex items-center gap-2">
+                <div className="hidden sm:flex items-center gap-2">
+                  <AuthHeaderControl compact />
+                  {explorationMoreMenu}
+                </div>
+              }
+              mobileToolsToggle={
+                <div className="flex sm:hidden items-center gap-1.5 shrink-0">
                   <AuthHeaderControl compact />
                   {explorationMoreMenu}
                 </div>
@@ -2468,21 +2476,7 @@ export default function App() {
           <MobileExplorationShell>
           {isGraphViewMode(mode) && (
             <>
-              {isMobileViewport ? (
-                <MobileFocusRingGraph
-                  ref={graphViewRef}
-                  graphData={graphData}
-                  selectedNode={graphMapSelectedNode}
-                  onNodeClick={handleGraphNodePress}
-                  onExpand={handleExpand}
-                  expandedNodes={expandedNodes}
-                  readNodeIds={explorationReadIds}
-                  colorTheme={colorTheme}
-                  showAddRootLevel={showAddRootLevelButton}
-                  onAddRootLevel={handleAddRootLevel}
-                  isAddingRootLevel={isAddingRootLevel}
-                />
-              ) : useRadialGraphView ? (
+              {useRadialGraphView ? (
                 <GraphConstellationView
                   ref={graphViewRef}
                   graphData={graphData}
@@ -2530,10 +2524,10 @@ export default function App() {
                 }
               />
 
-              {isGraphViewMode(mode) && !isMobileViewport ? (
+              {isGraphViewMode(mode) ? (
                 <div
                   className="absolute z-30 flex flex-col gap-1.5 pointer-events-auto
-                    left-3 sm:left-4 top-3 sm:top-4"
+                    left-3 sm:left-4 top-3 sm:top-4 max-sm:top-auto max-sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
                 >
                   <button
                     type="button"

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 function defaultPrompts(topicLabel) {
   const t = String(topicLabel || '').trim();
@@ -19,9 +19,17 @@ export default function SlowBurnInlineFollowUp({
 
   const label = topicLabel || currentNode.label;
   const prompts = useMemo(() => defaultPrompts(label), [label]);
+  const [draft, setDraft] = useState('');
 
-  const openFollowUp = () => {
-    if (!disabled) onAskFollowUp(currentNode);
+  useEffect(() => {
+    setDraft('');
+  }, [currentNode?.id]);
+
+  const openFollowUp = (prefill = '') => {
+    if (disabled) return;
+    const q = String(prefill || draft || '').trim();
+    onAskFollowUp(currentNode, q);
+    setDraft('');
   };
 
   return (
@@ -51,15 +59,15 @@ export default function SlowBurnInlineFollowUp({
         <input
           id="slow-burn-followup"
           type="text"
-          readOnly
+          value={draft}
           disabled={disabled}
-          onFocus={openFollowUp}
+          onChange={(e) => setDraft(e.target.value)}
           placeholder="Ask a follow-up about this topic…"
-          className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none cursor-pointer disabled:opacity-50"
+          className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={disabled}
+          disabled={disabled || !draft.trim()}
           className="shrink-0 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold disabled:opacity-45"
         >
           Ask
@@ -73,7 +81,7 @@ export default function SlowBurnInlineFollowUp({
               key={q}
               type="button"
               disabled={disabled}
-              onClick={openFollowUp}
+              onClick={() => openFollowUp(q)}
               className="px-3 py-1 rounded-full bg-white dark:bg-[#161522] border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500/60 text-[11.5px] font-medium text-slate-600 dark:text-slate-300 transition disabled:opacity-45"
             >
               {q}

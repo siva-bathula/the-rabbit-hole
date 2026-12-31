@@ -14,7 +14,9 @@ import RelatedConceptChips from './RelatedConceptChips.jsx';
 import WikipediaResourceRow from './WikipediaResourceRow.jsx';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 import { useNodeWikipedia } from '../hooks/useNodeWikipedia.js';
-import TopicOutlineDrawer from './TopicOutlineDrawer.jsx';
+import TopicOutlineDrawer, {
+  TOPIC_OUTLINE_DRAWER_EXIT_MS,
+} from './TopicOutlineDrawer.jsx';
 import SlowBurnSiblingRail from './SlowBurnSiblingRail.jsx';
 import SlowBurnChildGrid from './SlowBurnChildGrid.jsx';
 import SlowBurnInlineFollowUp from './SlowBurnInlineFollowUp.jsx';
@@ -688,6 +690,20 @@ export default function SlowBurnView({
     );
   }
 
+  const handleOutlineNodeClick = useCallback(
+    (nodeId) => {
+      const mobile =
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
+      if (mobile && sidebarOpen) {
+        setSidebarOpen(false);
+        window.setTimeout(() => jumpToNode(nodeId), TOPIC_OUTLINE_DRAWER_EXIT_MS);
+        return;
+      }
+      jumpToNode(nodeId);
+    },
+    [jumpToNode, setSidebarOpen, sidebarOpen],
+  );
+
   const sidebarPanel = (
     <FolderTree
           graphData={graphData}
@@ -696,7 +712,7 @@ export default function SlowBurnView({
           pullingNodeId={pullingNodeId}
           rootLabel={rootLabel}
           graphRootId={graphRootId}
-          onNodeClick={jumpToNode}
+          onNodeClick={handleOutlineNodeClick}
         />
   );
 

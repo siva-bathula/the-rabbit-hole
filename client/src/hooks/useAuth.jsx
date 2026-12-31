@@ -47,6 +47,11 @@ function friendlyAuthError(err, providerLabel) {
   if (code === 'auth/permission-denied-on-the-service') {
     return `${providerLabel} sign-in is blocked by your Firebase browser API key settings. In Google Cloud → Credentials, open the key that matches VITE_FIREBASE_API_KEY: allow Identity Toolkit API (and Firebase Installations API), and add HTTP referrers for this site plus https://therabbithole-491011.firebaseapp.com/* (auth popup). Or set API restrictions to “Don’t restrict key”.`;
   }
+  if (code === 'auth/account-exists-with-different-credential') {
+    const email = err?.customData?.email;
+    const emailHint = email ? ` (${email})` : '';
+    return `This email${emailHint} is already registered with a different sign-in method (for example Google or GitHub). Sign in with that method instead, or in Firebase Console → Authentication → Users delete the test user and try ${providerLabel} again. Linking Facebook to an existing account is not set up in this app yet.`;
+  }
   return err?.message || `${providerLabel} sign-in failed.`;
 }
 

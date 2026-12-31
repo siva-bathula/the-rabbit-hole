@@ -6,7 +6,6 @@ import AppNavHeader from './AppNavHeader.jsx';
 import HeroSearchCard from './home/HeroSearchCard.jsx';
 import TodaysExplorationCard from './home/TodaysExplorationCard.jsx';
 import HomeContextCard from './home/HomeContextCard.jsx';
-import HomeExplorationSheet from './home/HomeExplorationSheet.jsx';
 import { pickWeightedPopularTopics } from '../lib/popularTopics.js';
 
 export function getRandomN(arr, n) {
@@ -65,17 +64,11 @@ export default function SearchBar({
   const suggestionIndexRef = useRef(0);
 
   const starterTopics = useMemo(() => pickWeightedPopularTopics(4), []);
-  const [featuredPreviewOpen, setFeaturedPreviewOpen] = useState(false);
 
   const handleFeaturedPrimaryOpen = useCallback(() => {
     if (explorationLocked) return;
-    const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
-    if (narrow) {
-      setFeaturedPreviewOpen(true);
-      return;
-    }
-    onOpenFeaturedExploration?.();
-  }, [explorationLocked, onOpenFeaturedExploration]);
+    onOpenFeaturedExploration?.(mode);
+  }, [explorationLocked, onOpenFeaturedExploration, mode]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -278,18 +271,6 @@ export default function SearchBar({
           )}
         </div>
       </main>
-
-      <HomeExplorationSheet
-        open={featuredPreviewOpen}
-        onClose={() => setFeaturedPreviewOpen(false)}
-        featured={featuredExploration}
-        featuredSnapshot={featuredSnapshot}
-        mode={mode}
-        onModeChange={onModeChange}
-        onOpenFull={onOpenFeaturedExploration}
-        explorationLocked={explorationLocked}
-        onCopyShareLink={onCopyFeaturedShareLink}
-      />
 
       {!isLoading ? (
         <footer className="relative z-10 border-t border-slate-200/70 dark:border-slate-800/80 bg-white/60 dark:bg-[#0E0D14]/70">

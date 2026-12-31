@@ -118,7 +118,7 @@ export default function NodeOverlay({
     }
 
     return (
-      <BottomSheet open onClose={onClose} maxHeightClass="max-h-[85vh]">
+      <BottomSheet open onClose={onClose} belowExplorationChrome maxHeightClass="max-h-none">
         <div className="mx-auto max-w-2xl">
           <div
             className="rh-explain-panel rounded-t-2xl border shadow-2xl flex flex-col min-h-0"
@@ -177,8 +177,9 @@ export default function NodeOverlay({
       open
       onClose={onClose}
       labelledBy="node-reader-title"
-      maxHeightClass="h-[100dvh] max-h-[100dvh] pb-[env(safe-area-inset-bottom,0px)]"
-      className="flex flex-col min-h-0"
+      belowExplorationChrome
+      maxHeightClass="max-h-none"
+      className="flex flex-col min-h-0 pb-[env(safe-area-inset-bottom,0px)]"
     >
       <div className="mx-auto w-full flex flex-col flex-1 min-h-0 h-full max-w-2xl">
         <NodeReaderPanel {...panelProps} layout="sheet" />

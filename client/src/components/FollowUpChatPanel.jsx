@@ -39,6 +39,7 @@ export default function FollowUpChatPanel({
   const [offTopicNote, setOffTopicNote] = useState(null);
   const bottomRef = useRef(null);
   const lastQuestionRef = useRef('');
+  const autoSentPrefillRef = useRef('');
 
   const thread = collectFollowUpMessages(nodes, links, branchAnchorId);
 
@@ -62,9 +63,9 @@ export default function FollowUpChatPanel({
   }, [onClose]);
 
   const handleSend = useCallback(
-    async (e) => {
+    async (e, questionOverride) => {
       e?.preventDefault();
-      const q = input.trim();
+      const q = (typeof questionOverride === 'string' ? questionOverride : input).trim();
       if (!q || sending) return;
 
       setSending(true);
@@ -146,6 +147,18 @@ export default function FollowUpChatPanel({
       onPersist,
     ],
   );
+
+  const handleSendRef = useRef(handleSend);
+  handleSendRef.current = handleSend;
+
+  useEffect(() => {
+    const q = String(initialQuestion || '').trim();
+    if (!q || !triggerNode?.id) return;
+    const token = `${triggerNode.id}\0${q}`;
+    if (autoSentPrefillRef.current === token) return;
+    autoSentPrefillRef.current = token;
+    void handleSendRef.current(undefined, q);
+  }, [triggerNode?.id, initialQuestion]);
 
   const handleStartFresh = () => {
     const q = (lastQuestionRef.current || input).trim();
