@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
 import { errorKindFromPayload, errorKindFromError } from '../lib/apiErrors.js';
 import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
+import { clearExplainInFlight, fetchNodeExplanation } from '../lib/fetchNodeExplanation.js';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 
 export function modeCacheKey(nodeId, mode) {
@@ -17,11 +18,7 @@ export function graphNodeHasReadableContent(node, explanationCache, explainMode 
   }
   const cache = explanationCache?.current;
   if (!cache || !node.id) return false;
-  if (cache.has(modeCacheKey(node.id, explainMode))) return true;
-  for (const key of cache.keys()) {
-    if (key === node.id || key.startsWith(`${node.id}::`)) return true;
-  }
-  return false;
+  return cache.has(modeCacheKey(node.id, explainMode));
 }
 
 export function explainParentContext(node, rootTopic) {
@@ -47,10 +44,13 @@ export function useNodeReaderExplanation({
   const [deeperError, setDeeperError] = useState(null);
   const [deeperErrorKind, setDeeperErrorKind] = useState('error');
   const [reloadNonce, setReloadNonce] = useState(0);
+  const onCachedRef = useRef(onExplanationCached);
+  onCachedRef.current = onExplanationCached;
 
   const handleReload = useCallback(() => {
     if (!node || node.followUp) return;
     const cacheKey = modeCacheKey(node.id, explainMode);
+    clearExplainInFlight(node.id, explainMode);
     explanationCache?.current?.delete(cacheKey);
     setReloadNonce((n) => n + 1);
   }, [node, explainMode, explanationCache]);
@@ -88,6 +88,7 @@ export function useNodeReaderExplanation({
         setExplanation(merged);
         if (merged !== base) {
           explanationCache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
+          onCachedRef.current?.();
         }
       });
       return () => {
@@ -102,36 +103,18 @@ export function useNodeReaderExplanation({
 
     (async () => {
       try {
-        const body = await withTurnstilePayload({
-          nodeLabel: node.label,
+        const data = await fetchNodeExplanation({
+          node,
           parentContext: explainParentContext(node, rootTopic),
           rootTopic: rootTopic || '',
           sessionTopic: sessionTopic || '',
           groundingContext: groundingContext || '',
-          mode: explainMode,
+          explainMode,
         });
-        const r = await fetchWithTurnstile(
-          '/api/explain',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          },
-          { retries: explainMode === 'verbose' ? 0 : 1 },
-        );
-        const data = await readApiJson(r);
         if (!cancelled) {
-          if (!r.ok && !data.error) {
-            setError('Failed to load explanation.');
-            setErrorKind('error');
-          } else if (data.error) {
-            setError(data.error);
-            setErrorKind(errorKindFromPayload(data));
-          } else {
-            setExplanation(data);
-            explanationCache?.current?.set(cacheKey, { explanation: data, deeper: null });
-            onExplanationCached?.();
-          }
+          setExplanation(data);
+          explanationCache?.current?.set(cacheKey, { explanation: data, deeper: null });
+          onCachedRef.current?.();
         }
       } catch (err) {
         if (!cancelled) {
@@ -139,8 +122,8 @@ export function useNodeReaderExplanation({
             setError(err.message);
             setErrorKind(errorKindFromError(err));
           } else {
-            setError('Failed to load explanation.');
-            setErrorKind('error');
+            setError(err.message || 'Failed to load explanation.');
+            setErrorKind(errorKindFromError(err));
           }
         }
       } finally {
@@ -151,7 +134,17 @@ export function useNodeReaderExplanation({
     return () => {
       cancelled = true;
     };
-  }, [node?.id, node?.followUp, explainMode, rootTopic, sessionTopic, groundingContext, reloadNonce]);
+  }, [
+    node?.id,
+    node?.followUp,
+    node?.label,
+    explainMode,
+    rootTopic,
+    sessionTopic,
+    groundingContext,
+    reloadNonce,
+    explanationCache,
+  ]);
 
   const handlePullThread = useCallback(async () => {
     if (!explanation || isPulling || !node) return;
@@ -186,7 +179,7 @@ export function useNodeReaderExplanation({
         const entry = explanationCache?.current?.get(cacheKey);
         if (entry) {
           explanationCache.current.set(cacheKey, { ...entry, deeper: data });
-          onExplanationCached?.();
+          onCachedRef.current?.();
         }
       }
     } catch {
@@ -195,17 +188,7 @@ export function useNodeReaderExplanation({
     } finally {
       setIsPulling(false);
     }
-  }, [
-    explanation,
-    isPulling,
-    node,
-    rootTopic,
-    sessionTopic,
-    groundingContext,
-    explainMode,
-    explanationCache,
-    onExplanationCached,
-  ]);
+  }, [explanation, isPulling, node, rootTopic, sessionTopic, groundingContext, explainMode, explanationCache]);
 
   return {
     explanation,

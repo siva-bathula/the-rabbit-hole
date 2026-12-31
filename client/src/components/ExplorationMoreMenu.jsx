@@ -154,9 +154,12 @@ const ExplorationMoreMenu = forwardRef(function ExplorationMoreMenu(
   graphAddRoot,
   graphPullLevel,
   graphCompare,
+  signedIn = false,
 },
   ref,
 ) {
+  const showMapSection =
+    signedIn && (graphAddRoot || graphPullLevel || graphCompare);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const menuId = useId();
@@ -219,33 +222,37 @@ const ExplorationMoreMenu = forwardRef(function ExplorationMoreMenu(
           aria-labelledby={`${menuId}-trigger`}
           className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#171624] border border-slate-200/90 dark:border-slate-700/90 shadow-2xl py-2 z-50 text-left max-h-[min(70vh,28rem)] overflow-y-auto"
         >
-          <MenuSectionLabel>This Rabbit Hole</MenuSectionLabel>
-          <MenuRowButton
-            tourId="session-recap"
-            icon={icons.recap}
-            title="What I Learned"
-            subtitle="Summarize visited topics"
-            disabled={recapDisabled}
-            onClick={() => run(onRecap)}
-          />
-          <MenuRowButton
-            tourId="replay"
-            icon={icons.replay}
-            title="Replay Journey"
-            subtitle="Animate visited nodes in order"
-            disabled={replayDisabled}
-            onClick={() => run(onReplay)}
-          />
-          <MenuRowButton
-            tourId="export"
-            icon={icons.export}
-            title="Export as HTML"
-            subtitle="Download an offline copy"
-            disabled={exportDisabled}
-            onClick={() => run(onExportHtml)}
-          />
+          {signedIn ? (
+            <>
+              <MenuSectionLabel>This Rabbit Hole</MenuSectionLabel>
+              <MenuRowButton
+                tourId="session-recap"
+                icon={icons.recap}
+                title="What I Learned"
+                subtitle="Summarize visited topics"
+                disabled={recapDisabled}
+                onClick={() => run(onRecap)}
+              />
+              <MenuRowButton
+                tourId="replay"
+                icon={icons.replay}
+                title="Replay Journey"
+                subtitle="Animate visited nodes in order"
+                disabled={replayDisabled}
+                onClick={() => run(onReplay)}
+              />
+              <MenuRowButton
+                tourId="export"
+                icon={icons.export}
+                title="Export as HTML"
+                subtitle="Download an offline copy"
+                disabled={exportDisabled}
+                onClick={() => run(onExportHtml)}
+              />
+            </>
+          ) : null}
 
-          {graphAddRoot || graphPullLevel || graphCompare ? (
+          {showMapSection ? (
             <>
               <Divider />
               <MenuSectionLabel>Map</MenuSectionLabel>
@@ -282,7 +289,7 @@ const ExplorationMoreMenu = forwardRef(function ExplorationMoreMenu(
             </>
           ) : null}
 
-          <Divider />
+          {signedIn ? <Divider /> : null}
 
           <MenuSectionLabel>Library</MenuSectionLabel>
           <MenuRowButton
@@ -306,14 +313,16 @@ const ExplorationMoreMenu = forwardRef(function ExplorationMoreMenu(
             checked={isDark}
             onToggle={() => onColorThemeToggle?.()}
           />
-          <MenuToggleRow
-            tourId="preload-ring"
-            title="Preload All Topics"
-            subtitle={preloadSubtitle}
-            checked={preloadRingEnabled}
-            disabled={preloadDisabled}
-            onToggle={() => onPreloadToggle?.()}
-          />
+          {signedIn ? (
+            <MenuToggleRow
+              tourId="preload-ring"
+              title="Preload All Topics"
+              subtitle={preloadSubtitle}
+              checked={preloadRingEnabled}
+              disabled={preloadDisabled}
+              onToggle={() => onPreloadToggle?.()}
+            />
+          ) : null}
         </div>
       ) : null}
     </div>

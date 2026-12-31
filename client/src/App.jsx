@@ -1796,7 +1796,6 @@ export default function App() {
     trackInteraction('follow_up_open', { node_id: node?.id?.slice(0, 40) });
     setFollowUpPrefill(String(prefillQuestion || '').trim());
     setFollowUpNode(node);
-    setSelectedNode(null);
   }, []);
 
   const openQuiz = useCallback((node, explanation) => {
@@ -2303,6 +2302,7 @@ export default function App() {
   const explorationMoreMenu = (
     <ExplorationMoreMenu
       ref={explorationMoreMenuRef}
+      signedIn={Boolean(user)}
       colorTheme={colorTheme}
       onColorThemeToggle={handleColorThemeToggle}
       preloadRingEnabled={preloadRingEnabled}
@@ -2696,6 +2696,7 @@ export default function App() {
       {followUpNode && (
         <FollowUpChatPanel
           triggerNode={followUpNode}
+          stackedOnNodeReader={phase === 'graph' && mode !== 'slow' && Boolean(selectedNode)}
           graphData={graphData}
           rootLabel={rootLabel}
           sessionTopic={currentTopic}

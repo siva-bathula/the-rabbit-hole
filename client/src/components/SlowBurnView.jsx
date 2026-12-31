@@ -5,6 +5,7 @@ import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
 import { errorKindFromPayload, errorKindFromError } from '../lib/apiErrors.js';
 import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
+import { clearExplainInFlight, fetchNodeExplanation } from '../lib/fetchNodeExplanation.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
@@ -19,18 +20,13 @@ import SlowBurnChildGrid from './SlowBurnChildGrid.jsx';
 import SlowBurnInlineFollowUp from './SlowBurnInlineFollowUp.jsx';
 import { modeCacheKey } from '../lib/replayRecall.js';
 
+/** Exact mode cache only — never fall back to another depth (stale reading pane on mode switch). */
 function getCacheSlot(cacheRef, nodeId, mode) {
   const map = cacheRef?.current;
   if (!map || !nodeId) return null;
   const primaryKey = modeCacheKey(nodeId, mode);
-  if (map.has(primaryKey)) return { key: primaryKey, entry: map.get(primaryKey) };
-  if (mode !== 'normal' && map.has(nodeId)) return { key: nodeId, entry: map.get(nodeId) };
-  for (const key of map.keys()) {
-    if (key === nodeId || String(key).startsWith(`${nodeId}::`)) {
-      return { key, entry: map.get(key) };
-    }
-  }
-  return null;
+  if (!map.has(primaryKey)) return null;
+  return { key: primaryKey, entry: map.get(primaryKey) };
 }
 
 function useNodeExplanation(
@@ -52,10 +48,13 @@ function useNodeExplanation(
   const [deeperError, setDeeperError] = useState(null);
   const [deeperErrorKind, setDeeperErrorKind] = useState('error');
   const [reloadNonce, setReloadNonce] = useState(0);
+  const onCachedRef = useRef(onExplanationCached);
+  onCachedRef.current = onExplanationCached;
 
   const handleReload = useCallback(() => {
     if (!node) return;
     const cacheKey = modeCacheKey(node.id, mode);
+    clearExplainInFlight(node.id, mode);
     cache?.current?.delete(cacheKey);
     setReloadNonce((n) => n + 1);
   }, [node, mode, cache]);
@@ -90,7 +89,7 @@ function useNodeExplanation(
         setExplanation(merged);
         if (merged !== base) {
           cache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
-          onExplanationCached?.();
+          onCachedRef.current?.();
         }
       });
       return () => {
@@ -106,32 +105,18 @@ function useNodeExplanation(
 
     (async () => {
       try {
-        const body = await withTurnstilePayload({
-          nodeLabel: node.label,
+        const data = await fetchNodeExplanation({
+          node,
           parentContext: parentContext || node.label,
           rootTopic: rootLabel || '',
           sessionTopic: sessionTopic || '',
           groundingContext: groundingContext || '',
-          mode,
+          explainMode: mode,
         });
-        const r = await fetchWithTurnstile('/api/explain', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }, { retries: mode === 'verbose' ? 0 : 1 });
-        const data = await readApiJson(r);
         if (!cancelled) {
-          if (!r.ok && !data.error) {
-            setError('Failed to load explanation.');
-            setErrorKind('error');
-          } else if (data.error) {
-            setError(data.error);
-            setErrorKind(errorKindFromPayload(data));
-          } else {
-            setExplanation(data);
-            cache?.current?.set(cacheKey, { explanation: data, deeper: null });
-            onExplanationCached?.();
-          }
+          setExplanation(data);
+          cache?.current?.set(cacheKey, { explanation: data, deeper: null });
+          onCachedRef.current?.();
         }
       } catch (err) {
         if (!cancelled) {
@@ -139,8 +124,8 @@ function useNodeExplanation(
             setError(err.message);
             setErrorKind(errorKindFromError(err));
           } else {
-            setError('Failed to load explanation.');
-            setErrorKind('error');
+            setError(err.message || 'Failed to load explanation.');
+            setErrorKind(errorKindFromError(err));
           }
         }
       } finally {
@@ -151,7 +136,7 @@ function useNodeExplanation(
     return () => {
       cancelled = true;
     };
-  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce, onExplanationCached]);
+  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce, cache]);
 
   const handlePullThread = useCallback(async () => {
     if (!explanation || isPulling) return;
@@ -184,7 +169,7 @@ function useNodeExplanation(
         if (entry) {
           cache.current.set(cacheKey, { ...entry, deeper: data });
         }
-        onExplanationCached?.();
+        onCachedRef.current?.();
       }
     } catch {
       setDeeperError('Failed to pull deeper content.');
@@ -192,7 +177,7 @@ function useNodeExplanation(
     } finally {
       setIsPulling(false);
     }
-  }, [explanation, isPulling, node, parentContext, rootLabel, sessionTopic, groundingContext, mode, cache, onExplanationCached]);
+  }, [explanation, isPulling, node, parentContext, rootLabel, sessionTopic, groundingContext, mode, cache]);
 
   return {
     explanation,

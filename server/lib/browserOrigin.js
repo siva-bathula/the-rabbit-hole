@@ -107,6 +107,16 @@ export function buildProductionAllowedOrigins() {
   if (projectId) {
     fromEnv.push(`https://${projectId}.web.app`, `https://${projectId}.firebaseapp.com`);
   }
+  // Dedicated Firebase Hosting sandbox (docs/sandbox-deploy.md) — not PROJECT_ID.web.app.
+  fromEnv.push(
+    'https://therabbithole-sandbox.web.app',
+    'https://therabbithole-sandbox.firebaseapp.com',
+  );
+  const extra = String(process.env.EXTRA_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => normalizeOrigin(origin.trim()))
+    .filter(Boolean);
+  for (const origin of extra) fromEnv.push(origin);
   return new Set(fromEnv);
 }
 

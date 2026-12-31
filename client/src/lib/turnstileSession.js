@@ -1,3 +1,8 @@
+import {
+  applyTurnstileSessionPolicyFromResponse,
+  getServerTurnstilePolicy,
+} from './turnstileServerPolicy.js';
+
 const STORAGE_KEY = 'rh-turnstile-session-v1';
 
 const SESSION_HEADER = 'x-rh-turnstile-session';
@@ -69,13 +74,31 @@ async function exchangeTurnstileSession(body) {
 }
 
 async function mintSession(siteKey) {
+  const policy = await getServerTurnstilePolicy();
+  if (policy?.verificationDisabled) {
+    throw new Error('Turnstile session mint skipped — server has verification disabled.');
+  }
+
   // Server may skip widget verify (DISABLE_TURNSTILE or dev without secret) — avoid waiting on Cloudflare.
   let { res, data } = await exchangeTurnstileSession({});
+  applyTurnstileSessionPolicyFromResponse(data);
+
+  if (res.ok && data?.sessionToken) {
+    writeStored(data.sessionToken);
+    captureRhTurnstileSessionFromResponse(res);
+    return data.sessionToken;
+  }
+
+  const skipWidget = policy?.widgetProofRequired === false || data?.widgetProofRequired === false;
+  if (skipWidget) {
+    throw new Error(data?.error || 'Could not establish verification session.');
+  }
 
   if (res.status === 400 && /turnstileToken/i.test(String(data?.error || ''))) {
     const { getTurnstileToken } = await import('./turnstile.js');
     const tsToken = await getTurnstileToken(siteKey);
     ({ res, data } = await exchangeTurnstileSession({ turnstileToken: tsToken }));
+    applyTurnstileSessionPolicyFromResponse(data);
   }
 
   if (!res.ok) {
@@ -116,5 +139,10 @@ export function prefetchRhTurnstileSession() {
   if (import.meta.env.VITE_DISABLE_TURNSTILE === '1') return Promise.resolve();
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
   if (!siteKey) return Promise.resolve();
-  return ensureRhTurnstileSession(siteKey).catch(() => {});
+  return getServerTurnstilePolicy()
+    .then((policy) => {
+      if (policy?.verificationDisabled) return undefined;
+      return ensureRhTurnstileSession(siteKey);
+    })
+    .catch(() => {});
 }

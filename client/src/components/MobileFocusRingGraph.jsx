@@ -10,6 +10,7 @@ import {
 import { graphPrimaryRootId } from '../lib/graphRoot.js';
 import { getChildIds } from '../lib/graphTree.js';
 import { computeMobileFocusRingLayout } from '../lib/layoutMobileFocusRing.js';
+import { useBlockBrowserZoomOnGraph } from '../hooks/useGraphViewport.js';
 
 const MobileFocusRingGraph = forwardRef(function MobileFocusRingGraph(
   {
@@ -25,6 +26,7 @@ const MobileFocusRingGraph = forwardRef(function MobileFocusRingGraph(
   ref,
 ) {
   const canvasRef = useRef(null);
+  useBlockBrowserZoomOnGraph(canvasRef);
   const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
   const rootId = graphPrimaryRootId(graphData?.nodes || []);
   const [focusStack, setFocusStack] = useState([rootId]);
@@ -151,7 +153,7 @@ const MobileFocusRingGraph = forwardRef(function MobileFocusRingGraph(
 
       <div
         ref={canvasRef}
-        className="flex-1 relative overflow-hidden rh-graph-dots"
+        className="flex-1 relative overflow-hidden rh-graph-viewport rh-graph-dots"
       >
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"

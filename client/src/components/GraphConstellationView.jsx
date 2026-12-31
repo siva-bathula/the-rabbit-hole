@@ -12,6 +12,7 @@ import {
   boundsForLayoutNodes,
   computeRadialConstellationLayout,
 } from '../lib/layoutRadialConstellation.js';
+import { useBlockBrowserZoomOnGraph } from '../hooks/useGraphViewport.js';
 
 const MIN_ZOOM = 0.48;
 const MAX_ZOOM = 1.45;
@@ -34,6 +35,7 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
   ref,
 ) {
   const viewportRef = useRef(null);
+  useBlockBrowserZoomOnGraph(viewportRef);
   const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -157,7 +159,6 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
   };
 
   const onWheel = (e) => {
-    e.preventDefault();
     const delta = e.deltaY > 0 ? 0.92 : 1.08;
     setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * delta)));
   };
@@ -168,7 +169,7 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
   return (
     <div
       ref={viewportRef}
-      className="absolute inset-0 overflow-hidden rh-graph-dots cursor-grab active:cursor-grabbing"
+      className="absolute inset-0 overflow-hidden rh-graph-viewport rh-graph-dots cursor-grab active:cursor-grabbing"
       style={{ backgroundColor }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

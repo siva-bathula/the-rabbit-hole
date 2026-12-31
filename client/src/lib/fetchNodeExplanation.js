@@ -1,6 +1,14 @@
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from './turnstile.js';
 import { modeCacheKey } from './replayRecall.js';
 
+/** Coalesce concurrent explain POSTs (StrictMode double-mount, graph + drawer, etc.). */
+const explainInFlight = new Map();
+
+export function clearExplainInFlight(nodeId, explainMode) {
+  if (!nodeId) return;
+  explainInFlight.delete(modeCacheKey(nodeId, explainMode));
+}
+
 /** Whether this node already has a base explanation cached for `explainMode`. */
 export function hasExplanationCached(cacheRef, nodeId, explainMode) {
   const map = cacheRef?.current;
@@ -15,7 +23,7 @@ export function hasExplanationCached(cacheRef, nodeId, explainMode) {
  * One POST /api/explain for a single node (same contract as NodeOverlay).
  * @returns {Promise<Record<string, unknown>>}
  */
-export async function fetchNodeExplanation({
+async function requestNodeExplanation({
   node,
   parentContext,
   rootTopic,
@@ -53,4 +61,23 @@ export async function fetchNodeExplanation({
     throw new Error('Invalid explanation from server.');
   }
   return data;
+}
+
+export async function fetchNodeExplanation(args) {
+  const { node, explainMode } = args;
+  const flightKey = modeCacheKey(node?.id, explainMode);
+  if (!node?.id) {
+    return requestNodeExplanation(args);
+  }
+
+  let pending = explainInFlight.get(flightKey);
+  if (!pending) {
+    pending = requestNodeExplanation(args).finally(() => {
+      if (explainInFlight.get(flightKey) === pending) {
+        explainInFlight.delete(flightKey);
+      }
+    });
+    explainInFlight.set(flightKey, pending);
+  }
+  return pending;
 }

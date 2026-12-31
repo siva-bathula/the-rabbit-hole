@@ -29,7 +29,7 @@ export default function GraphReaderDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
-      className="hidden md:flex fixed top-14 right-0 bottom-0 z-50 flex-col shadow-2xl border-l border-slate-200/90 dark:border-slate-800 bg-white/98 dark:bg-[#15141F]/98 backdrop-blur-md drawer-slide outline-none"
+      className="hidden md:flex fixed top-14 right-0 bottom-0 z-50 flex-col shadow-2xl border-l border-slate-200/90 dark:border-slate-800 bg-white/98 dark:bg-[#15141F]/98 backdrop-blur-md drawer-slide outline-none [touch-action:pan-y]"
       style={{ width: drawerWidth, maxWidth: '40vw', minWidth: 300 }}
       tabIndex={-1}
     >

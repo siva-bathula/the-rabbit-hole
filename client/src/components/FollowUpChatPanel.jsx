@@ -13,6 +13,8 @@ import RequestNotice from './RequestNotice.jsx';
 
 export default function FollowUpChatPanel({
   triggerNode,
+  /** Graph reader drawer stays open underneath (z-order: graph → dim → reader → follow-up). */
+  stackedOnNodeReader = false,
   graphData,
   rootLabel,
   sessionTopic,
@@ -47,6 +49,17 @@ export default function FollowUpChatPanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [thread.length, sending]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   const handleSend = useCallback(
     async (e) => {
@@ -143,12 +156,31 @@ export default function FollowUpChatPanel({
   return (
     <>
       <div
-        className="rh-overlay-backdrop fixed inset-0 z-[70]"
-        style={{ backdropFilter: 'blur(4px)' }}
-        onClick={onClose}
+        className={
+          stackedOnNodeReader
+            ? 'fixed inset-0 z-[48] bg-slate-950/25 pointer-events-auto md:bg-transparent md:pointer-events-none'
+            : 'rh-overlay-backdrop fixed inset-0 z-[70]'
+        }
+        style={stackedOnNodeReader ? undefined : { backdropFilter: 'blur(4px)' }}
+        onClick={stackedOnNodeReader ? undefined : onClose}
+        aria-hidden={stackedOnNodeReader ? true : undefined}
       />
+      {stackedOnNodeReader ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-[55] md:left-0 md:right-auto bg-transparent cursor-default sm:hidden"
+          aria-label="Close follow-up"
+          onClick={onClose}
+        />
+      ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-[75] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-lg px-3 pb-safe sm:pb-0">
+      <div
+        className={
+          stackedOnNodeReader
+            ? 'fixed inset-x-0 bottom-0 z-[60] md:inset-x-auto md:right-0 md:top-14 md:bottom-0 md:left-auto md:w-full md:max-w-md px-3 pb-safe md:pb-0 pointer-events-auto'
+            : 'fixed inset-x-0 bottom-0 z-[75] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-lg px-3 pb-safe sm:pb-0'
+        }
+      >
         <div
           className="rh-overlay-panel rh-overlay-panel--accent rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[88vh] sm:max-h-[85vh]"
           onClick={(e) => e.stopPropagation()}
@@ -173,7 +205,7 @@ export default function FollowUpChatPanel({
             <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            Back to main session
+            {stackedOnNodeReader ? 'Back to explanation' : 'Back to main session'}
           </button>
 
           <div className="flex-1 overflow-y-auto px-5 py-3 space-y-4 min-h-0">

@@ -1,6 +1,7 @@
 /** Cloudflare Turnstile — serialized token minting for AI POST bodies (widget type: Invisible in dashboard). */
 
 import { captureRhTurnstileSessionFromResponse, ensureRhTurnstileSession } from './turnstileSession.js';
+import { getServerTurnstilePolicy } from './turnstileServerPolicy.js';
 import {
   applyGuestUsageFromApiPayload,
   assertGuestMayUseAi,
@@ -200,21 +201,37 @@ function runTurnstileOnce(siteKey) {
     );
 }
 
+function turnstileTimeoutMessage() {
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const sandboxHint =
+    host && /sandbox\.web\.app$/i.test(host)
+      ? ` Add hostname “${host}” in Cloudflare Turnstile → your widget → Hostname Management (sandbox uses a different host than production). Or set DISABLE_TURNSTILE=1 on the sandbox Cloud Run service and rebuild with VITE_DISABLE_TURNSTILE=1.`
+      : host
+        ? ` In Turnstile → Hostname Management add “${host}”. Use an Invisible widget site key; allow challenges.cloudflare.com if an ad blocker is enabled.`
+        : '';
+  return `Verification timed out — please try again.${sandboxHint}`;
+}
+
 export async function getTurnstileToken(siteKey) {
-  const done = chain.then(() =>
-    withTimeout(
-      runTurnstileOnce(siteKey),
-      TURNSTILE_TOKEN_TIMEOUT_MS,
-      'Verification timed out — please try again.',
-    ),
-  );
+  const attempt = () =>
+    withTimeout(runTurnstileOnce(siteKey), TURNSTILE_TOKEN_TIMEOUT_MS, turnstileTimeoutMessage());
+
+  const done = chain.then(async () => {
+    try {
+      return await attempt();
+    } catch (first) {
+      const msg = first instanceof Error ? first.message : '';
+      if (!/timed out/i.test(msg)) throw first;
+      abortPendingTurnstile(msg);
+      widgetId = null;
+      return attempt();
+    }
+  });
   chain = done.catch(() => {});
   try {
     return await done;
   } catch (e) {
-    abortPendingTurnstile(
-      e instanceof Error ? e.message : 'Verification timed out — please try again.',
-    );
+    abortPendingTurnstile(e instanceof Error ? e.message : turnstileTimeoutMessage());
     throw e;
   }
 }
@@ -281,6 +298,8 @@ export async function withTurnstilePayload(payload) {
   await assertGuestMayUseAi();
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
   if (!turnstileClientEnabled()) return payload;
+  const policy = await getServerTurnstilePolicy();
+  if (policy?.verificationDisabled) return payload;
   const session = await ensureRhTurnstileSession(siteKey);
   return { ...payload, turnstileSession: session };
 }

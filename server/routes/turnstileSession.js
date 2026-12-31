@@ -39,6 +39,10 @@ export function createTurnstileSessionPostHandler({
 
     const sessionToken = signRhTurnstileSessionInitial(sessionSecret);
     const expiresInSec = getTurnstileSessionSlideSec();
-    res.json({ sessionToken, expiresInSec });
+    res.json({
+      sessionToken,
+      expiresInSec,
+      widgetProofRequired: !skipCloudflareVerify,
+    });
   };
 }

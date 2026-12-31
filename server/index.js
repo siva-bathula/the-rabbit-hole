@@ -388,12 +388,18 @@ app.get('/api/build-info', (_req, res) => {
     const html = fs.readFileSync(publicIndex, 'utf8');
     indexHtmlScript = html.match(/\/assets\/(index-[^"']+\.js)/)?.[1] ?? null;
   }
+  const skipTurnstileVerify =
+    disableTurnstile || (IS_DEV && !turnstileSecret);
   res.json({
     buildId: process.env.RH_BUILD_ID || process.env.K_REVISION || 'local',
     spaIndexPresent: hasIndex,
     assetsOnDisk: hasIndex ? getSpaAssetManifest(publicIndex) : null,
     indexHtmlScript,
     htmlCacheControl: SPA_HTML_CACHE_CONTROL,
+    turnstile: {
+      verificationDisabled: Boolean(skipTurnstileVerify),
+      widgetProofRequired: !skipTurnstileVerify,
+    },
   });
 });
 

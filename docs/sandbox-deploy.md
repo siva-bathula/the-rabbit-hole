@@ -67,6 +67,10 @@ gcloud run services update the-rabbit-hole-sandbox \
   --update-env-vars "GCLOUD_PROJECT=therabbithole-491011,DISABLE_TURNSTILE=1"
 ```
 
+If the UI still runs the Turnstile widget (a site key is baked into `client/.env`), either set **`VITE_DISABLE_TURNSTILE=1`** in `client/.env` before `./scripts/deploy-sandbox.sh`, or the SPA will auto-skip the widget once it reads **`verificationDisabled: true`** from `GET /api/build-info`. After only changing Cloud Run env vars (no rebuild), hard-refresh the sandbox tab.
+
+**Turnstile timeout on sandbox:** Production Turnstile widgets must list **`therabbithole-sandbox.web.app`** under **Hostname Management** (in addition to `rabbitholeorg.org` / `localhost`). The widget must be **Invisible** to match the client integration. Otherwise you will see *Verification timed out* before explore works.
+
 **Full API testing** — copy vars from production (Console → Cloud Run → `the-rabbit-hole` → Variables & secrets), or:
 
 ```bash
