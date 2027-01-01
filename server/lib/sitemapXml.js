@@ -1,6 +1,5 @@
 import { getFeaturedDateKey } from './featuredIstDate.js';
 import { LEARN_FLAGSHIP_GUIDES, LEARN_GUIDES } from './learnGuidesSeo.js';
-import { listFeaturedSitemapRows } from './featuredDayPageHtml.js';
 
 const SITE_ORIGIN =
   String(process.env.PUBLIC_SITE_ORIGIN || 'https://rabbitholeorg.org').replace(/\/$/, '');
@@ -59,17 +58,6 @@ export function buildSitemapXml() {
         lastmod: '2026-12-13',
         changefreq: 'monthly',
         priority,
-      }),
-    );
-  }
-
-  for (const row of listFeaturedSitemapRows()) {
-    entries.push(
-      urlEntry({
-        loc: `${SITE_ORIGIN}/featured/${row.date}`,
-        lastmod: row.date,
-        changefreq: 'monthly',
-        priority: '0.65',
       }),
     );
   }
