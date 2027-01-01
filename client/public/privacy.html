@@ -14,7 +14,7 @@
     <div class="wrap">
       <a class="home-link" href="/">← Back to The Rabbit Hole</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: 18 December 2026</p>
+      <p class="updated">Last updated: 1 January 2027</p>
 
       <p>
         This Privacy Policy describes how <strong>The Rabbit Hole</strong> (“we”, “us”) at
@@ -39,24 +39,44 @@
       <h2>3. Information we collect</h2>
       <ul>
         <li>
-          <strong>Usage and queries:</strong> Topics you explore, API interactions necessary to run the graph, and
-          related technical metadata (e.g. timestamps).
+          <strong>Topics and prompts you submit:</strong> Search text, follow-up questions, and other input you send to
+          generate the graph and AI replies. This is required to run the Service and is also sent to our AI providers (see
+          Section 8).
+        </li>
+        <li>
+          <strong>Search query log (operator-visible):</strong> When you start an exploration from the home search bar or a
+          suggested topic chip, we store a server-side record that includes the <strong>exact query text</strong> you
+          submitted (and how you started it, e.g. typed search vs. chip). If you are <strong>signed in</strong>, that
+          record may also include your Firebase user id and, when available from your sign-in provider, your
+          <strong>email address and/or display name</strong> so we can associate searches with an account. These records are
+          kept in our backend database (e.g. Google Cloud Firestore). <strong>The operator of The Rabbit Hole can access and
+          review this log</strong> to operate the Service, investigate abuse, fix bugs, and understand how people use the
+          product. This logging is separate from your browser’s local “recent searches” list and is not anonymous from our
+          side when you are signed in—we can read what was searched and who submitted it; guests are logged by query only.
         </li>
         <li>
           <strong>Device and network:</strong> IP address, browser type, and similar data used for security, rate
-          limiting, and abuse prevention (e.g. Cloudflare Turnstile).
+          limiting, and abuse prevention (e.g. Cloudflare Turnstile). We may also record that a given IP has used the
+          Service (without tying every AI request to your account unless you sign in).
+        </li>
+        <li>
+          <strong>Account sign-in (optional):</strong> If you sign in with Google, GitHub, Facebook, or similar, we
+          receive identity and email information from the authentication provider via Firebase so we can recognize your
+          session and apply usage limits.
         </li>
         <li>
           <strong>Analytics:</strong> Aggregated usage via Google Analytics / Firebase Analytics (if enabled), such as
-          page views and feature use.
+          page views and feature use. Analytics are meant to summarize traffic and feature use; they are not a substitute
+          for the search query log above.
         </li>
         <li>
           <strong>Local storage:</strong> Saved sessions and preferences in your browser (localStorage) so you can return
-          to explorations on the same device.
+          to explorations on the same device. Clearing site data removes this; it does not delete server-side search logs
+          already recorded.
         </li>
         <li>
-          <strong>Server logs:</strong> We may log search starts, endpoint usage, and misuse signals to Firestore or
-          similar storage when those features are enabled in production, for reliability and abuse detection.
+          <strong>Other server records:</strong> Rate-limit counters, endpoint usage metrics, misuse or safety signals,
+          and similar operational data in Firestore or comparable storage when enabled in production.
         </li>
         <li>
           <strong>Shared graphs:</strong> If you create a share link, a snapshot of the graph may be stored on our servers
@@ -152,8 +172,12 @@
       <h2>7. How we use information</h2>
       <ul>
         <li>Provide, operate, and improve the Service;</li>
+        <li>
+          Review stored search queries and related server logs for troubleshooting, abuse prevention, and product
+          decisions (this is visible to the Service operator, not only to automated aggregate reports);
+        </li>
         <li>Prevent abuse, enforce limits, and protect security;</li>
-        <li>Understand aggregate usage;</li>
+        <li>Understand aggregate usage via analytics tools;</li>
         <li>Display advertising, show affiliate links, and measure monetization when enabled;</li>
         <li>Comply with law and respond to lawful requests.</li>
       </ul>
@@ -179,8 +203,10 @@
       <h2>9. Data retention</h2>
       <p>
         We retain information only as long as needed for the purposes above (e.g. rate-limit records with expiry,
-        share snapshots while the link is valid, logs for security). Local data in your browser remains until you clear
-        it or we update the app.
+        share snapshots while the link is valid, search query logs and security records for operational needs). We do not
+        currently publish a fixed deletion schedule for every log type; if you want server-side search records related to
+        your use removed, contact us (Section 12) and we will take reasonable steps where we can identify them. Local data
+        in your browser remains until you clear it or we update the app.
       </p>
 
       <h2>10. Children</h2>
@@ -197,9 +223,10 @@
 
       <h2>12. Your rights</h2>
       <p>
-        Depending on where you live, you may have rights to access, correct, delete, or object to certain processing.
-        Contact us at <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a>. We will respond within a
-        reasonable time.
+        Depending on where you live, you may have rights to access, correct, delete, or object to certain processing—including
+        server-side logs that contain search text you submitted. Contact us at
+        <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a> with enough detail for us to locate relevant
+        records (e.g. approximate date and the query text). We will respond within a reasonable time.
       </p>
 
       <h2>13. Changes</h2>
