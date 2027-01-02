@@ -228,13 +228,13 @@ html[data-theme='dark'] .rh-home-theme-toggle {
 }
 
 .drawer-slide {
-  animation: drawerSlideRight 0.22s ease-out forwards;
+  animation: drawerSlideRight 0.42s cubic-bezier(0.25, 0.9, 0.3, 1) forwards;
 }
 
 @keyframes drawerSlideRight {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
@@ -321,6 +321,10 @@ html[data-theme='dark'] .rh-graph-dots {
 
 .rh-constellation-world-transition {
   transition: transform 0.28s ease-out;
+}
+
+.rh-constellation-world-transition--reader {
+  transition: transform 0.42s cubic-bezier(0.25, 0.9, 0.3, 1);
 }
 
 .rh-constellation-node {

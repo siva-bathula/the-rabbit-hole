@@ -5,8 +5,11 @@ import {
   nodeKind,
 } from './graphTree.js';
 
-const RX = 305;
-const RY = 215;
+/** Ring-1 around root; each expanded node pulls outward and grows its own subtopic ring. */
+const RING1_RADIUS = 248;
+const CHILD_RING_RADIUS = 158;
+const PULL_OUT_STEP = 188;
+const PULL_PER_DEPTH = 24;
 
 const GROUP_STROKE = {
   core: '#3B82F6',
@@ -39,6 +42,11 @@ function halfExtents(label, kind) {
   return { hw: 102, hh: Math.max(30, 16 + lines * 14) };
 }
 
+function polarDeg(radius, angleDeg) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return { x: radius * Math.cos(rad), y: radius * Math.sin(rad) };
+}
+
 /** First direct follow-up child (linear thread), if any. */
 function firstFollowUpChildId(parentId, links, nodeById) {
   for (const childId of getChildIds(parentId, links)) {
@@ -47,7 +55,6 @@ function firstFollowUpChildId(parentId, links, nodeById) {
   return null;
 }
 
-/** Place follow-up Q&A nodes chained off a visible layout parent (matches Slow Burn tree). */
 function layoutFollowUpChain({
   anchorLayout,
   nodeById,
@@ -59,6 +66,7 @@ function layoutFollowUpChain({
 }) {
   let parentLayout = anchorLayout;
   let step = 0;
+  const angleDeg = parentLayout.baseAngleDeg ?? 0;
   while (true) {
     const fuId = firstFollowUpChildId(parentLayout.id, links, nodeById);
     if (!fuId) break;
@@ -66,10 +74,10 @@ function layoutFollowUpChain({
     if (!fuNode) break;
 
     step += 1;
-    const angleRad = (parentLayout.baseAngleDeg * Math.PI) / 180;
-    const stepR = 88 + step * 14;
-    const cx = parentLayout.x + Math.cos(angleRad) * stepR * 0.9;
-    const cy = parentLayout.y + Math.sin(angleRad) * stepR * 0.88;
+    const stepR = 78 + step * 14;
+    const rad = (angleDeg * Math.PI) / 180;
+    const cx = parentLayout.x + Math.cos(rad) * stepR;
+    const cy = parentLayout.y + Math.sin(rad) * stepR;
     const displayLabel =
       (fuNode.followUpQuestion || fuNode.label || '').trim() || fuNode.label;
     const kind = 'followup';
@@ -92,7 +100,7 @@ function layoutFollowUpChain({
       expanded: false,
       focused,
       stroke: GROUP_STROKE.followup,
-      baseAngleDeg: parentLayout.baseAngleDeg,
+      baseAngleDeg: angleDeg,
     };
     nodesOut.push(fuLayout);
     edgesOut.push({
@@ -108,10 +116,27 @@ function layoutFollowUpChain({
   }
 }
 
-function addSubtree({
+function visibleChildIds(parentId, links, nodeById) {
+  return getChildIds(parentId, links).filter((id) => {
+    const n = nodeById.get(id);
+    return n && !n.followUp;
+  });
+}
+
+function childRingSpreadDeg(count, depth) {
+  if (count <= 1) return 0;
+  const base = depth <= 2 ? 36 : 32;
+  return Math.min(depth <= 2 ? 148 : 132, Math.max(44, (count - 1) * base));
+}
+
+function childRingRadius(depth) {
+  return CHILD_RING_RADIUS + Math.max(0, depth - 2) * PULL_PER_DEPTH;
+}
+
+function layoutSubtreeRing({
   parentLayout,
-  children,
-  baseAngleDeg,
+  childIds,
+  depth,
   branchId,
   branchIndex,
   expandedNodes,
@@ -122,35 +147,42 @@ function addSubtree({
   focusSet,
   nodesOut,
   edgesOut,
-  depth,
 }) {
-  if (!children?.length) return;
-  const count = children.length;
-  const spreadDeg =
-    depth === 2
-      ? Math.min(144, Math.max(48, (count - 1) * 26))
-      : Math.min(115, Math.max(36, (count - 1) * 32));
-  const stepR =
-    depth === 2 ? (count >= 5 ? 260 : 215) : count >= 3 ? 215 : 185;
+  const ids = childIds.filter((id) => {
+    const n = nodeById.get(id);
+    return n && !n.followUp;
+  });
+  if (!ids.length) return;
 
-  children.forEach((childId, cIdx) => {
+  const count = ids.length;
+  const spread = childRingSpreadDeg(count, depth);
+  const ringR = childRingRadius(depth);
+  const centerAngle = parentLayout.baseAngleDeg ?? 0;
+
+  ids.forEach((childId, cIdx) => {
     const child = nodeById.get(childId);
-    if (!child || child.followUp) return;
+    if (!child) return;
 
-    const offsetDeg = count === 1 ? 0 : -spreadDeg / 2 + (spreadDeg * cIdx) / (count - 1);
-    const childAngleDeg = baseAngleDeg + offsetDeg;
-    const cRad = (childAngleDeg * Math.PI) / 180;
-    const cx =
-      parentLayout.x + Math.cos(cRad) * (stepR * (depth === 2 ? 1.12 : 1.05));
-    const cy =
-      parentLayout.y + Math.sin(cRad) * (stepR * (depth === 2 ? 0.88 : 0.92));
+    const offsetDeg =
+      count === 1 ? 0 : -spread / 2 + (spread * cIdx) / (count - 1);
+    const childAngleDeg = centerAngle + offsetDeg;
+    const slot = polarDeg(ringR, childAngleDeg);
+    let x = parentLayout.x + slot.x;
+    let y = parentLayout.y + slot.y;
 
-    const kind = nodeKind(child, rootId);
-    const grandKids = getChildIds(child.id, links);
     const isExpanded = expandedNodes?.has(child.id);
+    if (isExpanded) {
+      const pull = PULL_OUT_STEP + Math.max(0, depth - 2) * PULL_PER_DEPTH;
+      const pullVec = polarDeg(pull, childAngleDeg);
+      x += pullVec.x;
+      y += pullVec.y;
+    }
+
+    const grandKids = visibleChildIds(child.id, links);
+    const kind = nodeKind(child, rootId);
     const { hw, hh } = halfExtents(child.label, kind);
-    const focused =
-      !focusModeActive || !focusSet || focusSet.has(child.id);
+    const focused = !focusModeActive || !focusSet || focusSet.has(child.id);
+    const stroke = strokeForNode(child, branchIndex);
 
     const layoutNode = {
       id: child.id,
@@ -160,14 +192,14 @@ function addSubtree({
       branchIndex,
       label: child.label,
       node: child,
-      x: cx,
-      y: cy,
+      x,
+      y,
       hw,
       hh,
       childCount: grandKids.length,
       expanded: isExpanded,
       focused,
-      stroke: strokeForNode(child, branchIndex),
+      stroke,
       baseAngleDeg: childAngleDeg,
     };
     nodesOut.push(layoutNode);
@@ -178,8 +210,8 @@ function addSubtree({
       toId: child.id,
       focused,
       isSub: true,
-      thick: false,
-      stroke: layoutNode.stroke,
+      thick: isExpanded,
+      stroke,
     });
 
     layoutFollowUpChain({
@@ -193,10 +225,10 @@ function addSubtree({
     });
 
     if (isExpanded && grandKids.length > 0) {
-      addSubtree({
+      layoutSubtreeRing({
         parentLayout: layoutNode,
-        children: grandKids,
-        baseAngleDeg: childAngleDeg,
+        childIds: grandKids,
+        depth: depth + 1,
         branchId,
         branchIndex,
         expandedNodes,
@@ -207,7 +239,6 @@ function addSubtree({
         focusSet,
         nodesOut,
         edgesOut,
-        depth: depth + 1,
       });
     }
   });
@@ -234,8 +265,8 @@ function resolveCollisions(nodes) {
             dx = 1;
             dy = 1;
           }
-          const wA = a.kind === 'root' ? 0 : a.depth < b.depth ? 0.25 : 0.5;
-          const wB = b.kind === 'root' ? 0 : b.depth < a.depth ? 0.25 : 0.5;
+          const wA = a.kind === 'root' ? 0 : a.depth < b.depth ? 0.3 : 0.5;
+          const wB = b.kind === 'root' ? 0 : b.depth < a.depth ? 0.3 : 0.5;
           const wSum = wA + wB || 1;
           const fA = wA / wSum;
           const fB = wB / wSum;
@@ -257,7 +288,7 @@ function resolveCollisions(nodes) {
 }
 
 /**
- * Radial pill layout for desktop graph mockup (constellation + expand subtrees).
+ * Hub layout: ring-1 around root; expanded nodes pull outward and spawn a ring of children.
  */
 export function computeRadialConstellationLayout({
   graphData,
@@ -314,27 +345,28 @@ export function computeRadialConstellationLayout({
     edgesOut: layoutEdges,
   });
 
-  const branchIds = getChildIds(rootId, links);
+  const branchIds = visibleChildIds(rootId, links, nodeById);
   branchIds.forEach((branchId, bIdx) => {
     const branch = nodeById.get(branchId);
-    if (!branch || branch.followUp) return;
+    if (!branch) return;
 
     const angleDeg = branchIds.length
       ? -90 + (360 * bIdx) / branchIds.length
       : -90;
-    const rad = (angleDeg * Math.PI) / 180;
-    const bx = Math.cos(rad) * RX;
-    const by = Math.sin(rad) * RY;
 
-    const kids = getChildIds(branch.id, links);
+    const kids = visibleChildIds(branch.id, links, nodeById);
     const isExpanded = expandedNodes?.has(branch.id);
-    const { hw, hh } = halfExtents(branch.label, 'branch');
+    const ringRadius = RING1_RADIUS + (isExpanded ? PULL_OUT_STEP : 0);
+    const { x: bx, y: by } = polarDeg(ringRadius, angleDeg);
+
+    const kind = 'branch';
+    const { hw, hh } = halfExtents(branch.label, kind);
     const focused = !focusModeActive || !focusSet || focusSet.has(branch.id);
     const stroke = strokeForNode(branch, bIdx);
 
     const branchLayout = {
       id: branch.id,
-      kind: 'branch',
+      kind,
       depth: 1,
       branchId: branch.id,
       branchIndex: bIdx,
@@ -373,10 +405,10 @@ export function computeRadialConstellationLayout({
     });
 
     if (isExpanded && kids.length > 0) {
-      addSubtree({
+      layoutSubtreeRing({
         parentLayout: branchLayout,
-        children: kids,
-        baseAngleDeg: angleDeg,
+        childIds: kids,
+        depth: 2,
         branchId: branch.id,
         branchIndex: bIdx,
         expandedNodes,
@@ -387,7 +419,6 @@ export function computeRadialConstellationLayout({
         focusSet,
         nodesOut: layoutNodes,
         edgesOut: layoutEdges,
-        depth: 2,
       });
     }
   });
@@ -417,10 +448,11 @@ export function boundsForLayoutNodes(layoutNodes, pad = 120) {
   let minY = Infinity;
   let maxY = -Infinity;
   layoutNodes.forEach((n) => {
-    minX = Math.min(minX, n.x - pad);
-    maxX = Math.max(maxX, n.x + pad);
-    minY = Math.min(minY, n.y - 42);
-    maxY = Math.max(maxY, n.y + 42);
+    const padX = Math.max(pad, n.hw + 28);
+    minX = Math.min(minX, n.x - padX);
+    maxX = Math.max(maxX, n.x + padX);
+    minY = Math.min(minY, n.y - n.hh - 36);
+    maxY = Math.max(maxY, n.y + n.hh + 36);
   });
   return { minX, maxX, minY, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
 }

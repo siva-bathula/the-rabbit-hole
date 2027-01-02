@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,43 @@ import { useBlockBrowserZoomOnGraph } from '../hooks/useGraphViewport.js';
 
 const MIN_ZOOM = 0.48;
 const MAX_ZOOM = 1.45;
+/** Match GraphReaderDrawer default width — reserve right side on desktop when reader is open. */
+const READER_PANE_INSET_DESKTOP = 400;
+const READER_PAN_SHIFT = Math.round(READER_PANE_INSET_DESKTOP * 0.58);
+const READER_PAN_ANIM_MS = 420;
+
+/** Native tooltip only when line-clamp / max-width hides part of the label. */
+function GraphNodeChipLabel({ label, className, as: Tag = 'span' }) {
+  const ref = useRef(null);
+  const [title, setTitle] = useState(undefined);
+
+  const syncTitle = useCallback(() => {
+    const el = ref.current;
+    if (!el || !label) {
+      setTitle(undefined);
+      return;
+    }
+    const clipped =
+      el.scrollHeight > el.clientHeight + 1 ||
+      el.scrollWidth > el.clientWidth + 1;
+    setTitle(clipped ? label : undefined);
+  }, [label]);
+
+  useLayoutEffect(() => {
+    syncTitle();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => syncTitle());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [syncTitle]);
+
+  return (
+    <Tag ref={ref} className={className} title={title}>
+      {label}
+    </Tag>
+  );
+}
 
 const GraphConstellationView = forwardRef(function GraphConstellationView(
   {
@@ -47,6 +85,27 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
   const zoomRef = useRef(zoom);
   panRef.current = pan;
   zoomRef.current = zoom;
+
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 768px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const readerInset =
+    selectedNode && isDesktop ? READER_PANE_INSET_DESKTOP : 0;
+  const readerInsetRef = useRef(readerInset);
+  readerInsetRef.current = readerInset;
+  const prevReaderInsetRef = useRef(0);
+  const centeredPanRef = useRef({ x: 0, y: 0 });
+  const [readerPanTransition, setReaderPanTransition] = useState(false);
+  const isPanDraggingRef = useRef(false);
 
   const pointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -83,7 +142,8 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
       const filtered = nodeFilter ? nodes.filter(nodeFilter) : nodes;
       const bounds = boundsForLayoutNodes(filtered);
       if (!bounds) return;
-      const vw = Math.max(320, size.width - 110);
+      const insetR = readerInsetRef.current;
+      const vw = Math.max(320, size.width - 110 - insetR);
       const vh = Math.max(320, size.height - 105);
       const bw = Math.max(200, bounds.maxX - bounds.minX);
       const bh = Math.max(200, bounds.maxY - bounds.minY);
@@ -92,10 +152,50 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
         Math.max(MIN_ZOOM, Math.min(vw / bw, vh / bh)),
       );
       setZoom(nextZoom);
-      setPan({ x: -bounds.cx * nextZoom, y: -bounds.cy * nextZoom });
+      const panX = -insetR / 2 - bounds.cx * nextZoom;
+      const panY = -bounds.cy * nextZoom;
+      setPan({ x: panX, y: panY });
+      centeredPanRef.current = {
+        x: insetR > 0 ? panX + READER_PAN_SHIFT : panX,
+        y: panY,
+      };
     },
     [size.width, size.height],
   );
+
+  useEffect(() => {
+    const prev = prevReaderInsetRef.current;
+    if (prev === readerInset) return;
+    prevReaderInsetRef.current = readerInset;
+
+    const openReader = readerInset > 0 && prev === 0;
+    const closeReader = readerInset === 0 && prev > 0;
+    if (!openReader && !closeReader) return;
+
+    setReaderPanTransition(true);
+    const endAnim = window.setTimeout(
+      () => setReaderPanTransition(false),
+      READER_PAN_ANIM_MS,
+    );
+
+    const runPanTransition = (nextPan) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setPan(nextPan));
+      });
+    };
+
+    if (openReader) {
+      centeredPanRef.current = { x: panRef.current.x, y: panRef.current.y };
+      runPanTransition({
+        x: centeredPanRef.current.x - READER_PAN_SHIFT,
+        y: centeredPanRef.current.y,
+      });
+    } else {
+      runPanTransition({ ...centeredPanRef.current });
+    }
+
+    return () => window.clearTimeout(endAnim);
+  }, [readerInset]);
 
   useEffect(() => {
     if (graphData.nodes.length > 0) {
@@ -158,6 +258,7 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointersRef.current.size === 1) {
+      isPanDraggingRef.current = false;
       dragRef.current = {
         x: e.clientX,
         y: e.clientY,
@@ -192,6 +293,12 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
     if (!dragRef.current || pointersRef.current.size !== 1) return;
     const dx = e.clientX - dragRef.current.x;
     const dy = e.clientY - dragRef.current.y;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+      if (!isPanDraggingRef.current) {
+        isPanDraggingRef.current = true;
+        setReaderPanTransition(false);
+      }
+    }
     setPan({
       x: dragRef.current.panX + dx,
       y: dragRef.current.panY + dy,
@@ -210,6 +317,10 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
     if (pointersRef.current.size === 0) {
       dragRef.current = null;
       pinchRef.current = null;
+      isPanDraggingRef.current = false;
+      if (readerInsetRef.current === 0) {
+        centeredPanRef.current = { ...panRef.current };
+      }
       return;
     }
     if (pointersRef.current.size === 1) {
@@ -247,7 +358,12 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
       aria-label="Topic map"
     >
       <div
-        className="rh-constellation-world absolute top-1/2 left-1/2 w-0 h-0 rh-constellation-world-transition"
+        className={[
+          'rh-constellation-world absolute top-1/2 left-1/2 w-0 h-0',
+          readerPanTransition ? 'rh-constellation-world-transition--reader' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
         }}
@@ -297,9 +413,11 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
                 <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-300">
                   Root topic
                 </p>
-                <p className="text-sm font-extrabold leading-snug mt-0.5 line-clamp-3">
-                  {ln.label}
-                </p>
+                <GraphNodeChipLabel
+                  as="p"
+                  label={ln.label}
+                  className="text-sm font-extrabold leading-snug mt-0.5 line-clamp-3"
+                />
               </button>
             );
           }
@@ -330,9 +448,10 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
                 <span className="text-fuchsia-600 dark:text-fuchsia-400 text-[10px] font-bold shrink-0">
                   ↳
                 </span>
-                <span className="text-[10.5px] font-semibold text-fuchsia-900 dark:text-fuchsia-100 leading-tight line-clamp-2">
-                  {ln.label}
-                </span>
+                <GraphNodeChipLabel
+                  label={ln.label}
+                  className="text-[10.5px] font-semibold text-fuchsia-900 dark:text-fuchsia-100 leading-tight line-clamp-2 min-w-0"
+                />
               </div>
             );
           }
@@ -367,9 +486,10 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
                 ) : (
                   <span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-slate-400 dark:border-slate-500 shrink-0" />
                 )}
-                <span className="text-xs font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
-                  {ln.label}
-                </span>
+                <GraphNodeChipLabel
+                  label={ln.label}
+                  className="text-xs font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 min-w-0"
+                />
                 {ln.childCount > 0 ? (
                   <span className="ml-0.5 px-1.5 py-0.5 rounded-lg text-[10px] font-bold shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                     +{ln.childCount}
@@ -408,9 +528,10 @@ const GraphConstellationView = forwardRef(function GraphConstellationView(
               ) : (
                 <span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-slate-400 dark:border-slate-500 shrink-0" />
               )}
-              <span className="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">
-                {ln.label}
-              </span>
+              <GraphNodeChipLabel
+                label={ln.label}
+                className="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2 min-w-0"
+              />
               {ln.childCount > 0 ? (
                 <span className="ml-0.5 px-1.5 py-0.5 rounded-md text-[9.5px] font-bold shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                   +{ln.childCount}

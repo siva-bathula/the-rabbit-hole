@@ -6,7 +6,6 @@ import GraphConstellationView, {
 } from './components/GraphConstellationView.jsx';
 import MobileExplorationShell from './components/MobileExplorationShell.jsx';
 import NodeOverlay from './components/NodeOverlay.jsx';
-import GraphNodeQuickActions from './components/GraphNodeQuickActions.jsx';
 import SlowBurnView from './components/SlowBurnView.jsx';
 import PathReplayOverlay from './components/PathReplayOverlay.jsx';
 import SessionRecapOverlay from './components/SessionRecapOverlay.jsx';
@@ -336,7 +335,6 @@ export default function App() {
   const [slowBurnSidebarOpen, setSlowBurnSidebarOpen] = useState(true);
   const [graphFocusMode, setGraphFocusMode] = useState(true);
   /** Graph tap — explain / expand chooser before opening the reader. */
-  const [graphNodeQuickMenu, setGraphNodeQuickMenu] = useState(null);
   /** Last node tapped on the map — pull-siblings anchor (persists after closing the reader). */
   const [graphActiveNode, setGraphActiveNode] = useState(null);
   const [toolbarTourOpen, setToolbarTourOpen] = useState(false);
@@ -509,7 +507,6 @@ export default function App() {
 
   const clearGraphMapSelection = useCallback(() => {
     setGraphActiveNode(null);
-    setGraphNodeQuickMenu(null);
     setSelectedNode(null);
   }, [setSelectedNode]);
 
@@ -2018,35 +2015,6 @@ export default function App() {
       if (gateUncachedExplain(node)) return;
       trackInteraction('node_select', { node_id: node.id?.slice(0, 40) });
       setGraphActiveNode(node);
-
-      const canExpand =
-        !isPrimaryGraphRoot(node.id) && !node.followUp && !expandedNodes.has(node.id);
-
-      const hasReadableContent = graphNodeHasReadableContent(
-        node,
-        explanationCache,
-        explainMode,
-      );
-
-      if (!canExpand || hasReadableContent) {
-        setGraphNodeQuickMenu(null);
-        setSelectedNode(node);
-        return;
-      }
-
-      setGraphNodeQuickMenu((prev) => (prev?.id === node.id ? null : node));
-    },
-    [expandedNodes, setSelectedNode, explanationCache, explainMode, gateUncachedExplain],
-  );
-
-  const handleGraphNodeExplain = useCallback(
-    (node) => {
-      if (gateUncachedExplain(node)) {
-        setGraphNodeQuickMenu(null);
-        return;
-      }
-      setGraphNodeQuickMenu(null);
-      setGraphActiveNode(node);
       setSelectedNode(node);
     },
     [setSelectedNode, gateUncachedExplain],
@@ -2058,14 +2026,6 @@ export default function App() {
       await expand(node);
     },
     [expand],
-  );
-
-  const handleGraphNodeExpand = useCallback(
-    async (node) => {
-      setGraphNodeQuickMenu(null);
-      await handleExpand(node);
-    },
-    [handleExpand],
   );
 
   const handleCollapse = useCallback(
@@ -2509,20 +2469,6 @@ export default function App() {
                   focusHighlightIds={graphFocusHighlightIds}
                 />
               )}
-
-              <GraphNodeQuickActions
-                node={graphNodeQuickMenu}
-                open={Boolean(graphNodeQuickMenu)}
-                onClose={() => setGraphNodeQuickMenu(null)}
-                onExplain={handleGraphNodeExplain}
-                onExpand={handleGraphNodeExpand}
-                isExpanded={
-                  graphNodeQuickMenu ? expandedNodes.has(graphNodeQuickMenu.id) : false
-                }
-                isExpanding={
-                  graphNodeQuickMenu ? expandingNodeId === graphNodeQuickMenu.id : false
-                }
-              />
 
               {isGraphViewMode(mode) ? (
                 <div

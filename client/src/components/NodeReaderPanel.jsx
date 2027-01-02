@@ -87,6 +87,7 @@ export default function NodeReaderPanel({
   const isSheet = layout === 'sheet';
   const isDrawer = layout === 'drawer';
   const isGraphRootDrawer = isDrawer && isPrimaryGraphRoot(node.id);
+  const showProminentRootSubtopics = isGraphRootDrawer || isSheet;
   const eyebrow = explainParentContext(node, rootTopic);
 
   return (
@@ -463,27 +464,54 @@ export default function NodeReaderPanel({
 
             {/* Footer actions */}
             <div className="px-6 pt-4 pb-4 border-t border-[color:var(--rh-border-subtle)] flex flex-col gap-2.5 flex-shrink-0">
-              {showAddRootLevel && isPrimaryGraphRoot(node.id) && onAddRootLevel && !isGraphRootDrawer && (
-                <div className="flex justify-center">
+              {showAddRootLevel && isPrimaryGraphRoot(node.id) && onAddRootLevel && (
+                showProminentRootSubtopics ? (
                   <button
                     type="button"
                     onClick={onAddRootLevel}
                     disabled={isAddingRootLevel || isExpanding}
-                    className="flex items-center justify-center p-2 rounded-xl transition-all
-                      bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 border border-cyan-400/25 active:scale-[0.98]
-                      disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Add more topics on the map"
-                    aria-label="Add more topics to map"
+                    title={L.addSubtopicsHint}
+                    aria-label={L.addSubtopics}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all
+                      bg-purple-600 hover:bg-purple-500 active:scale-95 text-white
+                      disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
                   >
                     {isAddingRootLevel ? (
-                      <div className="w-4 h-4 rounded-full border-2 border-cyan-200/30 border-t-cyan-100 animate-spin" />
+                      <>
+                        <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                        {L.addSubtopicsProgress}
+                      </>
                     ) : (
-                      <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
+                      <>
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                        {L.addSubtopics}
+                      </>
                     )}
                   </button>
-                </div>
+                ) : (
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={onAddRootLevel}
+                      disabled={isAddingRootLevel || isExpanding}
+                      className="flex items-center justify-center p-2 rounded-xl transition-all
+                        bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 border border-cyan-400/25 active:scale-[0.98]
+                        disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Add more topics on the map"
+                      aria-label="Add more topics to map"
+                    >
+                      {isAddingRootLevel ? (
+                        <div className="w-4 h-4 rounded-full border-2 border-cyan-200/30 border-t-cyan-100 animate-spin" />
+                      ) : (
+                        <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                )
               )}
               {onAskFollowUp && !isDrawer && (
                 <button
@@ -499,7 +527,7 @@ export default function NodeReaderPanel({
                 </button>
               )}
             <div className="flex gap-3">
-              {!isPrimaryGraphRoot(node.id) && (isExpanded ? (
+              {!isPrimaryGraphRoot(node.id) && !node.followUp && onExpand && (isExpanded ? (
                 <button
                   onClick={() => onCollapse(node)}
                   className="rh-explain-outline-btn flex-1 active:scale-95 font-semibold"
