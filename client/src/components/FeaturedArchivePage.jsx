@@ -186,7 +186,7 @@ export default function FeaturedArchivePage({
   }, [deepLinkDateKey, meta, first, last, onPickDate]);
 
   return (
-    <div className="min-h-screen flex flex-col rh-page-bg px-4 py-10 relative">
+    <div className="min-h-screen flex flex-col rh-page-bg rh-hero-glow rh-home-grid px-4 py-10 relative">
       {onColorThemeToggle && (
         <div className="absolute top-4 right-4 z-20">
           <ThemeToggle theme={colorTheme} onToggle={onColorThemeToggle} compact />
@@ -195,7 +195,7 @@ export default function FeaturedArchivePage({
       <div className="max-w-md mx-auto w-full">
         <a
           href="/"
-          className="text-sm text-purple-400/90 hover:text-purple-300 hover:underline mb-6 inline-block"
+          className="text-sm text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 hover:underline mb-6 inline-block"
         >
           ← Back to home
         </a>
@@ -205,7 +205,7 @@ export default function FeaturedArchivePage({
         </p>
 
         {deepLinkDateKey && isDateKeyEnabled(deepLinkDateKey, first, last) && (
-          <div className="rh-home-panel rounded-2xl p-4 border border-purple-500/25 mb-6">
+          <div className="rh-home-panel rounded-2xl p-4 border border-brand-500/25 mb-6">
             <p className="text-[10px] uppercase tracking-wide rh-home-hint mb-1">
               Featured exploration
             </p>
@@ -218,7 +218,7 @@ export default function FeaturedArchivePage({
               type="button"
               disabled={loadingDate === deepLinkDateKey}
               onClick={() => onPickDate(deepLinkDateKey)}
-              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-60 transition-colors"
+              className="w-full py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60 transition-colors"
             >
               {loadingDate === deepLinkDateKey ? 'Opening map…' : 'Open interactive map'}
             </button>
@@ -226,7 +226,7 @@ export default function FeaturedArchivePage({
               <button
                 type="button"
                 onClick={() => onCopyFeaturedShareLink(deepLinkDateKey)}
-                className="w-full mt-2 py-2 rounded-xl text-xs font-semibold border border-purple-500/35 text-purple-300/95 hover:bg-purple-500/10"
+                className="w-full mt-2 py-2 rounded-xl text-xs font-semibold border border-brand-500/35 text-brand-700 dark:text-brand-300 hover:bg-brand-500/10"
               >
                 Copy share link
               </button>
@@ -240,13 +240,13 @@ export default function FeaturedArchivePage({
           </p>
         )}
 
-        <div className="rh-home-panel rounded-2xl p-4 border border-purple-500/20">
+        <div className="rh-home-panel rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
           <div className="flex items-center justify-between mb-4">
             <button
               type="button"
               disabled={!canPrev}
               onClick={() => shiftMonth(-1)}
-              className="px-2 py-1 rounded-lg text-sm rh-text-body disabled:opacity-30 hover:bg-purple-500/10"
+              className="px-2 py-1 rounded-lg text-sm rh-text-body disabled:opacity-30 hover:bg-brand-500/10"
               aria-label="Previous month"
             >
               ‹
@@ -256,7 +256,7 @@ export default function FeaturedArchivePage({
               type="button"
               disabled={!canNext}
               onClick={() => shiftMonth(1)}
-              className="px-2 py-1 rounded-lg text-sm rh-text-body disabled:opacity-30 hover:bg-purple-500/10"
+              className="px-2 py-1 rounded-lg text-sm rh-text-body disabled:opacity-30 hover:bg-brand-500/10"
               aria-label="Next month"
             >
               ›
@@ -299,9 +299,9 @@ export default function FeaturedArchivePage({
                   onClick={() => onPickDate(cell.dateKey)}
                   className={`aspect-square rounded-lg text-sm font-medium transition-colors
                     ${cell.enabled
-                      ? 'rh-text-body hover:bg-purple-500/25 border border-purple-500/30'
+                      ? 'rh-text-body hover:bg-brand-500/15 border border-brand-500/30'
                       : 'opacity-25 cursor-not-allowed rh-text-muted'}
-                    ${cell.isToday && cell.enabled ? 'ring-1 ring-purple-400/60' : ''}
+                    ${cell.isToday && cell.enabled ? 'ring-1 ring-brand-500/50' : ''}
                     ${busy ? 'animate-pulse' : ''}`}
                   title={dayTitle}
                 >

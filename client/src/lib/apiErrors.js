@@ -1,7 +1,10 @@
+import { applyGuestUsageFromApiPayload } from './apiAuth.js';
+
 export const CONTENT_SAFETY_KIND = 'content_safety';
 export const SENSITIVE_TOPIC_KIND = 'sensitive_topic';
 export const SELF_HARM_SUPPORT_KIND = 'self_harm_support';
 export const RATE_LIMIT_KIND = 'rate_limit';
+export const SIGN_IN_REQUIRED_KIND = 'sign_in_required';
 
 export function isContentSafetyCode(code) {
   return code === CONTENT_SAFETY_KIND;
@@ -20,6 +23,7 @@ export function errorKindFromPayload(data) {
   if (isContentSafetyCode(data?.code)) return CONTENT_SAFETY_KIND;
   if (isSensitiveTopicCode(data?.code)) return SENSITIVE_TOPIC_KIND;
   if (isSelfHarmSupportCode(data?.code)) return SELF_HARM_SUPPORT_KIND;
+  if (data?.code === SIGN_IN_REQUIRED_KIND) return SIGN_IN_REQUIRED_KIND;
   return 'error';
 }
 
@@ -42,6 +46,7 @@ export function errorKindFromError(err) {
   if (isSensitiveTopicCode(err?.code)) return SENSITIVE_TOPIC_KIND;
   if (isSelfHarmSupportCode(err?.code)) return SELF_HARM_SUPPORT_KIND;
   if (err?.status === 429) return RATE_LIMIT_KIND;
+  if (err?.code === SIGN_IN_REQUIRED_KIND) return SIGN_IN_REQUIRED_KIND;
   return 'error';
 }
 
@@ -71,6 +76,7 @@ export async function parseApiResponse(res, fallback) {
       );
     }
   }
+  applyGuestUsageFromApiPayload(data);
   if (!res.ok || data?.error) {
     throw apiErrorFromPayload(data, fallback, res.status);
   }

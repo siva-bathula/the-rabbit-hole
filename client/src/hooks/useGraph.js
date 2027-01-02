@@ -11,6 +11,7 @@ import {
 /** Wall clock for explore POST (after Turnstile session is ready). */
 const EXPLORE_FETCH_TIMEOUT_MS = 120_000;
 import { apiErrorFromPayload } from '../lib/apiErrors.js';
+import { applyGuestUsageFromApiPayload } from '../lib/apiAuth.js';
 import { collectFollowUpMessages, getFollowUpChainLeafId } from '../lib/followUpGraph.js';
 
 export const ROOT_LEVEL_EXPANDING_ID = '__root_level__';
@@ -161,6 +162,7 @@ export function useGraph() {
         signal: controller.signal,
       });
       const data = await res.json();
+      applyGuestUsageFromApiPayload(data);
       if (!res.ok) throw apiErrorFromPayload(data, 'Server error', res.status);
 
       if (typeof data.groundingContext === 'string') {
@@ -275,6 +277,7 @@ export function useGraph() {
         body: JSON.stringify(body),
       });
       const parsed = await res.json();
+      applyGuestUsageFromApiPayload(parsed);
       if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error', res.status);
 
       const newNodes = (parsed.nodes || []).map((n) => ({
@@ -346,6 +349,7 @@ export function useGraph() {
             body: JSON.stringify(expandBody),
           });
           const parsed = await res.json();
+          applyGuestUsageFromApiPayload(parsed);
           if (!res.ok) throw apiErrorFromPayload(parsed, 'Server error', res.status);
           data = parsed;
           expandDataCacheRef.current.set(node.id, data);

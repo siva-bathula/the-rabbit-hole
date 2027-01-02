@@ -6,8 +6,10 @@ export const COLOR_THEMES = ['dark', 'light'];
 export function applyColorTheme(theme) {
   const t = theme === 'dark' ? 'dark' : 'light';
   if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', t);
-    document.documentElement.style.colorScheme = t;
+    const root = document.documentElement;
+    root.setAttribute('data-theme', t);
+    root.classList.toggle('dark', t === 'dark');
+    root.style.colorScheme = t;
   }
   return t;
 }

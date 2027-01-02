@@ -26,6 +26,22 @@ LLM routes (`/api/explore`, `/api/expand`, `/api/explain`, `/api/deepen`, `/api/
 
 In production, **`/api/*`** (except `/api/health`) must arrive on an allowlisted host (`ALLOWED_ORIGINS` plus Firebase defaults for `GCLOUD_PROJECT`). A present **`Origin`** must be a full match (`https` + host + port) against that list, or the exact request origin on an allowlisted host. **`POST /api/*`** must send an allowed **`Origin`**. **`Sec-Fetch-Site: cross-site`** is rejected. **`localhost` origins are rejected on public production hosts.** Loopback requests to a local `npm start` process are still allowed so you can smoke-test the production build. Local Vite dev uses the proxy to a local API only. Turnstile blocks most scripted abuse that spoofs `Origin`.
 
+**Signed-in quota bypass (server):** Gated routes read `Authorization: Bearer <Firebase ID token>`. Locally, verification needs **Application Default Credentials** (`gcloud auth application-default login`) and **`GCLOUD_PROJECT=therabbithole-491011`** in `server/.env` (same project as the client `VITE_FIREBASE_*` vars). If sign-in works in the UI but explore still says free previews are used, check the server log for `[auth] verifyIdToken failed` and fix ADC/project id.
+
+**Anonymous free tier:** Before sign-in, each visitor may call **`POST /api/explore`**, **`POST /api/expand`** (including **`/api/expand/root-level`**), **`POST /api/explain`**, **`POST /api/deepen`**, **`POST /api/quiz`**, and **`POST /api/followup`** only **`GUEST_FREE_USAGE_LIMIT`** times total (default **10**). In production, counts are enforced per **client IP** (`CF-Connecting-IP` / forwarded IP) in Firestore collection **`guest_free_usage`** (`ip:…` doc ids) so **incognito cannot reset the cap** on the same network. On **localhost**, enforcement falls back to **`X-RH-Guest-Id`** (`guest:…` docs). Signed-in users send **`Authorization: Bearer <Firebase ID token>`** and skip the cap. Disable with **`GUEST_USAGE_GATE_ENABLED=0`**, IP binding with **`GUEST_QUOTA_BY_IP=0`**, or local-only memory store with **`GUEST_USAGE_STORE=memory`** in `server/.env`.
+
+**Sign-in (client):** Set the **`VITE_FIREBASE_*`** vars in `client/.env` (see `client/.env.example`; `VITE_FIREBASE_AUTH_DOMAIN` is usually `PROJECT_ID.firebaseapp.com`). In [Firebase Console → Authentication](https://console.firebase.google.com/project/therabbithole-491011/authentication/providers), click **Get started** if the product was never opened, then **Sign-in method**: enable **Google** (support email required) and **GitHub** (OAuth client ID + secret from GitHub). **`auth/configuration-not-found`** means that provider is still off or Auth was not initialized. Under **Settings → Authorized domains**, add `localhost`, `127.0.0.1`, and your production host. Rebuild the client after env changes.
+
+**GitHub provider:** In GitHub → **Settings → Developer settings → OAuth Apps**, create an app. **Authorization callback URL** must be exactly `https://therabbithole-491011.firebaseapp.com/__/auth/handler` (use your `VITE_FIREBASE_PROJECT_ID` if different). Copy **Client ID** and **Client secret** into Firebase → Authentication → **GitHub** → Save.
+
+**Facebook provider (optional, off by default):** The sign-in modal hides Facebook unless you set **`VITE_AUTH_FACEBOOK_ENABLED=1`** in `client/.env` and rebuild. Keep Facebook **disabled** in Firebase while it is off. To turn it back on: enable the provider in Firebase, configure a Meta app (see below), then set the env flag.
+
+**Facebook / Meta setup when re-enabling:** Paste **App ID** and **App secret** from [Meta for Developers](https://developers.facebook.com/). Add **Facebook Login** and **Valid OAuth Redirect URIs** `https://therabbithole-491011.firebaseapp.com/__/auth/handler`. **App domains** (no `https://`) must list hosts users sign in from (`rabbitholeorg.org`, `therabbithole-491011.firebaseapp.com`, `localhost`). Prefer `http://localhost:4000` over `127.0.0.1` for local Facebook login.
+
+**Sign-in CSP:** The production server `Content-Security-Policy` must allow Firebase Auth (`apis.google.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `accounts.google.com`, `*.firebaseapp.com`, GitHub `github.com` / `api.github.com`, and optionally Facebook `connect.facebook.net` / login frames). If you see `auth/internal-error`, check the browser console for CSP violations and authorized domains (`localhost`, `127.0.0.1`, and your public host).
+
+**Firebase API key 403 / `auth/permission-denied-on-the-service`:** Google sign-in uses **Identity Toolkit** inside a popup on `*.firebaseapp.com`. If Installations POST returns **403** or the modal shows **permission-denied-on-the-service**, the **browser API key** (`VITE_FIREBASE_API_KEY`) is misconfigured (not CSP). In [Google Cloud Console](https://console.cloud.google.com/apis/credentials?project=therabbithole-491011) → **Credentials**, open that **API key** (not an OAuth client ID). **HTTP referrers** must include your app **and** the auth iframe host, e.g. `http://127.0.0.1:4000/*`, `http://localhost:3000/*`, `https://rabbitholeorg.org/*`, `https://therabbithole-491011.firebaseapp.com/*`, `https://therabbithole-491011.web.app/*`. **API restrictions:** use **Don’t restrict key**, or allow at least **Identity Toolkit API**, **Token Service API**, and **Firebase Installations API**. Enable those APIs under **Enabled APIs** if needed. Wait a few minutes after saving.
+
 **Rate limits:** **LLM routes** (`explore`, `expand`, `explain`, `deepen`, `quiz`, `compare`, `followup`) — default **40 requests per minute per visitor IP** (`API_RATE_LIMIT_MAX`; keyed on **`CF-Connecting-IP`** behind Cloudflare). **`POST /api/share`** defaults to **15/min** (`SHARE_RATE_LIMIT_MAX`). **`POST /api/search-log`** defaults to **60/min** (`WRITE_RATE_LIMIT_MAX`). **`POST /api/client-event`** defaults to **100/min** (`CLIENT_EVENT_RATE_LIMIT_MAX`). Reads (`featured`, `trending`, share GET, etc.) are not counted. Shared Firestore counter in production by default.
 
 **Rate-limit Firestore growth:** Each client IP gets a document in `api_rate_limits`. Every hit refreshes `expireAt` (~1 day after last request). The server runs a periodic job (default every 6 hours) that deletes documents where **`expireAt` ≤ now**. Disable with `RATE_LIMIT_CLEANUP_ENABLED=0`; interval via `RATE_LIMIT_CLEANUP_INTERVAL_MS` (minimum 60000).
@@ -96,15 +112,25 @@ Express serves the React SPA at `/` and the API at `/api/*` — one process, one
 
 Home (`/`), Featured (`/featured`), and learn guides inject **JSON-LD** (`WebSite`, `Organization`, `BreadcrumbList`, `Article` / `CollectionPage`, `ItemList` on the archive). Validate with [Google Rich Results Test](https://search.google.com/test/rich-results) after deploy.
 
+### Sandbox (test branch on Firebase)
+
+Parallel stack: Cloud Run **`the-rabbit-hole-sandbox`** + Hosting site **`therabbithole-sandbox`**. Step-by-step setup and deploy commands: **[docs/sandbox-deploy.md](docs/sandbox-deploy.md)**.
+
+```bash
+chmod +x scripts/deploy-sandbox.sh
+./scripts/deploy-sandbox.sh
+```
+
 ### Deploy to Cloud Run (required for code changes)
 
-Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container.
+Custom domains use **Firebase Hosting → Cloud Run**. `firebase deploy --only hosting` updates rewrites only; it does **not** rebuild the Node container. With multiple Hosting targets, deploy production explicitly: `firebase deploy --only hosting:production`.
 
 **Site verification** (e.g. `BingSiteAuth.xml`): keep a copy under repo `public/` (Firebase static) **and** `client/public/` (Vite → `server/public/` + allowlist in `server/index.js`). After adding a file, run hosting deploy and/or Cloud Run deploy so production returns 200.
 
 ```bash
 chmod +x scripts/deploy-cloud-run.sh
 ./scripts/deploy-cloud-run.sh
+firebase deploy --only hosting:production --project therabbithole-491011
 ```
 
 After deploy, confirm the live revision (not an old cached shell):

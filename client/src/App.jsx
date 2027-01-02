@@ -1,6 +1,10 @@
 import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
 import SearchBar, { pickWeightedPopularTopics } from './components/SearchBar.jsx';
 import Graph from './components/Graph.jsx';
+import GraphConstellationView, {
+  shouldUseConstellationView,
+} from './components/GraphConstellationView.jsx';
+import MobileExplorationShell from './components/MobileExplorationShell.jsx';
 import NodeOverlay from './components/NodeOverlay.jsx';
 import SlowBurnView from './components/SlowBurnView.jsx';
 import PathReplayOverlay from './components/PathReplayOverlay.jsx';
@@ -15,6 +19,7 @@ import { useExplorationPath } from './hooks/useExplorationPath.js';
 import { usePullLevel } from './hooks/usePullLevel.js';
 import { usePrefetchRootExplanation } from './hooks/usePrefetchRootExplanation.js';
 import { usePrefetchRingOneExplanations } from './hooks/usePrefetchRingOneExplanations.js';
+import { graphNodeHasReadableContent } from './hooks/useNodeReaderExplanation.js';
 import { isGraphViewMode } from './lib/explorationMode.js';
 import {
   filterPathToGraph,
@@ -23,11 +28,11 @@ import {
 import { UPFRONT_TOPICS_LABEL } from './lib/upfrontTopicsCopy.js';
 import QuizOverlay from './components/QuizOverlay.jsx';
 import CompareMatrixOverlay from './components/CompareMatrixOverlay.jsx';
-import ContactDeveloperButton from './components/ContactDeveloperButton.jsx';
-import ThemeToggle from './components/ThemeToggle.jsx';
+import ExplorationHeader from './components/ExplorationHeader.jsx';
+import ExplorationMoreMenu from './components/ExplorationMoreMenu.jsx';
+import { computeFocusHighlightIds } from './lib/focusModeController.js';
 import { applyColorTheme, toggleColorTheme } from './lib/theme.js';
 import { getGraphCanvasPalette } from './lib/graphTheme.js';
-import FeedbackBanner from './components/FeedbackBanner.jsx';
 import RequestNotice from './components/RequestNotice.jsx';
 import ActionStatusOverlay from './components/ActionStatusOverlay.jsx';
 import ToolbarFeatureTour from './components/ToolbarFeatureTour.jsx';
@@ -40,7 +45,6 @@ import {
   markGuidedTourCompleted,
 } from './lib/mandatoryTour.js';
 import { useActionStatus } from './hooks/useActionStatus.js';
-import { useFeedbackBanner } from './hooks/useFeedbackBanner.js';
 import { errorKindFromError } from './lib/apiErrors.js';
 import { withTurnstilePayload, fetchWithTurnstile } from './lib/turnstile.js';
 import {
@@ -63,7 +67,7 @@ import {
   MAX_SAVED_SESSIONS,
   isStorageQuotaError,
 } from './lib/persist.js';
-import { graphPrimaryRootId } from './lib/graphRoot.js';
+import { graphPrimaryRootId, isPrimaryGraphRoot } from './lib/graphRoot.js';
 import {
   FEATURED_EXPLORATION,
   FEATURED_EXPLORATION_PATH,
@@ -77,7 +81,7 @@ import {
   isLuckyExploreRequest,
 } from './lib/luckyExploration.js';
 import { parseFeaturedPathname } from './lib/featuredConstants.js';
-import { explainModeLabel } from './lib/explainModes.js';
+import { explainModeLabel, normalizeExplainModeForUi } from './lib/explainModes.js';
 import FeaturedArchivePage from './components/FeaturedArchivePage.jsx';
 import HomeLibraryPage from './components/HomeLibraryPage.jsx';
 import { resolveAppSurface, isLibraryPath } from './lib/appPaths.js';
@@ -95,6 +99,9 @@ import {
   buildSharePostBodyFromSession,
 } from './lib/sessionShare.js';
 import { shareUrlForId } from './lib/shareLinkParse.js';
+import { useAuth } from './hooks/useAuth.jsx';
+import SignInGateModal from './components/SignInGateModal.jsx';
+import AuthHeaderControl from './components/AuthHeaderControl.jsx';
 
 /** Same step as PathReplayOverlay — graph view zoom buttons */
 const GRAPH_VIEW_ZOOM_IN = 1.32;
@@ -108,6 +115,7 @@ function buildSession(
   explorationPathIds = [],
   featuredDateKey = null,
   luckyExploration = false,
+  isTourSample = false,
 ) {
   const primary = graphPrimaryRootId(snap.graphData.nodes);
   const previewNodes = snap.graphData.nodes
@@ -128,6 +136,8 @@ function buildSession(
     shareId: shareId || null,
     featuredDateKey: featuredDateKey || null,
     luckyExploration: Boolean(luckyExploration),
+    /** True for the guided tour / sample map — never show in Your Library */
+    isTourSample: Boolean(isTourSample),
     explorationPathIds: [...path],
     // full restorable state
     graphData: snap.graphData,
@@ -264,7 +274,9 @@ export default function App() {
   const [colorTheme, setColorTheme] = useState(() => loadColorTheme());
 
   // Explain depth (ELI5 / Normal / Expert) — session-level, persisted
-  const [explainMode, setExplainMode] = useState(() => loadExplainMode());
+  const [explainMode, setExplainMode] = useState(() =>
+    normalizeExplainModeForUi(loadExplainMode()),
+  );
 
   // Search history — persisted to localStorage, cap 10, case-normalised (#5)
   const [searchHistory, setSearchHistory] = useState(() => {
@@ -293,6 +305,11 @@ export default function App() {
     });
   }, []);
 
+  const librarySessions = useMemo(
+    () => sessions.filter((s) => !s.isTourSample),
+    [sessions],
+  );
+
   // Prefill topic for fork flow (carries a node label to the search screen)
   const [prefillTopic, setPrefillTopic] = useState('');
 
@@ -315,10 +332,16 @@ export default function App() {
   const [graphResumeCameraNodeId, setGraphResumeCameraNodeId] = useState(null);
 
   const [comparePanelOpen, setComparePanelOpen] = useState(false);
-  const [mobileGraphToolbarOpen, setMobileGraphToolbarOpen] = useState(false);
+  const [slowBurnSidebarOpen, setSlowBurnSidebarOpen] = useState(true);
+  const [graphFocusMode, setGraphFocusMode] = useState(true);
+  /** Graph tap — explain / expand chooser before opening the reader. */
+  /** Last node tapped on the map — pull-siblings anchor (persists after closing the reader). */
+  const [graphActiveNode, setGraphActiveNode] = useState(null);
   const [toolbarTourOpen, setToolbarTourOpen] = useState(false);
   const [mandatoryTourActive, setMandatoryTourActive] = useState(false);
   const [guidedTourDone, setGuidedTourDone] = useState(() => isGuidedTourCompleted());
+  const { user, guestQuotaExhausted, openSignInGate, refreshUsage } = useAuth();
+  const explorationUsageLocked = guestQuotaExhausted && !user;
 
   useEffect(() => {
     const syncTourDoneFromStorage = () => {
@@ -332,7 +355,12 @@ export default function App() {
       window.removeEventListener('focus', syncTourDoneFromStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (phase === 'search' && !user) void refreshUsage();
+  }, [phase, user, refreshUsage]);
   const slowBurnTourApiRef = useRef(null);
+  const explorationMoreMenuRef = useRef(null);
   const mandatoryTourLaunchRef = useRef(false);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
@@ -475,13 +503,35 @@ export default function App() {
     [appendStep],
   );
 
-  const pullAnchorNode = mode === 'slow' ? slowBurnAnchor : selectedNode;
+  const pullAnchorNode = mode === 'slow' ? slowBurnAnchor : graphActiveNode;
+
+  const clearGraphMapSelection = useCallback(() => {
+    setGraphActiveNode(null);
+    setSelectedNode(null);
+  }, [setSelectedNode]);
+
+  const graphMapSelectedNode = graphActiveNode ?? selectedNode;
 
   /** Bumped only when the graph is replaced (explore, restore, new search) — not when saving a session id. */
   const [graphInteractionEpoch, setGraphInteractionEpoch] = useState(0);
   const bumpGraphEpoch = useCallback(() => {
     setGraphInteractionEpoch((n) => n + 1);
   }, []);
+
+  const useRadialGraphView = useMemo(
+    () => shouldUseConstellationView(graphData),
+    [graphData],
+  );
+
+  const graphFocusHighlightIds = useMemo(
+    () =>
+      computeFocusHighlightIds(
+        graphData,
+        graphMapSelectedNode?.id,
+        expandedNodes,
+      ),
+    [graphData, graphMapSelectedNode?.id, expandedNodes],
+  );
 
   const explorationReadIds = useMemo(
     () => [...new Set(filterPathToGraph(pathIds, graphData.nodes))],
@@ -511,13 +561,17 @@ export default function App() {
   );
 
   const openSessionRecap = useCallback(() => {
+    if (explorationUsageLocked) {
+      openSignInGate();
+      return;
+    }
     if (!canSessionRecap) {
       showActionStatus('Open and read at least one topic to get a recap');
       return;
     }
     trackInteraction('session_recap_open');
     setSessionRecapOpen(true);
-  }, [canSessionRecap, showActionStatus]);
+  }, [canSessionRecap, showActionStatus, explorationUsageLocked, openSignInGate]);
 
   const resetSessionPath = useCallback(() => {
     resetPath();
@@ -541,7 +595,10 @@ export default function App() {
     if (phase !== 'graph' || isExploring || !sessionResumeNodeId) return;
     if (!isGraphViewMode(mode)) return;
     const node = graphData.nodes.find((n) => n.id === sessionResumeNodeId);
-    if (node) setSelectedNode(node);
+    if (node) {
+      setGraphActiveNode(node);
+      setSelectedNode(node);
+    }
     setSessionResumeNodeId(null);
   }, [
     phase,
@@ -558,7 +615,13 @@ export default function App() {
 
   // #4 — Save mode whenever it changes
   useEffect(() => { saveMode(mode); }, [mode]);
-  useEffect(() => { savePreloadRingEnabled(preloadRingEnabled); }, [preloadRingEnabled]);
+  useEffect(() => {
+    setPreloadRingEnabled(loadPreloadRingEnabled(user?.uid ?? null));
+  }, [user?.uid]);
+
+  useEffect(() => {
+    savePreloadRingEnabled(preloadRingEnabled, user?.uid ?? null);
+  }, [preloadRingEnabled, user?.uid]);
 
   // Save explain depth whenever it changes
   useEffect(() => { saveExplainMode(explainMode); }, [explainMode]);
@@ -615,9 +678,16 @@ export default function App() {
   /** IST date key when the live graph came from featured (today or archive); cleared on new search. */
   const currentFeaturedDateKeyRef = useRef(null);
   const currentLuckyRef = useRef(false);
+  /** Guided tour / “Take a tour” sample map — must not sync to Your Library or live restore */
+  const tourSampleExplorationRef = useRef(false);
   const graphViewRef = useRef(null);
+  const endTourSampleExploration = useCallback(() => {
+    if (!tourSampleExplorationRef.current) return;
+    tourSampleExplorationRef.current = false;
+    commitSessions((prev) => prev.filter((s) => !s.isTourSample));
+  }, [commitSessions]);
   const persistLive = useCallback(() => {
-    if (!restoredRef.current) return;
+    if (!restoredRef.current || tourSampleExplorationRef.current) return;
     const snap = snapshot();
     if (!snap.graphData.nodes.length) return;
     saveLive({
@@ -656,7 +726,8 @@ export default function App() {
     enabled:
       phase === 'graph' &&
       graphData.nodes.length > 0 &&
-      !preloadRingEnabled,
+      !preloadRingEnabled &&
+      Boolean(user),
     graphData,
     graphSessionKey: graphInteractionEpoch,
     explainMode,
@@ -669,7 +740,7 @@ export default function App() {
 
   const { running: isPreloadingRing, progress: preloadProgress } =
     usePrefetchRingOneExplanations({
-      enabled: phase === 'graph' && preloadRingEnabled,
+      enabled: phase === 'graph' && preloadRingEnabled && Boolean(user),
       graphData,
       graphSessionKey: graphInteractionEpoch,
       explainMode,
@@ -733,11 +804,11 @@ export default function App() {
 
   useEffect(() => {
     if (phase === 'graph' && !isExploring) persistLive();
-  }, [graphData, pathIds, phase, isExploring, persistLive]);
+  }, [graphData, pathIds, phase, isExploring, explainMode, persistLive]);
 
   // Auto-add / update the active session while exploring (not only on "New Search").
   const syncSessionFromLiveGraph = useCallback(() => {
-    if (!restoredRef.current) return;
+    if (!restoredRef.current || tourSampleExplorationRef.current) return;
     const snap = snapshot();
     if (!snap.graphData.nodes.length) return;
 
@@ -863,9 +934,10 @@ export default function App() {
     ],
   );
 
-  const openFeaturedExploration = useCallback(() => {
+  const openFeaturedExploration = useCallback((modeOverride) => {
     if (!guidedTourDone) return;
-    const viewMode = loadMode();
+    const viewMode =
+      modeOverride === 'slow' || modeOverride === 'fast' ? modeOverride : loadMode();
     saveMode(viewMode);
     setMode(viewMode);
 
@@ -932,6 +1004,8 @@ export default function App() {
       ready: Boolean(useApi),
     });
     if (!useApi) {
+      tourSampleExplorationRef.current = true;
+      commitSessions((prev) => prev.filter((s) => !s.isTourSample));
       trackInteraction('sample_exploration_open');
       window.setTimeout(() => {
         setToolbarTourOpen(true);
@@ -950,6 +1024,7 @@ export default function App() {
     setGraphInteractionEpoch,
     guidedTourDone,
     queueSessionResume,
+    commitSessions,
   ]);
 
   const openFeaturedFromArchive = useCallback(
@@ -1030,8 +1105,12 @@ export default function App() {
     [sessions, restoreFeaturedSavedSession, openFeaturedFromArchive],
   );
 
-  const openSampleExploration = useCallback(() => {
-    if (!guidedTourDone && !mandatoryTourLaunchRef.current) return;
+  const openSampleExploration = useCallback((options = {}) => {
+    const userInitiated = options.userInitiated === true;
+    if (!userInitiated && !guidedTourDone && !mandatoryTourLaunchRef.current) return;
+    if (userInitiated) mandatoryTourLaunchRef.current = true;
+    tourSampleExplorationRef.current = true;
+    commitSessions((prev) => prev.filter((s) => !s.isTourSample));
     currentFeaturedDateKeyRef.current = null;
     currentLuckyRef.current = false;
     const viewMode = loadMode() || FEATURED_EXPLORATION_MODE;
@@ -1065,6 +1144,7 @@ export default function App() {
     setSelectedNode,
     setGraphInteractionEpoch,
     guidedTourDone,
+    commitSessions,
   ]);
 
   const openLuckyExploration = useCallback(async () => {
@@ -1319,6 +1399,7 @@ export default function App() {
   // Save the live graph into the sessions list.
   // Returns the new session id so callers can set activeSessionId.
   const saveCurrentSession = useCallback((topicOverride, modeOverride) => {
+    if (tourSampleExplorationRef.current) return null;
     const snap = snapshot();
     if (!snap.graphData.nodes.length) return null;
     const session = buildSession(
@@ -1626,7 +1707,7 @@ export default function App() {
     }
     if (pullLevelError) return pullLevelError;
     if (isGraphViewMode(mode) && !pullAnchorNode) {
-      return 'Select a node to explain its sibling topics on the map';
+      return 'Tap a node on the map to explain siblings at its level';
     }
     if (!pullAnchorNode) {
       return 'Open a topic card to explain siblings at this level';
@@ -1671,7 +1752,7 @@ export default function App() {
 
   // "Open in new exploration" from NodeOverlay — saves current, goes to search pre-filled
   const handleForkHole = useCallback((nodeTopic) => {
-    if (graphData.nodes.length > 0) {
+    if (graphData.nodes.length > 0 && !tourSampleExplorationRef.current) {
       const snap = snapshot();
       const session = buildSession(
         currentTopic,
@@ -1708,12 +1789,16 @@ export default function App() {
     setCurrentTopic('');
     setActiveSessionId(null);
     setShareId(null);
-  }, [snapshot, graphData.nodes.length, currentTopic, mode, activeSessionId, shareId, pathIds, reset, resetSessionPath, setSelectedNode, bumpGraphEpoch, commitSessions]);
+    if (tourSampleExplorationRef.current) {
+      endTourSampleExploration();
+    }
+  }, [snapshot, graphData.nodes.length, currentTopic, mode, activeSessionId, shareId, pathIds, reset, resetSessionPath, setSelectedNode, bumpGraphEpoch, commitSessions, endTourSampleExploration]);
 
-  const openFollowUpPanel = useCallback((node) => {
+  const [followUpPrefill, setFollowUpPrefill] = useState('');
+  const openFollowUpPanel = useCallback((node, prefillQuestion = '') => {
     trackInteraction('follow_up_open', { node_id: node?.id?.slice(0, 40) });
+    setFollowUpPrefill(String(prefillQuestion || '').trim());
     setFollowUpNode(node);
-    setSelectedNode(null);
   }, []);
 
   const openQuiz = useCallback((node, explanation) => {
@@ -1726,6 +1811,9 @@ export default function App() {
     (topic) => {
       const trimmed = topic.trim();
       if (!trimmed) return;
+      if (tourSampleExplorationRef.current) {
+        endTourSampleExploration();
+      }
       saveToHistory(trimmed);
       setFollowUpNode(null);
       setCurrentTopic(trimmed);
@@ -1738,12 +1826,19 @@ export default function App() {
         setPhase('graph');
       });
     },
-    [explore, resetSessionPath, saveToHistory, bumpGraphEpoch],
+    [explore, resetSessionPath, saveToHistory, bumpGraphEpoch, endTourSampleExploration],
   );
 
   const handleSearch = useCallback(
     async (input) => {
       if (!guidedTourDone) return;
+      if (explorationUsageLocked) {
+        openSignInGate();
+        return;
+      }
+      if (tourSampleExplorationRef.current) {
+        endTourSampleExploration();
+      }
       leaveLibraryRouteForGraph();
       // Plain string, or chip payload: { query, displayLabel, source?, groundingContext?, articleUrl?, fromTrending? }
       const displayLabel = typeof input === 'string' ? input : input.displayLabel;
@@ -1801,7 +1896,10 @@ export default function App() {
       setSelectedNode,
       bumpGraphEpoch,
       guidedTourDone,
+      explorationUsageLocked,
+      openSignInGate,
       leaveLibraryRouteForGraph,
+      endTourSampleExploration,
     ],
   );
 
@@ -1810,7 +1908,7 @@ export default function App() {
       const query = String(raw || '').trim();
       if (!query || !guidedTourDone || isExploring) return;
       setSessionRecapOpen(false);
-      if (graphData.nodes.length > 0) {
+      if (graphData.nodes.length > 0 && !tourSampleExplorationRef.current) {
         const snap = snapshot();
         const session = buildSession(
           currentTopic,
@@ -1834,6 +1932,9 @@ export default function App() {
           }
           return upsertSessionByTopic(prev, session);
         });
+      }
+      if (tourSampleExplorationRef.current) {
+        endTourSampleExploration();
       }
       currentFeaturedDateKeyRef.current = null;
       currentLuckyRef.current = false;
@@ -1861,6 +1962,7 @@ export default function App() {
       activeSessionId,
       commitSessions,
       handleSearch,
+      endTourSampleExploration,
       setSelectedNode,
       showActionStatus,
     ],
@@ -1897,15 +1999,25 @@ export default function App() {
     ],
   );
 
-  const handleNodeClick = useCallback(
+  const gateUncachedExplain = useCallback(
     (node) => {
-      setSelectedNode((prev) => {
-        if (prev?.id === node.id) return null;
-        trackInteraction('node_select', { node_id: node.id?.slice(0, 40) });
-        return node;
-      });
+      if (!node || !explorationUsageLocked) return false;
+      if (graphNodeHasReadableContent(node, explanationCache, explainMode)) return false;
+      openSignInGate();
+      return true;
     },
-    [setSelectedNode],
+    [explorationUsageLocked, explanationCache, explainMode, openSignInGate],
+  );
+
+  const handleGraphNodePress = useCallback(
+    (node) => {
+      if (!node) return;
+      if (gateUncachedExplain(node)) return;
+      trackInteraction('node_select', { node_id: node.id?.slice(0, 40) });
+      setGraphActiveNode(node);
+      setSelectedNode(node);
+    },
+    [setSelectedNode, gateUncachedExplain],
   );
 
   const handleExpand = useCallback(
@@ -1964,14 +2076,6 @@ export default function App() {
     });
   }, [showActionStatus]);
 
-  const preloadToolbarTitle = useMemo(() => {
-    if (isPreloadingRing) return `${UPFRONT_TOPICS_LABEL} — loading…`;
-    if (preloadRingEnabled) {
-      return `${UPFRONT_TOPICS_LABEL} on — tap to load topics only when you open them`;
-    }
-    return `${UPFRONT_TOPICS_LABEL} off — tap to load main topic and branches at once`;
-  }, [preloadRingEnabled, isPreloadingRing]);
-
   const handleOpenCompare = useCallback(() => {
     trackInteraction('compare_open');
     showActionStatus('Opening topic comparison…');
@@ -2021,30 +2125,16 @@ export default function App() {
     graphViewRef.current?.zoomToFit?.(500, padding);
   }, [graphData.nodes.length]);
 
-  const { visible: feedbackBannerVisible, dismiss: dismissFeedbackBanner } = useFeedbackBanner();
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 640px)');
-    const onChange = () => {
-      if (mq.matches) setMobileGraphToolbarOpen(false);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  const mobileGraphTopInset = useMemo(() => {
-    const tray = mobileGraphToolbarOpen ? '10.5rem' : '5.5rem';
-    if (feedbackBannerVisible) {
-      return `calc(2.75rem + ${tray} + env(safe-area-inset-top, 0px))`;
-    }
-    return `calc(${tray} + env(safe-area-inset-top, 0px))`;
-  }, [mobileGraphToolbarOpen, feedbackBannerVisible]);
+  const mobileGraphTopInset = useMemo(
+    () => `calc(3.5rem + env(safe-area-inset-top, 0px))`,
+    [],
+  );
 
   const handleNewSearch = () => {
     if (mandatoryTourActive && toolbarTourOpen) return;
     trackInteraction('new_search');
-    // Save live graph before going home
-    if (graphData.nodes.length > 0) {
+    // Save live graph before going home (not the guided tour sample map)
+    if (graphData.nodes.length > 0 && !tourSampleExplorationRef.current) {
       const snap = snapshot();
       const session = buildSession(
         currentTopic,
@@ -2069,8 +2159,12 @@ export default function App() {
         return upsertSessionByTopic(prev, session);
       });
     }
+    if (tourSampleExplorationRef.current) {
+      endTourSampleExploration();
+    }
     currentFeaturedDateKeyRef.current = null;
     currentLuckyRef.current = false;
+    clearGraphMapSelection();
     clearLive(); // user explicitly left — don't auto-restore this graph
     reset();
     resetSessionPath();
@@ -2085,7 +2179,6 @@ export default function App() {
     setSessionResumeNodeId(null);
     setGraphResumeCameraNodeId(null);
     setExplainMode('normal');
-    setMobileGraphToolbarOpen(false);
     setToolbarTourOpen(false);
     setSessionRecapOpen(false);
     setAppSurface('home');
@@ -2096,18 +2189,23 @@ export default function App() {
 
   const graphBg = getGraphCanvasPalette(colorTheme).background;
 
-  const handleTourPrepareStep = useCallback(
-    (step) => {
-      if (step?.targetId?.startsWith('slow-')) {
-        if (isMobileViewport) setMobileGraphToolbarOpen(false);
-        slowBurnTourApiRef.current?.prepareForTourStep?.(step.targetId);
-      }
-      if (step?.targetId === 'mobile-tools-toggle' && isMobileViewport) {
-        setMobileGraphToolbarOpen(false);
-      }
-    },
-    [isMobileViewport],
-  );
+  const handleTourPrepareStep = useCallback((step) => {
+    const id = step?.targetId;
+    if (id?.startsWith('slow-')) {
+      slowBurnTourApiRef.current?.prepareForTourStep?.(id);
+      explorationMoreMenuRef.current?.close?.();
+      return;
+    }
+    if (step?.requiresMoreMenu) {
+      explorationMoreMenuRef.current?.open?.();
+      return;
+    }
+    if (id === 'more-menu') {
+      explorationMoreMenuRef.current?.close?.();
+      return;
+    }
+    explorationMoreMenuRef.current?.close?.();
+  }, []);
 
   const toolbarTourSteps = useMemo(
     () =>
@@ -2129,7 +2227,6 @@ export default function App() {
 
   const closeToolbarTour = useCallback((reason = 'exit') => {
     setToolbarTourOpen(false);
-    if (isMobileViewport) setMobileGraphToolbarOpen(false);
     if (reason === 'complete') {
       const persisted = markGuidedTourCompleted();
       setGuidedTourDone(true);
@@ -2156,255 +2253,77 @@ export default function App() {
       setSlowBurnAnchor(null);
       setExplainMode('normal');
       setSelectedNode(null);
+      endTourSampleExploration();
     }
     trackInteraction(
       reason === 'complete' ? 'tour_complete' : 'tour_exit',
       reason === 'complete' ? { tour_version: GUIDED_TOUR_VERSION } : undefined,
     );
-  }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode, showActionStatus]);
+  }, [isMobileViewport, reset, resetSessionPath, bumpGraphEpoch, setSelectedNode, showActionStatus, endTourSampleExploration]);
 
-  const graphToolbarButtons = (
-    <>
-      <ThemeToggle
-        theme={colorTheme}
-        onToggle={handleColorThemeToggle}
-        compact
-        tourId="theme"
-      />
-      <ContactDeveloperButton
-        compact
-        tourId="contact"
-        onActivate={() => showActionStatus('Opening email to contact developer…')}
-      />
-
-      {showAddRootLevelButton && (
-        <button
-          type="button"
-          onClick={handleAddRootLevel}
-          disabled={isExploring || isAddingRootLevel || !!expandingNodeId}
-          title={`Add more topics on the map (${rootLevelChildCount}/${maxRootLevelChildren})`}
-          data-toolbar-tour="add-root-level"
-          className="rh-toolbar-icon rh-toolbar-cyan max-sm:justify-self-center"
-          aria-label="Add more topics to map"
-        >
-          {isAddingRootLevel ? (
-            <div className="w-4 h-4 rounded-full border-2 border-cyan-200/30 border-t-cyan-50 animate-spin" />
-          ) : (
-            <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          )}
-        </button>
-      )}
-
-      <button
-        onClick={handleShare}
-        disabled={isSharing || graphData.nodes.length === 0}
-        data-toolbar-tour="share"
-        className="rh-toolbar-icon rh-toolbar-cyan"
-        title={shareCopied ? 'Link copied' : 'Copy shareable link'}
-        aria-label={shareCopied ? 'Link copied' : 'Share'}
-      >
-        {isSharing ? (
-          <div className="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin" />
-        ) : shareCopied ? (
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-        ) : (
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-          </svg>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={handlePreloadToggle}
-        disabled={isExploring || graphData.nodes.length === 0 || isPreloadingRing}
-        data-toolbar-tour="preload-ring"
-        title={preloadToolbarTitle}
-        aria-label={preloadToolbarTitle}
-        aria-pressed={preloadRingEnabled}
-        className={`rh-toolbar-icon rh-toolbar-amber disabled:opacity-35 ${
-          preloadRingEnabled ? 'rh-toolbar-preload-active' : ''
-        }`}
-      >
-        {isPreloadingRing ? (
-          <div className="w-4 h-4 rounded-full border-2 border-amber-400/30 border-t-amber-200 animate-spin" />
-        ) : (
-          <svg
-            className="w-4 h-4 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden
-          >
-            <circle cx="12" cy="12" r="2.5" strokeWidth={2} />
-            <circle cx="6" cy="8" r="2" strokeWidth={2} />
-            <circle cx="18" cy="8" r="2" strokeWidth={2} />
-            <circle cx="6" cy="16" r="2" strokeWidth={2} />
-            <circle cx="18" cy="16" r="2" strokeWidth={2} />
-            <path strokeLinecap="round" strokeWidth={2} d="M12 9.5V6M8.2 9.4l-1.5-2M15.8 9.4l1.5-2" />
-          </svg>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={handlePullLevelClick}
-        disabled={pullLevelDisabled}
-        data-toolbar-tour="pull-level"
-        title={pullLevelTitle}
-        className="rh-toolbar-icon rh-toolbar-emerald"
-        aria-label={pullLevelTitle}
-      >
-        {isPullingLevel ? (
-          <div className="w-4 h-4 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin" />
-        ) : (
-          <svg
-            className="w-4 h-4 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden
-          >
-            <path strokeLinecap="round" strokeWidth={2} d="M4 7.5h16" />
-            <path strokeLinecap="round" strokeWidth={2} d="M7 7.5V10M12 7.5V10M17 7.5V10" />
-            <circle cx="7" cy="15.5" r="2.5" strokeWidth={2} />
-            <circle cx="12" cy="15.5" r="2.5" strokeWidth={2} />
-            <circle cx="17" cy="15.5" r="2.5" strokeWidth={2} />
-          </svg>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={handleExportHtml}
-        disabled={graphData.nodes.length === 0 || isExploring}
-        data-toolbar-tour="export"
-        title="Download explored content as HTML"
-        className="rh-toolbar-icon rh-toolbar-yellow"
-        aria-label="Export HTML"
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        onClick={openSessionRecap}
-        disabled={!canSessionRecap || isExploring || graphData.nodes.length === 0}
-        data-toolbar-tour="session-recap"
-        title={
-          canSessionRecap
-            ? 'Summarize what you learned on your path — copy for sharing'
-            : 'Visit topics and load explanations to unlock recap'
-        }
-        className="rh-toolbar-icon rh-toolbar-sky disabled:opacity-35"
-        aria-label="What I learned recap"
-      >
-        <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-        </svg>
-      </button>
-
-      {comparisonSubjects?.length >= 2 && (
-        <button
-          type="button"
-          onClick={handleOpenCompare}
-          disabled={isExploring || graphData.nodes.length === 0}
-          data-toolbar-tour="compare"
-          title="Side-by-side comparison across aligned topics"
-          className="rh-toolbar-icon rh-toolbar-violet disabled:opacity-35"
-          aria-label="Compare topics"
-        >
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-          </svg>
-        </button>
-      )}
-
-      <button
-        type="button"
-        onClick={openPathReplay}
-        disabled={!canReplay || isExploring || graphData.nodes.length === 0}
-        data-toolbar-tour="replay"
-        title={canReplay ? 'Animate the nodes you visited in order' : 'Visit at least two nodes to replay'}
-        className="rh-toolbar-icon rh-toolbar-amber disabled:opacity-35"
-        aria-label="Replay my path"
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </button>
-
-      {sessions.length > 0 && (
-        <button
-          type="button"
-          onClick={handleOpenSessions}
-          data-toolbar-tour="sessions"
-          title="Saved sessions"
-          className="rh-toolbar-icon rh-toolbar-icon--with-gap rh-toolbar-purple"
-          aria-label={`Saved sessions (${sessions.length})`}
-        >
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
-          <span className="rh-toolbar-badge">
-            {sessions.length}
-          </span>
-        </button>
-      )}
-
-      <button
-        type="button"
-        onClick={handleModeToggle}
-        disabled={isExploring}
-        data-toolbar-tour="mode-toggle"
-        title={mode === 'slow' ? 'Switch to graph view' : 'Switch to slow burn'}
-        aria-label={mode === 'slow' ? 'Slow burn mode' : 'Graph view mode'}
-        className={`rh-toolbar-icon disabled:opacity-40 ${
-          mode === 'slow' ? 'rh-toolbar-purple-active' : ''
-        }`}
-      >
-        {mode === 'slow' ? (
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-        ) : (
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-        )}
-      </button>
-    </>
+  const explorationMoreMenu = (
+    <ExplorationMoreMenu
+      ref={explorationMoreMenuRef}
+      signedIn={Boolean(user)}
+      colorTheme={colorTheme}
+      onColorThemeToggle={handleColorThemeToggle}
+      preloadRingEnabled={preloadRingEnabled}
+      onPreloadToggle={handlePreloadToggle}
+      preloadSubtitle={
+        preloadRingEnabled
+          ? `On · ${UPFRONT_TOPICS_LABEL.toLowerCase()}`
+          : 'Off · main nodes only'
+      }
+      preloadDisabled={isExploring || graphData.nodes.length === 0 || isPreloadingRing}
+      onRecap={openSessionRecap}
+      recapDisabled={!canSessionRecap || isExploring || graphData.nodes.length === 0}
+      onReplay={openPathReplay}
+      replayDisabled={!canReplay || isExploring || graphData.nodes.length === 0}
+      onExportHtml={handleExportHtml}
+      exportDisabled={graphData.nodes.length === 0 || isExploring}
+      onOpenSessions={handleOpenSessions}
+      sessionsCount={sessions.length}
+      graphAddRoot={
+        showAddRootLevelButton
+          ? {
+              visible: true,
+              subtitle: `${rootLevelChildCount}/${maxRootLevelChildren} on map`,
+              disabled: isExploring || isAddingRootLevel || !!expandingNodeId,
+              onClick: handleAddRootLevel,
+            }
+          : undefined
+      }
+      graphPullLevel={{
+        subtitle: isPullingLevel
+          ? 'Tap to cancel'
+          : mode === 'slow'
+            ? 'Same level as current topic · no new map nodes'
+            : 'Explain siblings at this level',
+        disabled: pullLevelDisabled,
+        onClick: handlePullLevelClick,
+      }}
+      graphCompare={
+        comparisonSubjects?.length >= 2
+          ? {
+              visible: true,
+              disabled: isExploring || graphData.nodes.length === 0,
+              onClick: handleOpenCompare,
+            }
+          : undefined
+      }
+    />
   );
 
   return (
     <div
       className={`w-full relative rh-page-bg ${
         phase === 'graph' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
-      } ${feedbackBannerVisible ? 'pt-11' : ''}`}
+      }`}
     >
-      <FeedbackBanner visible={feedbackBannerVisible} onDismiss={dismissFeedbackBanner} />
-
       {actionStatusMessage && (
         <ActionStatusOverlay
           message={actionStatusMessage}
           fading={actionStatusFading}
-          bannerOffset={feedbackBannerVisible}
         />
       )}
 
@@ -2422,7 +2341,7 @@ export default function App() {
 
       {phase === 'search' && appSurface === 'library' && (
         <HomeLibraryPage
-          sessions={sessions}
+          sessions={librarySessions}
           activeSessionId={activeSessionId}
           onSwitchSession={switchToSession}
           onOpenSessions={() => setSessionsOpen(true)}
@@ -2432,7 +2351,7 @@ export default function App() {
           onCopySessionShareLink={handleCopySessionShareLink}
           onSearch={handleSearch}
           staticPicks={staticPicks}
-          explorationLocked={!guidedTourDone}
+          explorationLocked={!guidedTourDone || explorationUsageLocked}
           colorTheme={colorTheme}
           onColorThemeToggle={handleColorThemeToggle}
         />
@@ -2449,13 +2368,19 @@ export default function App() {
             onPreloadRingChange={setPreloadRingEnabled}
             colorTheme={colorTheme}
             onColorThemeToggle={handleColorThemeToggle}
-            savedSessionCount={sessions.length}
+            savedSessionCount={librarySessions.length}
+            sessions={librarySessions}
             prefillTopic={prefillTopic}
             onOpenFeaturedExploration={openFeaturedExploration}
             onCopyFeaturedShareLink={handleCopyFeaturedShareLink}
-            onOpenSampleExploration={openSampleExploration}
             featuredExploration={featuredHomeCard}
+            featuredSnapshot={
+              featuredToday?.ready ? featuredToday.snapshot : null
+            }
+            onOpenSession={switchToSession}
+            onTakeTour={() => openSampleExploration({ userInitiated: true })}
             explorationLocked={!guidedTourDone}
+            quotaExhausted={explorationUsageLocked}
             requestNotice={
               error
                 ? {
@@ -2475,82 +2400,117 @@ export default function App() {
       )}
 
       {phase === 'graph' && (
-        <>
-          {/* Graph View: full-screen interactive graph */}
+        <div className="rh-graph-phase flex flex-col h-full min-h-0 overflow-hidden">
+          <div className="relative shrink-0 z-[55] pt-[env(safe-area-inset-top,0px)] bg-white/95 dark:bg-[#15141F]/95">
+            <ExplorationHeader
+              topicLabel={currentTopic || rootLabel}
+              readCount={explorationReadIds.length}
+              totalNodes={graphData.nodes.length}
+              mode={mode}
+              onModeChange={setMode}
+              onBack={handleNewSearch}
+              onShare={handleShare}
+              shareCopied={shareCopied}
+              isSharing={isSharing}
+              showSlowBurnTreeToggle={mode === 'slow'}
+              slowBurnSidebarOpen={slowBurnSidebarOpen}
+              onToggleSlowBurnSidebar={() => setSlowBurnSidebarOpen((v) => !v)}
+              showFocusMode={isGraphViewMode(mode)}
+              focusModeEnabled={graphFocusMode}
+              onToggleFocusMode={() => setGraphFocusMode((v) => !v)}
+              extraDesktopActions={
+                <div className="hidden sm:flex items-center gap-2">
+                  <AuthHeaderControl compact />
+                  {explorationMoreMenu}
+                </div>
+              }
+              mobileToolsToggle={
+                <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                  <AuthHeaderControl compact />
+                  {explorationMoreMenu}
+                </div>
+              }
+            />
+          </div>
+
+          <MobileExplorationShell>
           {isGraphViewMode(mode) && (
             <>
-              <Graph
-                ref={graphViewRef}
-                graphData={graphData}
-                selectedNode={selectedNode}
-                expandedNodes={expandedNodes}
-                expandingNodeId={expandingNodeId}
-                onNodeClick={handleNodeClick}
-                readNodeIds={explorationReadIds}
-                cameraFocusNodeId={graphResumeCameraNodeId}
-                onCameraFocusApplied={handleGraphResumeCameraApplied}
-                backgroundColor={graphBg}
-                colorTheme={colorTheme}
-              />
+              {useRadialGraphView ? (
+                <GraphConstellationView
+                  ref={graphViewRef}
+                  graphData={graphData}
+                  selectedNode={graphMapSelectedNode}
+                  expandedNodes={expandedNodes}
+                  onNodeClick={handleGraphNodePress}
+                  readNodeIds={explorationReadIds}
+                  cameraFocusNodeId={graphResumeCameraNodeId}
+                  onCameraFocusApplied={handleGraphResumeCameraApplied}
+                  backgroundColor={graphBg}
+                  colorTheme={colorTheme}
+                  focusModeActive={graphFocusMode}
+                  focusHighlightIds={graphFocusHighlightIds}
+                  graphSessionKey={graphInteractionEpoch}
+                />
+              ) : (
+                <Graph
+                  ref={graphViewRef}
+                  graphData={graphData}
+                  selectedNode={graphMapSelectedNode}
+                  expandedNodes={expandedNodes}
+                  expandingNodeId={expandingNodeId}
+                  onNodeClick={handleGraphNodePress}
+                  readNodeIds={explorationReadIds}
+                  cameraFocusNodeId={graphResumeCameraNodeId}
+                  onCameraFocusApplied={handleGraphResumeCameraApplied}
+                  backgroundColor={graphBg}
+                  colorTheme={colorTheme}
+                  focusModeActive={graphFocusMode}
+                  focusHighlightIds={graphFocusHighlightIds}
+                />
+              )}
 
-              <div
-                className={`absolute z-30 flex flex-col gap-1.5 pointer-events-auto
-                  max-sm:top-auto max-sm:left-3 max-sm:bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))]
-                  sm:left-4 sm:bottom-auto ${feedbackBannerVisible ? 'sm:top-[7.25rem]' : 'sm:top-16'}`}
-              >
-                <button
-                  type="button"
-                  onClick={handleGraphZoomIn}
-                  disabled={graphData.nodes.length === 0 || isExploring}
-                  className="rh-toolbar-zoom"
-                  aria-label="Zoom in"
-                  title="Zoom in"
+              {isGraphViewMode(mode) ? (
+                <div
+                  className="absolute z-30 flex flex-col gap-1.5 pointer-events-auto
+                    left-3 sm:left-4 top-3 sm:top-4 max-sm:top-auto max-sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
                 >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGraphZoomOut}
-                  disabled={graphData.nodes.length === 0 || isExploring}
-                  className="rh-toolbar-zoom"
-                  aria-label="Zoom out"
-                  title="Zoom out"
-                >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGraphFitView}
-                  disabled={graphData.nodes.length === 0 || isExploring}
-                  className="rh-toolbar-zoom text-xs font-semibold"
-                  aria-label="Fit graph to view"
-                  title="Fit entire graph"
-                >
-                  Fit
-                </button>
-                {showAddRootLevelButton && (
                   <button
                     type="button"
-                    onClick={handleAddRootLevel}
-                    disabled={isExploring || isAddingRootLevel || expandingNodeId}
-                    className="rh-toolbar-zoom rh-toolbar-zoom--cyan"
-                    aria-label="Add more topics to map"
-                    title={`Add more topics on the map (${rootLevelChildCount}/${maxRootLevelChildren})`}
+                    onClick={handleGraphZoomIn}
+                    disabled={graphData.nodes.length === 0 || isExploring}
+                    className="rh-toolbar-zoom"
+                    aria-label="Zoom in"
+                    title="Zoom in"
                   >
-                    {isAddingRootLevel ? (
-                      <div className="h-4 w-4 rounded-full border-2 border-cyan-200/30 border-t-cyan-100 animate-spin" />
-                    ) : (
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                    )}
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
                   </button>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={handleGraphZoomOut}
+                    disabled={graphData.nodes.length === 0 || isExploring}
+                    className="rh-toolbar-zoom"
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGraphFitView}
+                    disabled={graphData.nodes.length === 0 || isExploring}
+                    className="rh-toolbar-zoom text-xs font-semibold"
+                    aria-label="Fit graph to screen"
+                    title="Fit to screen"
+                  >
+                    Fit
+                  </button>
+                </div>
+              ) : null}
 
               {selectedNode && (
                 <NodeOverlay
@@ -2574,159 +2534,61 @@ export default function App() {
                   onExplanationCached={persistLive}
                   onQuizMe={openQuiz}
                   onAskFollowUp={openFollowUpPanel}
+                  presentation="auto"
                 />
               )}
 
-              {/* Legend */}
-              <div
-                className="rh-toolbar-legend absolute bottom-5 right-5 z-30 p-3 rounded-xl space-y-2"
-              >
-                {[
-                  { color: '#F59E0B', label: 'Root topic' },
-                  { color: '#22D3EE', label: 'Expanded' },
-                  { color: '#A855F7', label: 'Selected / Theory' },
-                  { color: '#E879F9', label: 'Follow-up chat' },
-                  { color: '#22C55E', label: 'Application' },
-                  { color: '#F97316', label: 'History' },
-                  { color: '#3B82F6', label: 'Core / Other' },
-                ].map(({ color, label }) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} />
-                    <span className="rh-text-muted text-xs">{label}</span>
-                  </div>
-                ))}
+              <div className="hidden sm:flex absolute bottom-4 left-4 z-30 items-center gap-4 px-3.5 py-2 rounded-full bg-white/92 dark:bg-[#171624]/92 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800 shadow-sm text-[11px] text-slate-600 dark:text-slate-300 pointer-events-none">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full ring-2 ring-brand-600 bg-brand-100 dark:bg-brand-600/30" />
+                  Active
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold flex items-center justify-center">
+                    ✓
+                  </span>
+                  Read
+                </span>
+                <span className="text-slate-400">· Drag to pan · Scroll to zoom</span>
               </div>
             </>
           )}
 
-          {/* Slow burn mode: sidebar tree + content panel */}
           {mode === 'slow' && (
-            <div
-              className={`absolute inset-0 max-sm:pt-[var(--mobile-graph-pt)] ${
-                feedbackBannerVisible ? 'sm:pt-[100px]' : 'sm:pt-[56px]'
-              }`}
-              style={{ background: 'var(--rh-page-bg)', '--mobile-graph-pt': mobileGraphTopInset }}
-            >
-              <SlowBurnView
-                graphData={graphData}
-                expandedNodes={expandedNodes}
-                expand={handleExpand}
-                expandingNodeId={expandingNodeId}
-                graphSessionKey={String(graphInteractionEpoch)}
-                seedVisitedIds={explorationReadIds}
-                rootLabel={rootLabel}
-                sessionTopic={currentTopic}
-                groundingContext={groundingContext}
-                isExploring={isExploring}
-                onExplore={handleRelatedExplore}
-                explanationCache={explanationCache}
-                explainMode={explainMode}
-                onExplainModeChange={setExplainMode}
-                onQuizMe={openQuiz}
-                onAskFollowUp={openFollowUpPanel}
-                onExplorationStep={recordExplorationStep}
-                onCurrentNodeChange={setSlowBurnAnchor}
-                resumeNodeId={sessionResumeNodeId}
-                onResumeFocusConsumed={() => setSessionResumeNodeId(null)}
-                pullingNodeId={isPullingLevel ? pullProgress.nodeId : null}
-                onRegisterTourApi={(api) => {
-                  slowBurnTourApiRef.current = api;
-                }}
-              />
-            </div>
-          )}
-
-          {/* Top bar — floats over both modes */}
-          <div
-            className={`absolute left-0 right-0 z-40 pointer-events-none overflow-x-clip overflow-y-visible max-sm:pt-[env(safe-area-inset-top,0px)] ${
-                feedbackBannerVisible ? 'top-11' : 'top-0'
-              }`}
-            style={{
-              background:
-                mode === 'slow' ? 'var(--rh-toolbar-bg-slow)' : 'var(--rh-toolbar-bg)',
-            }}
-          >
-            <div
-              className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2
-                px-4 max-sm:pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-5 pt-2.5 max-sm:pb-1 sm:pb-2.5"
-            >
-            {/* Row 1: New Search + current topic */}
-            <div className="flex w-full items-center gap-2 pointer-events-auto min-w-0 sm:flex-1">
-              <button
-                type="button"
-                onClick={handleNewSearch}
-                data-toolbar-tour="new-search"
-                title="New search"
-                aria-label="New search"
-                className="rh-toolbar-icon flex-shrink-0"
-              >
-                <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-              </button>
-              <div
-                className="rh-toolbar-topic min-w-0 flex-1 max-sm:max-w-none sm:max-w-[10rem] truncate"
-              >
-                {currentTopic}
-              </div>
-            </div>
-
-            {/* Mobile: slide-down toolbar tray */}
-            <div
-              className={`sm:hidden w-full overflow-hidden transition-all duration-300 ease-out pointer-events-auto
-                ${mobileGraphToolbarOpen ? 'max-h-[8.5rem] opacity-100' : 'max-h-0 opacity-0'}`}
-            >
-              <div
-                className="grid grid-cols-5 gap-x-2 gap-y-2.5 justify-items-center pt-2 pb-1"
-                style={{
-                  borderTop: mobileGraphToolbarOpen ? '1px solid var(--rh-border-faint)' : 'none',
-                }}
-              >
-                {graphToolbarButtons}
-              </div>
-            </div>
-
-            {/* Desktop: toolbar always visible */}
-            <div className="hidden sm:flex pointer-events-auto items-center flex-nowrap justify-end gap-1.5 shrink-0">
-              {graphToolbarButtons}
-            </div>
-
-            {/* Mobile: pull tab (like Slow Burn sidebar toggle) */}
-            <button
-              type="button"
-              onClick={() => setMobileGraphToolbarOpen((v) => !v)}
-              data-toolbar-tour="mobile-tools-toggle"
-              className="sm:hidden pointer-events-auto absolute left-1/2 z-40 flex h-9 w-20 -translate-x-1/2 items-center justify-center
-                rounded-b-2xl text-white transition-all active:scale-95"
-              style={{
-                top: '100%',
-                background: 'linear-gradient(180deg, #7c3aed 0%, #a855f7 100%)',
-                border: '1px solid rgba(196,148,255,0.5)',
-                borderTop: 'none',
-                boxShadow: '0 8px 20px rgba(168,85,247,0.45), inset 0 1px 0 rgba(255,255,255,0.15)',
+            <SlowBurnView
+              graphData={graphData}
+              expandedNodes={expandedNodes}
+              expand={handleExpand}
+              expandingNodeId={expandingNodeId}
+              graphSessionKey={String(graphInteractionEpoch)}
+              seedVisitedIds={explorationReadIds}
+              rootLabel={rootLabel}
+              sessionTopic={currentTopic}
+              groundingContext={groundingContext}
+              isExploring={isExploring}
+              onExplore={handleRelatedExplore}
+              explanationCache={explanationCache}
+              explainMode={explainMode}
+              onExplainModeChange={setExplainMode}
+              onQuizMe={openQuiz}
+              onAskFollowUp={openFollowUpPanel}
+              onExplorationStep={recordExplorationStep}
+              onCurrentNodeChange={setSlowBurnAnchor}
+              resumeNodeId={sessionResumeNodeId}
+              onResumeFocusConsumed={() => setSessionResumeNodeId(null)}
+              pullingNodeId={isPullingLevel ? pullProgress.nodeId : null}
+              sidebarOpen={slowBurnSidebarOpen}
+              onSidebarOpenChange={setSlowBurnSidebarOpen}
+              onRegisterTourApi={(api) => {
+                slowBurnTourApiRef.current = api;
               }}
-              title={mobileGraphToolbarOpen ? 'Hide tools' : 'Show tools'}
-              aria-label={mobileGraphToolbarOpen ? 'Hide tools' : 'Show tools'}
-              aria-expanded={mobileGraphToolbarOpen}
-            >
-              <svg
-                className="w-5 h-5 transition-transform duration-300"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={3}
-                style={{ transform: mobileGraphToolbarOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                aria-hidden
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-            </div>
-          </div>
+              onExplanationCached={persistLive}
+            />
+          )}
+          </MobileExplorationShell>
 
           {error && (
-            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 w-[min(100%,24rem)] px-4">
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 w-[min(100%,24rem)] px-4">
               <RequestNotice
                 kind={errorKindFromError({ code: errorCode })}
                 title={errorTitle || undefined}
@@ -2741,12 +2603,11 @@ export default function App() {
             open={toolbarTourOpen}
             steps={toolbarTourSteps}
             onClose={closeToolbarTour}
-            onMobileTrayOpen={setMobileGraphToolbarOpen}
             onPrepareStep={handleTourPrepareStep}
             isMobile={isMobileViewport}
             allowExit={!mandatoryTourActive}
           />
-        </>
+        </div>
       )}
 
       <CompareMatrixOverlay
@@ -2760,7 +2621,7 @@ export default function App() {
 
       {/* Sessions drawer — available from any phase */}
       <SessionsDrawer
-        sessions={sessions}
+        sessions={librarySessions}
         activeSessionId={activeSessionId}
         isOpen={sessionsOpen}
         onClose={() => setSessionsOpen(false)}
@@ -2775,11 +2636,16 @@ export default function App() {
       {followUpNode && (
         <FollowUpChatPanel
           triggerNode={followUpNode}
+          stackedOnNodeReader={phase === 'graph' && mode !== 'slow' && Boolean(selectedNode)}
           graphData={graphData}
           rootLabel={rootLabel}
           sessionTopic={currentTopic}
           groundingContext={groundingContext}
-          onClose={() => setFollowUpNode(null)}
+          initialQuestion={followUpPrefill}
+          onClose={() => {
+            setFollowUpNode(null);
+            setFollowUpPrefill('');
+          }}
           addFollowUpNode={addFollowUpNode}
           getFollowUpThreadMessages={getFollowUpThreadMessages}
           getFollowUpLeafId={getFollowUpLeafId}
@@ -2809,6 +2675,8 @@ export default function App() {
         explainMode={explainMode}
         onExploreNext={handleExploreNextFromRecap}
       />
+
+      <SignInGateModal />
 
       <PathReplayOverlay
         open={pathReplayOpen && phase === 'graph'}

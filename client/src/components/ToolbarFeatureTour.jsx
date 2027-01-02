@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { findToolbarTourTarget } from '../lib/toolbarTourSteps.js';
 
-const TRAY_ANIM_MS = 320;
+const MORE_MENU_OPEN_MS = 120;
 
 export default function ToolbarFeatureTour({
   open,
   steps,
   onClose,
-  onMobileTrayOpen,
   onPrepareStep,
   isMobile,
   allowExit = true,
@@ -46,9 +45,8 @@ export default function ToolbarFeatureTour({
     if (!open) {
       setStepIndex(0);
       setTargetRect(null);
-      if (isMobile) onMobileTrayOpen?.(false);
     }
-  }, [open, isMobile, onMobileTrayOpen]);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open || !step) return;
@@ -59,14 +57,8 @@ export default function ToolbarFeatureTour({
 
     let wait = step.prepareDelay ?? 0;
 
-    if (step.requiresMobileTray && isMobile) {
-      onMobileTrayOpen?.(true);
-      wait = Math.max(wait, TRAY_ANIM_MS);
-    }
-
-    if (step.targetId === 'mobile-tools-toggle' && isMobile) {
-      onMobileTrayOpen?.(false);
-      wait = Math.max(wait, 80);
+    if (step.requiresMoreMenu) {
+      wait = Math.max(wait, MORE_MENU_OPEN_MS);
     }
 
     if (step.targetId === 'slow-sidebar-toggle' && isMobile) {
@@ -86,7 +78,7 @@ export default function ToolbarFeatureTour({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onResize, true);
     };
-  }, [open, step, stepIndex, isMobile, measureTarget, onMobileTrayOpen, onPrepareStep]);
+  }, [open, step, stepIndex, isMobile, measureTarget, onPrepareStep]);
 
   const goNext = () => {
     if (isLast) {
@@ -96,11 +88,10 @@ export default function ToolbarFeatureTour({
     const nextStep = steps[stepIndex + 1];
     const wait = Math.max(
       nextStep?.prepareDelay ?? 0,
-      nextStep?.requiresMobileTray && isMobile ? TRAY_ANIM_MS : 0,
+      nextStep?.requiresMoreMenu ? MORE_MENU_OPEN_MS : 0,
     );
     if (wait > 0) {
       onPrepareStep?.(nextStep);
-      if (nextStep?.requiresMobileTray && isMobile) onMobileTrayOpen?.(true);
       window.setTimeout(() => setStepIndex((i) => i + 1), wait);
       return;
     }

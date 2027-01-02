@@ -10,6 +10,7 @@ import {
 import ForceGraph2D from 'react-force-graph-2d';
 import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { getGraphCanvasPalette } from '../lib/graphTheme.js';
+import { useBlockBrowserZoomOnGraph, useGraphViewportSize } from '../hooks/useGraphViewport.js';
 
 const NODE_COLORS = {
   root: '#F59E0B',
@@ -153,12 +154,19 @@ const Graph = forwardRef(function Graph(
     heightOverride = null,
     backgroundColor = '#07070f',
     colorTheme = 'dark',
+    focusModeActive = false,
+    focusHighlightIds = null,
   },
   ref,
 ) {
   const palette = useMemo(() => getGraphCanvasPalette(colorTheme), [colorTheme]);
   const fgRef = useRef(null);
+  const viewportRef = useRef(null);
   const readSet = useMemo(() => new Set(readNodeIds), [readNodeIds]);
+  const focusSet = useMemo(
+    () => (focusHighlightIds instanceof Set ? focusHighlightIds : null),
+    [focusHighlightIds],
+  );
   /** react-force-graph-2d ref does not expose graphData(); use React props via ref for lookups. */
   const graphDataRef = useRef(graphData);
   graphDataRef.current = graphData;
@@ -168,13 +176,13 @@ const Graph = forwardRef(function Graph(
 
   // Tracks whether root children have already been pinned for the current graph
   const seededRef = useRef(false);
-  const [dimensions, setDimensions] = useState({
-    width: window.innerWidth,
-    height: window.innerHeight,
+  const viewportSize = useGraphViewportSize(viewportRef, {
+    enabled: widthOverride == null && heightOverride == null,
   });
+  useBlockBrowserZoomOnGraph(viewportRef);
 
-  const width = widthOverride ?? dimensions.width;
-  const height = heightOverride ?? dimensions.height;
+  const width = widthOverride ?? viewportSize.width;
+  const height = heightOverride ?? viewportSize.height;
 
   const replayPanTimersRef = useRef([]);
   const replayCenterSeqRef = useRef(0);
@@ -287,15 +295,6 @@ const Graph = forwardRef(function Graph(
     }),
     [maxZoomLimit, replayActive, clearReplayPanTimers, width],
   );
-
-  useEffect(() => {
-    if (widthOverride != null) return;
-    const handleResize = () => {
-      setDimensions({ width: window.innerWidth, height: window.innerHeight });
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [widthOverride]);
 
   // Pin root and root children at exact positions whenever graph data changes.
   // All other nodes (expanded subtopics and their children) are already pinned
@@ -536,6 +535,11 @@ const Graph = forwardRef(function Graph(
       // Skip drawing until the force simulation has assigned finite coordinates
       if (!isFinite(node.x) || !isFinite(node.y)) return;
 
+      const focusDimmed =
+        focusModeActive && focusSet && !focusSet.has(node.id);
+      ctx.save();
+      if (focusDimmed) ctx.globalAlpha = 0.28;
+
       const r = getNodeRadius(node);
       const color = getNodeColor(node, selectedNode, expandedNodes, replayVisual, palette);
       const isExpanding = !replayVisual && node.id === expandingNodeId;
@@ -640,8 +644,19 @@ const Graph = forwardRef(function Graph(
           : compact;
       ctx.fillText(labelText, node.x, node.y + r + 4 / globalScale);
       ctx.restore();
+      ctx.restore();
     },
-    [selectedNode, expandedNodes, expandingNodeId, isMobile, replayVisual, readSet, palette]
+    [
+      selectedNode,
+      expandedNodes,
+      expandingNodeId,
+      isMobile,
+      replayVisual,
+      readSet,
+      palette,
+      focusModeActive,
+      focusSet,
+    ]
   );
 
   const nodeById = useCallback(
@@ -710,6 +725,19 @@ const Graph = forwardRef(function Graph(
 
   const replayLocked = Boolean(replayVisual);
 
+  const paintLink = useCallback(
+    (link) => {
+      if (replayLocked) return palette.linkDim;
+      if (focusModeActive && focusSet) {
+        const s = typeof link.source === 'object' ? link.source.id : link.source;
+        const t = typeof link.target === 'object' ? link.target.id : link.target;
+        if (!focusSet.has(s) || !focusSet.has(t)) return palette.linkDim;
+      }
+      return palette.link;
+    },
+    [replayLocked, palette, focusModeActive, focusSet],
+  );
+
   const replayNodeLabel = useCallback(
     (n) => {
       if (!replayVisual?.pathSet?.has(n.id)) return '';
@@ -740,32 +768,40 @@ const Graph = forwardRef(function Graph(
   }, []);
 
   return (
-    <ForceGraph2D
-      ref={fgRef}
-      graphData={graphData}
-      backgroundColor={backgroundColor}
-      nodeCanvasObject={drawNode}
-      nodeCanvasObjectMode={() => 'replace'}
-      nodePointerAreaPaint={paintPointerArea}
-      nodeLabel={replayVisual ? replayNodeLabel : mainGraphNodeLabel}
-      onNodeClick={replayLocked ? () => {} : onNodeClick}
-      linkColor={() => (replayLocked ? palette.linkDim : palette.link)}
-      linkWidth={replayLocked ? 0.8 : 1.8}
-      linkDirectionalParticles={replayLocked ? 0 : 2}
-      linkDirectionalParticleWidth={2}
-      linkDirectionalParticleColor={() => palette.linkParticle}
-      onRenderFramePost={replayVisual ? paintReplayConnectors : undefined}
-      onEngineStop={replayVisual ? onReplayEngineStop : undefined}
-      warmupTicks={0}
-      cooldownTicks={0}
-      enableNodeDrag={!replayLocked}
-      enableZoomInteraction
-      enablePanInteraction
-      minZoom={GRAPH_MIN_ZOOM}
-      maxZoom={replayVisual ? GRAPH_MAX_ZOOM_REPLAY : GRAPH_MAX_ZOOM_DEFAULT}
-      width={width}
-      height={height}
-    />
+    <div
+      ref={viewportRef}
+      className="absolute inset-0 overflow-hidden rh-graph-viewport rh-graph-dots"
+      style={{ backgroundColor }}
+    >
+      {width > 0 && height > 0 ? (
+        <ForceGraph2D
+          ref={fgRef}
+          graphData={graphData}
+          backgroundColor="rgba(0,0,0,0)"
+          nodeCanvasObject={drawNode}
+          nodeCanvasObjectMode={() => 'replace'}
+          nodePointerAreaPaint={paintPointerArea}
+          nodeLabel={replayVisual ? replayNodeLabel : mainGraphNodeLabel}
+          onNodeClick={replayLocked ? () => {} : onNodeClick}
+          linkColor={paintLink}
+          linkWidth={replayLocked ? 0.8 : 1.8}
+          linkDirectionalParticles={replayLocked ? 0 : 2}
+          linkDirectionalParticleWidth={2}
+          linkDirectionalParticleColor={() => palette.linkParticle}
+          onRenderFramePost={replayVisual ? paintReplayConnectors : undefined}
+          onEngineStop={replayVisual ? onReplayEngineStop : undefined}
+          warmupTicks={0}
+          cooldownTicks={0}
+          enableNodeDrag={!replayLocked}
+          enableZoomInteraction
+          enablePanInteraction
+          minZoom={GRAPH_MIN_ZOOM}
+          maxZoom={replayVisual ? GRAPH_MAX_ZOOM_REPLAY : GRAPH_MAX_ZOOM_DEFAULT}
+          width={width}
+          height={height}
+        />
+      ) : null}
+    </div>
   );
 });
 

@@ -1,6 +1,17 @@
 /** Cloudflare Turnstile — serialized token minting for AI POST bodies (widget type: Invisible in dashboard). */
 
 import { captureRhTurnstileSessionFromResponse, ensureRhTurnstileSession } from './turnstileSession.js';
+import { getServerTurnstilePolicy } from './turnstileServerPolicy.js';
+import {
+  applyGuestUsageFromApiPayload,
+  assertGuestMayUseAi,
+  blockGuestAiFetchIfNeeded,
+  bumpLocalGuestUsageIfNeeded,
+  captureGuestUsageFromResponse,
+  notifySignInRequiredFromServer,
+  rhApiHeaders,
+  SIGN_IN_REQUIRED_CODE,
+} from './apiAuth.js';
 
 // API revision stays `v0`; do not proxy/cache this script (Turnstile requirement).
 // https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/
@@ -190,21 +201,37 @@ function runTurnstileOnce(siteKey) {
     );
 }
 
+function turnstileTimeoutMessage() {
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const sandboxHint =
+    host && /sandbox\.web\.app$/i.test(host)
+      ? ` Add hostname “${host}” in Cloudflare Turnstile → your widget → Hostname Management (sandbox uses a different host than production). Or set DISABLE_TURNSTILE=1 on the sandbox Cloud Run service and rebuild with VITE_DISABLE_TURNSTILE=1.`
+      : host
+        ? ` In Turnstile → Hostname Management add “${host}”. Use an Invisible widget site key; allow challenges.cloudflare.com if an ad blocker is enabled.`
+        : '';
+  return `Verification timed out — please try again.${sandboxHint}`;
+}
+
 export async function getTurnstileToken(siteKey) {
-  const done = chain.then(() =>
-    withTimeout(
-      runTurnstileOnce(siteKey),
-      TURNSTILE_TOKEN_TIMEOUT_MS,
-      'Verification timed out — please try again.',
-    ),
-  );
+  const attempt = () =>
+    withTimeout(runTurnstileOnce(siteKey), TURNSTILE_TOKEN_TIMEOUT_MS, turnstileTimeoutMessage());
+
+  const done = chain.then(async () => {
+    try {
+      return await attempt();
+    } catch (first) {
+      const msg = first instanceof Error ? first.message : '';
+      if (!/timed out/i.test(msg)) throw first;
+      abortPendingTurnstile(msg);
+      widgetId = null;
+      return attempt();
+    }
+  });
   chain = done.catch(() => {});
   try {
     return await done;
   } catch (e) {
-    abortPendingTurnstile(
-      e instanceof Error ? e.message : 'Verification timed out — please try again.',
-    );
+    abortPendingTurnstile(e instanceof Error ? e.message : turnstileTimeoutMessage());
     throw e;
   }
 }
@@ -213,10 +240,33 @@ const GATEWAY_TIMEOUT_STATUSES = new Set([502, 503, 504]);
 
 /** Wrap fetch so sliding Turnstile session headers update sessionStorage after AI calls. */
 export async function fetchWithTurnstile(url, init, { retries = 1 } = {}) {
+  const blocked = await blockGuestAiFetchIfNeeded(url);
+  if (blocked) return blocked;
+
+  const authHeaders = await rhApiHeaders(
+    init?.headers instanceof Headers
+      ? Object.fromEntries(init.headers.entries())
+      : { ...(init?.headers || {}) },
+  );
+  const mergedInit = { ...init, headers: authHeaders };
+
   let res;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    res = await fetch(url, init);
+    res = await fetch(url, mergedInit);
     captureRhTurnstileSessionFromResponse(res);
+    await captureGuestUsageFromResponse(res);
+    await bumpLocalGuestUsageIfNeeded(url, res);
+    if (res.status === 403) {
+      try {
+        const clone = res.clone();
+        const data = await clone.json();
+        if (data?.code === SIGN_IN_REQUIRED_CODE) {
+          await notifySignInRequiredFromServer({ used: data.used, limit: data.limit });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
     if (!GATEWAY_TIMEOUT_STATUSES.has(res.status) || attempt >= retries) break;
     await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
   }
@@ -227,7 +277,9 @@ export async function fetchWithTurnstile(url, init, { retries = 1 } = {}) {
 export async function readApiJson(res) {
   const text = await res.text();
   try {
-    return JSON.parse(text);
+    const data = JSON.parse(text);
+    applyGuestUsageFromApiPayload(data);
+    return data;
   } catch {
     if (GATEWAY_TIMEOUT_STATUSES.has(res.status)) {
       return { error: 'Server timed out — try again or switch to Normal explain mode.' };
@@ -236,10 +288,18 @@ export async function readApiJson(res) {
   }
 }
 
+function turnstileClientEnabled() {
+  if (import.meta.env.VITE_DISABLE_TURNSTILE === '1') return false;
+  return Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim());
+}
+
 /** Adds `turnstileSession` when Turnstile + session exchange are configured (amortizes widget latency). */
 export async function withTurnstilePayload(payload) {
+  await assertGuestMayUseAi();
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
-  if (!siteKey) return payload;
+  if (!turnstileClientEnabled()) return payload;
+  const policy = await getServerTurnstilePolicy();
+  if (policy?.verificationDisabled) return payload;
   const session = await ensureRhTurnstileSession(siteKey);
   return { ...payload, turnstileSession: session };
 }

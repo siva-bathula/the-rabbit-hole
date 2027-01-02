@@ -6,6 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import exploreRouter from './routes/explore.js';
+import authRouter from './routes/auth.js';
+import { createRequireGuestQuota } from './middleware/requireGuestQuota.js';
 import expandRouter from './routes/expand.js';
 import explainRouter from './routes/explain.js';
 import wikipediaRouter from './routes/wikipedia.js';
@@ -83,6 +85,20 @@ const nodeEnv = String(process.env.NODE_ENV ?? '').trim();
 const IS_DEV = nodeEnv !== 'production';
 
 // ── Security headers (every response) ────────────────────────────────────────
+const SCRIPT_SOURCES = [
+  "'self'",
+  'https://challenges.cloudflare.com',
+  'https://www.googletagmanager.com',
+  'https://static.cloudflareinsights.com',
+  'https://securepubads.g.doubleclick.net',
+  'https://www.googletagservices.com',
+  'https://pagead2.googlesyndication.com',
+  // Firebase Auth (Google / GitHub popups; optional Facebook)
+  'https://apis.google.com',
+  'https://www.gstatic.com',
+  'https://connect.facebook.net',
+].join(' ');
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -90,12 +106,13 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   // Firebase GA4 (gtag) + Cloudflare Web Analytics beacon (injected at the edge).
-  "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com https://securepubads.g.doubleclick.net https://www.googletagservices.com https://pagead2.googlesyndication.com",
+  `script-src ${SCRIPT_SOURCES}`,
+  `script-src-elem ${SCRIPT_SOURCES}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.g.doubleclick.net",
-  'frame-src https://challenges.cloudflare.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://tpc.googlesyndication.com',
+  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.googleapis.com https://www.google-analytics.com https://www.googleapis.com https://region1.google-analytics.com https://region1.analytics.google.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.g.doubleclick.net https://graph.facebook.com https://github.com https://api.github.com",
+  "frame-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://*.google.com https://*.firebaseapp.com https://*.web.app https://github.com https://www.facebook.com https://web.facebook.com https://facebook.com https://securepubads.g.doubleclick.net https://*.googlesyndication.com https://*.doubleclick.net https://tpc.googlesyndication.com",
   ...(IS_DEV ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
@@ -150,8 +167,19 @@ app.use((req, res, next) => {
       cb(null, false);
     },
     credentials: false,
-    exposedHeaders: ['X-RH-Turnstile-Session'],
-    allowedHeaders: ['Content-Type', 'X-RH-Turnstile-Session', 'X-Turnstile-Token'],
+    exposedHeaders: [
+      'X-RH-Turnstile-Session',
+      'X-RH-Guest-Usage',
+      'X-RH-Guest-Limit',
+      'X-RH-Guest-Quota-Basis',
+    ],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-RH-Guest-Id',
+      'X-RH-Turnstile-Session',
+      'X-Turnstile-Token',
+    ],
   })(req, res, next);
 });
 
@@ -296,6 +324,8 @@ if (disableTurnstile) {
   });
 }
 
+const requireGuestQuota = createRequireGuestQuota();
+
 app.use(express.json());
 
 app.post(
@@ -314,14 +344,15 @@ app.use((req, res, next) => {
   return apiLimiter(req, res, next);
 });
 
-app.use('/api/explore', requireTurnstile, exploreRouter);
-app.use('/api/expand', requireTurnstile, expandRouter);
-app.use('/api/explain', requireTurnstile, explainRouter);
+app.use('/api/explore', requireTurnstile, requireGuestQuota, exploreRouter);
+app.use('/api/expand', requireTurnstile, requireGuestQuota, expandRouter);
+app.use('/api/explain', requireTurnstile, requireGuestQuota, explainRouter);
+app.use('/api/auth', authRouter);
 app.use('/api/wikipedia', requireTurnstile, wikipediaRouter);
-app.use('/api/deepen', requireTurnstile, deepenRouter);
+app.use('/api/deepen', requireTurnstile, requireGuestQuota, deepenRouter);
 app.use('/api/trending', trendingRouter);
-app.use('/api/quiz', requireTurnstile, quizRouter);
-app.use('/api/recap', requireTurnstile, recapRouter);
+app.use('/api/quiz', requireTurnstile, requireGuestQuota, quizRouter);
+app.use('/api/recap', requireTurnstile, requireGuestQuota, recapRouter);
 app.use(
   '/api/share',
   (req, res, next) => {
@@ -336,8 +367,8 @@ app.use(
 );
 app.use('/api/search-log', writeApiLimiter, searchLogRouter);
 app.use('/api/client-event', clientEventLimiter, clientEventRouter);
-app.use('/api/compare', requireTurnstile, compareRouter);
-app.post('/api/followup', requireTurnstile, followupPostHandler);
+app.use('/api/compare', requireTurnstile, requireGuestQuota, compareRouter);
+app.post('/api/followup', requireTurnstile, requireGuestQuota, followupPostHandler);
 app.get('/api/affiliate-offers', affiliateOffersHandler);
 app.use('/api/featured', featuredRouter);
 app.get('/api/lucky', luckyExplorationHandler);
@@ -357,12 +388,18 @@ app.get('/api/build-info', (_req, res) => {
     const html = fs.readFileSync(publicIndex, 'utf8');
     indexHtmlScript = html.match(/\/assets\/(index-[^"']+\.js)/)?.[1] ?? null;
   }
+  const skipTurnstileVerify =
+    disableTurnstile || (IS_DEV && !turnstileSecret);
   res.json({
     buildId: process.env.RH_BUILD_ID || process.env.K_REVISION || 'local',
     spaIndexPresent: hasIndex,
     assetsOnDisk: hasIndex ? getSpaAssetManifest(publicIndex) : null,
     indexHtmlScript,
     htmlCacheControl: SPA_HTML_CACHE_CONTROL,
+    turnstile: {
+      verificationDisabled: Boolean(skipTurnstileVerify),
+      widgetProofRequired: !skipTurnstileVerify,
+    },
   });
 });
 

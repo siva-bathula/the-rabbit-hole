@@ -3,20 +3,44 @@ import FolderTree from './FolderTree.jsx';
 import { useSlowBurn } from '../hooks/useSlowBurn.js';
 import { graphPrimaryRootId, isPrimaryGraphRoot } from '../lib/graphRoot.js';
 import { withTurnstilePayload, fetchWithTurnstile, readApiJson } from '../lib/turnstile.js';
-import { errorKindFromPayload } from '../lib/apiErrors.js';
+import { errorKindFromPayload, errorKindFromError } from '../lib/apiErrors.js';
+import { SIGN_IN_REQUIRED_CODE } from '../lib/apiAuth.js';
+import { clearExplainInFlight, fetchNodeExplanation } from '../lib/fetchNodeExplanation.js';
 import ExplainDepthControls from './ExplainDepthControls.jsx';
 import RequestNotice from './RequestNotice.jsx';
 import { exploreActionLabels as L } from '../lib/exploreActionLabels.js';
 import AffiliateOfferLinks from './AffiliateOfferLinks.jsx';
+import RelatedConceptChips from './RelatedConceptChips.jsx';
 import WikipediaResourceRow from './WikipediaResourceRow.jsx';
 import { enrichExplanationWithAffiliate } from '../lib/enrichExplanationAffiliate.js';
 import { useNodeWikipedia } from '../hooks/useNodeWikipedia.js';
+import TopicOutlineDrawer, {
+  TOPIC_OUTLINE_DRAWER_EXIT_MS,
+} from './TopicOutlineDrawer.jsx';
+import SlowBurnSiblingRail from './SlowBurnSiblingRail.jsx';
+import SlowBurnChildGrid from './SlowBurnChildGrid.jsx';
+import SlowBurnInlineFollowUp from './SlowBurnInlineFollowUp.jsx';
+import { modeCacheKey } from '../lib/replayRecall.js';
 
-function modeCacheKey(nodeId, mode) {
-  return mode === 'normal' ? nodeId : `${nodeId}::${mode}`;
+/** Exact mode cache only — never fall back to another depth (stale reading pane on mode switch). */
+function getCacheSlot(cacheRef, nodeId, mode) {
+  const map = cacheRef?.current;
+  if (!map || !nodeId) return null;
+  const primaryKey = modeCacheKey(nodeId, mode);
+  if (!map.has(primaryKey)) return null;
+  return { key: primaryKey, entry: map.get(primaryKey) };
 }
 
-function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, groundingContext, cache, mode = 'normal') {
+function useNodeExplanation(
+  node,
+  parentContext,
+  rootLabel,
+  sessionTopic,
+  groundingContext,
+  cache,
+  mode = 'normal',
+  onExplanationCached,
+) {
   const [explanation, setExplanation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -26,10 +50,13 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
   const [deeperError, setDeeperError] = useState(null);
   const [deeperErrorKind, setDeeperErrorKind] = useState('error');
   const [reloadNonce, setReloadNonce] = useState(0);
+  const onCachedRef = useRef(onExplanationCached);
+  onCachedRef.current = onExplanationCached;
 
   const handleReload = useCallback(() => {
     if (!node) return;
     const cacheKey = modeCacheKey(node.id, mode);
+    clearExplainInFlight(node.id, mode);
     cache?.current?.delete(cacheKey);
     setReloadNonce((n) => n + 1);
   }, [node, mode, cache]);
@@ -38,14 +65,14 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     if (!node) return;
 
     const cacheKey = modeCacheKey(node.id, mode);
+    const cachedSlot = getCacheSlot(cache, node.id, mode);
 
     setDeeperContent(null);
     setDeeperError(null);
     setDeeperErrorKind('error');
     setIsPulling(false);
 
-    // Serve from per-mode cache if available
-    const cached = cache?.current?.get(cacheKey);
+    const cached = cachedSlot?.entry;
     if (cached) {
       const base = cached.explanation ?? cached;
       setExplanation(base);
@@ -64,6 +91,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
         setExplanation(merged);
         if (merged !== base) {
           cache?.current?.set(cacheKey, { explanation: merged, deeper: cached.deeper ?? null });
+          onCachedRef.current?.();
         }
       });
       return () => {
@@ -79,36 +107,28 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
 
     (async () => {
       try {
-        const body = await withTurnstilePayload({
-          nodeLabel: node.label,
+        const data = await fetchNodeExplanation({
+          node,
           parentContext: parentContext || node.label,
           rootTopic: rootLabel || '',
           sessionTopic: sessionTopic || '',
           groundingContext: groundingContext || '',
-          mode,
+          explainMode: mode,
         });
-        const r = await fetchWithTurnstile('/api/explain', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }, { retries: mode === 'verbose' ? 0 : 1 });
-        const data = await readApiJson(r);
         if (!cancelled) {
-          if (!r.ok && !data.error) {
-            setError('Failed to load explanation.');
-            setErrorKind('error');
-          } else if (data.error) {
-            setError(data.error);
-            setErrorKind(errorKindFromPayload(data));
-          } else {
-            setExplanation(data);
-            cache?.current?.set(cacheKey, { explanation: data, deeper: null });
-          }
+          setExplanation(data);
+          cache?.current?.set(cacheKey, { explanation: data, deeper: null });
+          onCachedRef.current?.();
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError('Failed to load explanation.');
-          setErrorKind('error');
+          if (err?.code === SIGN_IN_REQUIRED_CODE) {
+            setError(err.message);
+            setErrorKind(errorKindFromError(err));
+          } else {
+            setError(err.message || 'Failed to load explanation.');
+            setErrorKind(errorKindFromError(err));
+          }
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -118,7 +138,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
     return () => {
       cancelled = true;
     };
-  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce]);
+  }, [node?.id, parentContext, rootLabel, sessionTopic, groundingContext, mode, reloadNonce, cache]);
 
   const handlePullThread = useCallback(async () => {
     if (!explanation || isPulling) return;
@@ -151,6 +171,7 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
         if (entry) {
           cache.current.set(cacheKey, { ...entry, deeper: data });
         }
+        onCachedRef.current?.();
       }
     } catch {
       setDeeperError('Failed to pull deeper content.');
@@ -175,7 +196,25 @@ function useNodeExplanation(node, parentContext, rootLabel, sessionTopic, ground
   };
 }
 
-function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingContext, cache, onExplore, onQuizMe, explainMode = 'normal', onExplainModeChange }) {
+function ContentArea({
+  node,
+  parentNode,
+  parentContext,
+  rootLabel,
+  sessionTopic,
+  groundingContext,
+  cache,
+  graphData,
+  visitedIds,
+  onJumpToNode,
+  onExplore,
+  onQuizMe,
+  explainMode = 'normal',
+  onExplainModeChange,
+  onAskFollowUp,
+  isExploringTopic,
+  onExplanationCached,
+}) {
   const {
     explanation,
     isLoading,
@@ -188,7 +227,16 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
     handlePullThread,
     handleReload,
     reloadNonce,
-  } = useNodeExplanation(node, parentContext, rootLabel, sessionTopic, groundingContext, cache, explainMode);
+  } = useNodeExplanation(
+    node,
+    parentContext,
+    rootLabel,
+    sessionTopic,
+    groundingContext,
+    cache,
+    explainMode,
+    onExplanationCached,
+  );
   const wikiCacheRef = useRef(null);
   if (!wikiCacheRef.current) wikiCacheRef.current = new Map();
   const { wikipedia, wikiLoading } = useNodeWikipedia({
@@ -210,25 +258,38 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
 
   if (!node) return null;
 
-  return (
-    <div className="max-w-2xl mx-auto px-5 sm:px-8 pt-4 pb-8 sm:py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <span className="text-xs font-semibold uppercase tracking-widest text-purple-400 mb-2 block leading-normal">
-          {parentContext && parentContext !== node.label ? `${parentContext} →` : 'Exploring'}
-        </span>
-        <h1 className="text-3xl font-bold rh-text-heading leading-snug mb-4">{node.label}</h1>
+  const showParentEyebrow =
+    parentNode && parentNode.id !== node.id && parentContext && parentContext !== node.label;
 
-        <ExplainDepthControls
-          explainMode={explainMode}
-          onExplainModeChange={onExplainModeChange}
-          showRegenerate={Boolean(explanation || (isLoading && reloadNonce > 0))}
-          onRegenerate={handleReload}
-          isLoading={isLoading}
-          headerSpinner={isLoading}
-          className=""
-        />
-      </div>
+  return (
+    <article className="max-w-2xl mx-auto px-6 sm:px-10 py-8 sm:py-10">
+      {showParentEyebrow ? (
+        <button
+          type="button"
+          onClick={() => onJumpToNode?.(parentNode.id)}
+          className="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 hover:underline text-left"
+        >
+          {parentContext}
+        </button>
+      ) : (
+        <span className="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 block">
+          Root topic
+        </span>
+      )}
+      <h1 className="mt-1.5 text-3xl sm:text-[34px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+        {node.label}
+      </h1>
+
+      <ExplainDepthControls
+        explainMode={explainMode}
+        onExplainModeChange={onExplainModeChange}
+        showRegenerate={Boolean(explanation || (isLoading && reloadNonce > 0))}
+        onRegenerate={handleReload}
+        isLoading={isLoading}
+        headerSpinner={isLoading}
+        variant="editorial"
+        className="mt-5 mb-0"
+      />
 
       {isLoading && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
@@ -242,13 +303,10 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
       )}
 
       {explanation && !isLoading && (
-        <div className="space-y-8">
-          <p className="rh-explain-disclaimer" role="note">
-            AI-generated from language models and optional sources (e.g. Wikipedia). May be incomplete,
-            imprecise, or out of date — verify important facts yourself.
+        <div className="mt-6 space-y-7">
+          <p className="text-[16px] leading-[1.75] text-slate-700 dark:text-slate-200">
+            {explanation.summary}
           </p>
-          {/* Summary */}
-          <p className="rh-text-body leading-relaxed text-base">{explanation.summary}</p>
 
           {/* Code block */}
           {explanation.code && (
@@ -274,24 +332,81 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
             </div>
           )}
 
-          {/* Key Insights */}
           {explanation.details?.length > 0 && (
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-cyan-400 mb-4">
+            <section className="p-5 rounded-2xl bg-white dark:bg-[#161522] border border-slate-200/90 dark:border-slate-800 shadow-sm">
+              <h2 className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
                 Key Insights
-              </h3>
-              <ul className="space-y-3">
+              </h2>
+              <ul className="mt-3.5 space-y-3 text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200">
                 {explanation.details.map((insight, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                    <span className="rh-text-body leading-relaxed text-sm">{insight}</span>
+                  <li key={i} className="flex gap-2.5">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                    <span>{insight}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
 
-          {/* Resources */}
+          <SlowBurnChildGrid
+            graphData={graphData}
+            parentNode={node}
+            visitedIds={visitedIds}
+            onSelectChild={onJumpToNode}
+          />
+
+          <SlowBurnInlineFollowUp
+            currentNode={node}
+            topicLabel={node.label}
+            onAskFollowUp={onAskFollowUp}
+            disabled={isExploringTopic}
+          />
+
+          <div className="flex flex-col gap-3">
+            {onQuizMe ? (
+              <button
+                type="button"
+                data-toolbar-tour="slow-quiz-me"
+                disabled={!explanation || isLoading}
+                onClick={() => onQuizMe(node, explanation)}
+                className="rh-quiz-cta active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span aria-hidden>🧠</span>
+                Quiz Me on This
+              </button>
+            ) : null}
+            {!deeperContent ? (
+              <>
+                <button
+                  type="button"
+                  data-toolbar-tour="slow-read-more"
+                  onClick={handlePullThread}
+                  disabled={isPulling || !explanation}
+                  title={L.readMoreHint}
+                  aria-label={L.readMore}
+                  className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {isPulling ? (
+                    <span className="flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-purple-400 animate-spin" />
+                      {L.readMoreProgress}
+                    </span>
+                  ) : (
+                    <>
+                      <span>{L.readMore}</span>
+                      <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
+                    </>
+                  )}
+                </button>
+                {deeperError && !isPulling ? (
+                  <RequestNotice kind={deeperErrorKind} message={deeperError} className="text-xs" />
+                ) : null}
+              </>
+            ) : null}
+          </div>
+
+          {/* Resources — secondary blocks below editorial flow */}
+          <div className="space-y-8 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
           {((wikiLoading || wikipedia?.url) ||
             explanation.learnMore?.url ||
             explanation.affiliateOffers?.length > 0) && (
@@ -332,17 +447,7 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
               <h3 className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">
                 Related Concepts
               </h3>
-              <div className="flex flex-wrap gap-2">
-                {explanation.related.map((rel, i) => (
-                  <button
-                    key={i}
-                    onClick={() => onExplore(rel)}
-                    className="rh-explain-related-chip"
-                  >
-                    {rel}
-                  </button>
-                ))}
-              </div>
+              <RelatedConceptChips related={explanation.related} onExplore={onExplore} />
               <p className="rh-text-muted text-xs mt-2 opacity-80">Tap any concept to explore it</p>
             </div>
           )}
@@ -356,54 +461,6 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
               <p className="rh-text-body text-sm leading-relaxed italic">
                 {explanation.keyTakeaway}
               </p>
-            </div>
-          )}
-
-          {/* Quiz Me */}
-          {onQuizMe && explanation && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onQuizMe(node, explanation)}
-                data-toolbar-tour="slow-quiz-me"
-                className="rh-quiz-cta active:scale-95"
-              >
-                <span>🧠</span>
-                Quiz Me on This
-              </button>
-            </div>
-          )}
-
-          {!deeperContent && (
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={handlePullThread}
-                disabled={isPulling}
-                data-toolbar-tour="slow-read-more"
-                title={L.readMoreHint}
-                aria-label={L.readMore}
-                className="rh-explain-ghost-btn disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {isPulling ? (
-                  <span className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-purple-400 animate-spin" />
-                    {L.readMoreProgress}
-                  </span>
-                ) : (
-                  <>
-                    <span>{L.readMore}</span>
-                    <span className="text-[10px] font-normal rh-text-muted">Same topic · no new map nodes</span>
-                  </>
-                )}
-              </button>
-              {deeperError && (
-                <RequestNotice
-                  kind={deeperErrorKind}
-                  message={deeperError}
-                  className="text-xs mt-2"
-                />
-              )}
             </div>
           )}
 
@@ -456,9 +513,15 @@ function ContentArea({ node, parentContext, rootLabel, sessionTopic, groundingCo
               )}
             </div>
           )}
+          </div>
+
+          <p className="mt-8 pb-4 text-[11px] text-slate-400 dark:text-slate-500" role="note">
+            AI-generated from language models and optional sources (e.g., Wikipedia). Verify important
+            facts independently.
+          </p>
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -516,8 +579,14 @@ export default function SlowBurnView({
   onResumeFocusConsumed,
   pullingNodeId = null,
   onRegisterTourApi,
+  onExplanationCached,
+  sidebarOpen: sidebarOpenProp,
+  onSidebarOpenChange,
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 640);
+  const [sidebarOpenInternal, setSidebarOpenInternal] = useState(() => window.innerWidth >= 640);
+  const sidebarControlled = typeof sidebarOpenProp === 'boolean';
+  const sidebarOpen = sidebarControlled ? sidebarOpenProp : sidebarOpenInternal;
+  const setSidebarOpen = onSidebarOpenChange || setSidebarOpenInternal;
 
   const graphRootId = useMemo(
     () => graphPrimaryRootId(graphData.nodes),
@@ -537,6 +606,7 @@ export default function SlowBurnView({
     jumpToNode,
     isAtEnd,
     canGoNext,
+    nextNode,
     isLevelComplete,
     canGoBack,
     canGoDeeper,
@@ -562,6 +632,20 @@ export default function SlowBurnView({
   useEffect(() => {
     onCurrentNodeChange?.(currentNode ?? null);
   }, [currentNode, onCurrentNodeChange]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowRight' && canGoNext) {
+        e.preventDefault();
+        next();
+      } else if (e.key === 'ArrowLeft' && canGoBack) {
+        e.preventDefault();
+        back();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [next, back, canGoNext, canGoBack]);
 
   useEffect(() => {
     if (!onRegisterTourApi) return;
@@ -606,71 +690,99 @@ export default function SlowBurnView({
     );
   }
 
-  return (
-    <div className="flex w-full h-full overflow-hidden">
-      {/* Left sidebar — folder tree */}
-      <div
-        className="flex-shrink-0 overflow-hidden transition-all duration-300"
-        style={{
-          width: sidebarOpen ? '260px' : '0px',
-          borderRight: sidebarOpen ? '1px solid var(--rh-border-faint)' : 'none',
-        }}
-      >
-        <FolderTree
+  const handleOutlineNodeClick = useCallback(
+    (nodeId) => {
+      const mobile =
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
+      if (mobile && sidebarOpen) {
+        setSidebarOpen(false);
+        window.setTimeout(() => jumpToNode(nodeId), TOPIC_OUTLINE_DRAWER_EXIT_MS);
+        return;
+      }
+      jumpToNode(nodeId);
+    },
+    [jumpToNode, setSidebarOpen, sidebarOpen],
+  );
+
+  const sidebarPanel = (
+    <FolderTree
           graphData={graphData}
           currentNodeId={currentNode?.id ?? null}
           visitedIds={visitedIds}
           pullingNodeId={pullingNodeId}
           rootLabel={rootLabel}
           graphRootId={graphRootId}
-          onNodeClick={jumpToNode}
+          onNodeClick={handleOutlineNodeClick}
         />
-      </div>
+  );
 
-      {/* Right — content + footer nav */}
+  return (
+    <div className="flex w-full h-full overflow-hidden bg-[#F6F5F1] dark:bg-[#0D0C13]">
+      {/* Desktop sidebar */}
+      <aside
+        className="hidden sm:flex flex-shrink-0 flex-col overflow-hidden transition-all duration-300 bg-[#FAF9F6] dark:bg-[#13121C] border-r border-slate-200/90 dark:border-slate-800"
+        style={{ width: sidebarOpen ? '290px' : '0px' }}
+      >
+        {sidebarOpen ? sidebarPanel : null}
+      </aside>
+
+      <TopicOutlineDrawer open={sidebarOpen} onClose={() => setSidebarOpen(false)}>
+        {sidebarPanel}
+      </TopicOutlineDrawer>
+
       <div className="relative flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Sidebar toggle button */}
         <button
           type="button"
-          onClick={() => setSidebarOpen((v) => !v)}
-          data-toolbar-tour="slow-sidebar-toggle"
-          aria-label={sidebarOpen ? 'Hide topic sidebar' : 'Show topic sidebar'}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center
-            w-9 h-20 rounded-r-2xl text-white transition-all active:scale-95"
-          style={{
-            background: 'linear-gradient(180deg, #7c3aed 0%, #a855f7 100%)',
-            border: '1px solid rgba(196,148,255,0.5)',
-            boxShadow: '3px 0 20px rgba(168,85,247,0.55), inset 0 1px 0 rgba(255,255,255,0.15)',
-          }}
-          title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+          onClick={() => setSidebarOpen(true)}
+          className="sm:hidden w-full px-4 py-2 bg-slate-50/90 dark:bg-slate-900/70 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 text-left shrink-0 active:bg-slate-100 dark:active:bg-slate-800 transition"
         >
-          <svg
-            className="w-5 h-5 transition-transform duration-300"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={3}
-            style={{ transform: sidebarOpen ? 'rotate(0deg)' : 'rotate(180deg)' }}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+          <span className="text-xs font-semibold text-brand-700 dark:text-brand-300 truncate">
+            {parentContext && parentContext !== currentNode?.label
+              ? parentContext
+              : rootLabel || 'Topic outline'}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {progress ? (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                {progress}
+              </span>
+            ) : null}
+            <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
         </button>
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto scroll-pt-4">
+        <div className="flex-1 overflow-y-auto scroll-pt-4 reading-scroll">
+          <div className="sm:hidden px-4 pt-3">
+            <SlowBurnSiblingRail
+              graphData={graphData}
+              slowQueue={slowQueue}
+              slowIndex={slowIndex}
+              currentNodeId={currentNode?.id}
+              onJumpToNode={jumpToNode}
+            />
+          </div>
           {currentNode?.followUp ? (
             <FollowUpSlowBurnContent node={currentNode} onContinueThread={onAskFollowUp} />
           ) : currentNode ? (
             <ContentArea
               node={currentNode}
+              parentNode={parentNode}
               parentContext={parentContext}
               rootLabel={rootLabel}
               sessionTopic={sessionTopic}
               groundingContext={groundingContext}
               cache={explanationCache}
+              graphData={graphData}
+              visitedIds={visitedIds}
+              onJumpToNode={jumpToNode}
               onExplore={onExplore}
               onQuizMe={onQuizMe}
               explainMode={explainMode}
               onExplainModeChange={onExplainModeChange}
+              onAskFollowUp={onAskFollowUp}
+              isExploringTopic={isExploring}
+              onExplanationCached={onExplanationCached}
             />
           ) : (
             <div className="flex items-center justify-center h-full">
@@ -679,18 +791,24 @@ export default function SlowBurnView({
           )}
         </div>
 
-        {/* Navigation footer */}
         <div
-          className="rh-explain-footer flex-shrink-0 px-5 pt-3 pb-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]
-            flex flex-col gap-2.5 z-20"
+          className="flex-shrink-0 px-4 sm:px-6 sm:h-16 py-3 sm:py-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0 bg-white/95 dark:bg-[#15141F]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 z-20"
         >
+          {slowQueue.length > 0 && (
+            <div className="sm:hidden w-full h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-brand-600 rounded-full transition-all duration-200"
+                style={{ width: `${((slowIndex + 1) / slowQueue.length) * 100}%` }}
+              />
+            </div>
+          )}
           {/* Ask follow-up — including the main topic (root) */}
           {onAskFollowUp && currentNode && !currentNode.followUp && (
             <button
               type="button"
               onClick={() => onAskFollowUp(currentNode)}
               data-toolbar-tour="slow-follow-up"
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
+              className="sm:hidden w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
                 text-sm font-medium transition-all active:scale-95 rh-followup-cta"
             >
               <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -703,7 +821,7 @@ export default function SlowBurnView({
           {onAskFollowUp && currentNode?.followUp && (
             <button
               onClick={() => onAskFollowUp(currentNode)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
+              className="sm:hidden w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl
                 text-sm font-medium transition-all active:scale-95 rh-followup-cta"
             >
               Continue thread
@@ -718,19 +836,19 @@ export default function SlowBurnView({
           )}
 
           {/* Bottom row: progress + back | depth actions + next */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 w-full min-w-0">
           {/* Left: progress + back */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             {slowQueue.length > 0 && (
-              <div className="flex items-center gap-2">
-                <div className="w-16 h-1 rounded-full overflow-hidden" style={{ background: 'var(--rh-border-subtle)' }}>
+              <div className="hidden sm:flex items-center gap-2.5">
+                <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-purple-500 transition-all duration-300"
+                    className="h-full rounded-full bg-brand-600 transition-all duration-300"
                     style={{ width: `${((slowIndex + 1) / slowQueue.length) * 100}%` }}
                   />
                 </div>
-                <span className="text-xs rh-text-muted font-mono tabular-nums">
-                  {slowIndex + 1}/{slowQueue.length}
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
+                  {slowIndex + 1} / {slowQueue.length}
                 </span>
               </div>
             )}
@@ -738,7 +856,7 @@ export default function SlowBurnView({
               <button
                 type="button"
                 onClick={back}
-                className="rh-ghost-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium rounded-xl"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -754,7 +872,7 @@ export default function SlowBurnView({
             {canEnterChildren && (
               <button
                 onClick={enterChildren}
-                className="rh-explain-outline-btn"
+                className="sm:hidden rh-explain-outline-btn"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -772,19 +890,24 @@ export default function SlowBurnView({
                 data-toolbar-tour="slow-add-subtopics"
                 title={L.addSubtopicsHint}
                 aria-label={L.addSubtopics}
-                className="rh-explain-outline-btn disabled:opacity-40 disabled:cursor-not-allowed"
+                className="disabled:opacity-40 disabled:cursor-not-allowed max-sm:py-1.5 max-sm:px-2 max-sm:text-xs max-sm:gap-1 max-sm:rounded-lg max-sm:font-medium rh-explain-outline-btn sm:inline-flex sm:items-center sm:gap-1.5 sm:px-3.5 sm:py-2 sm:rounded-xl sm:border sm:border-slate-200 sm:dark:border-slate-700 sm:bg-white sm:dark:bg-slate-900 sm:hover:bg-slate-50 sm:dark:hover:bg-slate-800 sm:text-xs sm:font-semibold sm:text-slate-700 sm:dark:text-slate-200 sm:transition"
               >
                 {isExpanding ? (
                   <>
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                    {L.addSubtopicsProgress}
+                    <div className="w-3.5 h-3.5 max-sm:w-3 max-sm:h-3 sm:w-3 sm:h-3 rounded-full border-2 border-slate-300/50 border-t-brand-600 dark:border-slate-600 dark:border-t-brand-400 animate-spin" />
+                    <span className="max-sm:hidden sm:inline">{L.addSubtopicsProgress}</span>
+                    <span className="sm:hidden">Adding…</span>
                   </>
                 ) : (
                   <>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                    <span className="hidden sm:inline" aria-hidden>
+                      +
+                    </span>
+                    <svg className="w-4 h-4 max-sm:w-3.5 max-sm:h-3.5 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
-                    {L.addSubtopics}
+                    <span className="hidden sm:inline">Add subtopic</span>
+                    <span className="sm:hidden">{L.addSubtopics}</span>
                   </>
                 )}
               </button>
@@ -811,12 +934,29 @@ export default function SlowBurnView({
                 onClick={next}
                 disabled={!canGoNext}
                 data-toolbar-tour="slow-next"
-                className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all
-                  bg-purple-600 hover:bg-purple-500 text-white
-                  disabled:opacity-30 disabled:cursor-not-allowed"
+                title={nextNode?.label ? `Next: ${nextNode.label}` : 'Next topic'}
+                aria-label={nextNode?.label ? `Next: ${nextNode.label}` : 'Next topic'}
+                className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-sm font-semibold transition-all sm:max-w-[min(100%,20rem)]
+                  bg-brand-600 hover:bg-brand-700 text-white shadow-sm
+                  disabled:opacity-30 disabled:cursor-not-allowed min-w-0"
               >
-                Next
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <span className="flex items-center gap-1.5 min-w-0 truncate">
+                  <span className="flex-shrink-0">Next</span>
+                  {nextNode?.label ? (
+                    <>
+                      <span
+                        className="text-white/45 font-normal flex-shrink-0 hidden sm:inline"
+                        aria-hidden
+                      >
+                        ·
+                      </span>
+                      <span className="font-medium text-white/95 truncate hidden sm:inline max-w-[12rem]">
+                        {nextNode.label}
+                      </span>
+                    </>
+                  ) : null}
+                </span>
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>

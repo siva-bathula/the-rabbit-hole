@@ -1,4 +1,5 @@
 import { trackInteraction } from './appAnalytics.js';
+import { rhApiHeaders } from './apiAuth.js';
 
 const SOURCES = new Set(['search_bar', 'popular_chip', 'trending_chip', 'learn_guide']);
 
@@ -22,10 +23,17 @@ export function logSearchStart({ query, source, chipLabel = null }) {
     query_len: q.length,
   });
 
-  void fetch('/api/search-log', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    keepalive: true,
-  }).catch(() => {});
+  void (async () => {
+    try {
+      const headers = await rhApiHeaders({ 'Content-Type': 'application/json' });
+      await fetch('/api/search-log', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        keepalive: true,
+      });
+    } catch {
+      /* ignore */
+    }
+  })();
 }

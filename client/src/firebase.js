@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAnalytics, isSupported, logEvent } from 'firebase/analytics';
+import { getAuth } from 'firebase/auth';
 
 function envString(name) {
   const v = import.meta.env[name];
@@ -19,6 +20,16 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
+
+export function isFirebaseAuthConfigured() {
+  return Boolean(
+    firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId,
+  );
+}
+
+export function getFirebaseAuth() {
+  return getAuth(app);
+}
 
 /** Set after `initFirebaseAnalytics()`; used by track helpers. */
 export let analytics = null;

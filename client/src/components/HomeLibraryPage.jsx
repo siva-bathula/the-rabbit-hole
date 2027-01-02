@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
+import AuthHeaderControl from './AuthHeaderControl.jsx';
 import SiteLegalLinks from './SiteLegalLinks.jsx';
 import { sessionListTitle } from './SearchBar.jsx';
 import { parseShareIdFromText, shareUrlForId } from '../lib/shareLinkParse.js';
@@ -93,17 +94,18 @@ export default function HomeLibraryPage({
     sortedSessions.length > 0 || recentSearchChips.length > 0 || sharedSessions.length > 0;
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto w-full rh-page-bg">
-      {onColorThemeToggle && (
-        <div className="absolute top-4 right-4 z-20">
+    <div className="min-h-screen flex flex-col items-center px-4 relative overflow-y-auto w-full rh-page-bg rh-hero-glow rh-home-grid">
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <AuthHeaderControl compact />
+        {onColorThemeToggle ? (
           <ThemeToggle theme={colorTheme} onToggle={onColorThemeToggle} compact />
-        </div>
-      )}
+        ) : null}
+      </div>
 
       <div className="relative z-10 w-full max-w-lg py-10 sm:py-14">
         <a
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-purple-400/90 hover:text-purple-300 mb-6"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 mb-6"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -121,7 +123,7 @@ export default function HomeLibraryPage({
             <p className="rh-text-body text-sm font-medium mb-1">Nothing here yet</p>
             <p className="rh-text-muted text-xs">
               Start a search on the{' '}
-              <a href="/" className="text-purple-400 hover:underline">
+              <a href="/" className="text-brand-600 dark:text-brand-400 hover:underline">
                 home page
               </a>
               . Saved sessions and share links show up here automatically.
@@ -138,7 +140,7 @@ export default function HomeLibraryPage({
                   type="button"
                   onClick={() => onOpenSessions?.()}
                   disabled={explorationLocked}
-                  className="text-xs font-semibold text-purple-400 hover:text-purple-300 disabled:opacity-40"
+                  className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 disabled:opacity-40"
                 >
                   Manage all
                 </button>
@@ -173,7 +175,7 @@ export default function HomeLibraryPage({
                       title="Copy share link"
                       disabled={explorationLocked}
                       onClick={() => onCopySessionShareLink(s)}
-                      className="shrink-0 px-2.5 self-stretch rh-copy-link-btn text-[10px] font-medium border-l border-purple-500/20 disabled:opacity-45"
+                      className="shrink-0 px-2.5 self-stretch rh-copy-link-btn text-[10px] font-medium border-l border-brand-500/20 disabled:opacity-45"
                     >
                       Link
                     </button>
@@ -230,7 +232,7 @@ export default function HomeLibraryPage({
                   <button
                     type="button"
                     onClick={() => copyShareUrl(s.shareId)}
-                    className="rh-copy-link-btn text-[10px] font-medium px-2 py-1.5 rounded-lg border border-purple-500/30"
+                    className="rh-copy-link-btn text-[10px] font-medium px-2 py-1.5 rounded-lg border border-brand-500/30"
                   >
                     Copy link
                   </button>
@@ -253,7 +255,7 @@ export default function HomeLibraryPage({
             <button
               type="submit"
               disabled={explorationLocked}
-              className="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 disabled:opacity-45"
+              className="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-45"
             >
               Open
             </button>
@@ -263,7 +265,7 @@ export default function HomeLibraryPage({
           )}
         </section>
 
-        <section className="mb-6 pt-2 border-t border-purple-500/15">
+        <section className="mb-6 pt-2 border-t border-slate-200/80 dark:border-slate-800">
           <SectionHeader title="Ideas to explore" />
           <p className="rh-home-hint text-xs text-center mb-4">Not saved on this device — tap to start a new map.</p>
           {trendingTopics.length > 0 ? (

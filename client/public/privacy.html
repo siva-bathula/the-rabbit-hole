@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy Policy — The Rabbit Hole</title>
-    <meta name="description" content="Privacy Policy for The Rabbit Hole (rabbitholeorg.org): data we collect, cookies, display advertising, affiliate links, and AI-generated content." />
+    <meta name="description" content="Privacy Policy for The Rabbit Hole (rabbitholeorg.org): data collection, administrator access, AI processing, cookies, advertising, and your rights under Indian and international law." />
     <link rel="canonical" href="https://rabbitholeorg.org/privacy.html" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script src="/legal-theme.js"></script>
@@ -14,198 +14,331 @@
     <div class="wrap">
       <a class="home-link" href="/">← Back to The Rabbit Hole</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: 18 December 2026</p>
+      <p class="updated">Effective date: 1 January 2027 · Last updated: 1 January 2027</p>
 
       <p>
-        This Privacy Policy describes how <strong>The Rabbit Hole</strong> (“we”, “us”) at
-        <a href="https://rabbitholeorg.org/">rabbitholeorg.org</a> collects, uses, and shares information when you use
-        our website and interactive learning application (the “Service”).
+        This Privacy Policy explains how <strong>The Rabbit Hole</strong> (“<strong>Rabbit Hole</strong>”, “<strong>we</strong>”,
+        “<strong>us</strong>”) at <a href="https://rabbitholeorg.org/">rabbitholeorg.org</a> collects, uses, stores, shares,
+        and protects information when you use our website and AI-powered research and learning application (the
+        “<strong>Service</strong>”).
+      </p>
+      <p>
+        Rabbit Hole helps you explore topics, investigate information, and conduct in-depth research using artificial
+        intelligence. We respect your privacy and are committed to handling personal information responsibly and in line
+        with applicable law, including India’s Digital Personal Data Protection Act, 2023 (“<strong>DPDP Act</strong>”)
+        where it applies, and international frameworks such as the EU/UK GDPR where relevant.
+      </p>
+      <p>
+        By using the Service, you acknowledge that you have read this Privacy Policy. Where the law requires
+        <strong>consent</strong> (for example for certain non-essential cookies or personalized advertising in some
+        regions), we will seek it separately through appropriate means.
+      </p>
+      <p>
+        <em>This document is provided for transparency and is not legal advice. Consider independent legal review for your
+        specific situation.</em>
       </p>
 
       <h2>1. Who operates the Service</h2>
       <p>
-        The Service is operated by the maintainer of The Rabbit Hole. For privacy questions or requests, contact us at
-        <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a>.
+        The Service is operated by the maintainer of The Rabbit Hole. For privacy questions, rights requests, or
+        complaints, contact us using Section 15 below.
       </p>
 
       <h2>2. AI-generated content</h2>
       <p>
-        Explanations, graph expansions, quizzes, and chat replies are produced using third-party
-        <strong>large language models (LLMs)</strong>. That content is generated automatically from your topics and
-        prompts; it is not written by human editors page-by-page. We process your search and chat text to provide the
-        Service. Do not submit personal data you do not want processed by our AI providers.
+        Explanations, graph expansions, quizzes, recaps, and follow-up replies are produced using third-party
+        <strong>large language models (LLMs)</strong>. That content is generated automatically from your topics and prompts;
+        it is not written by human editors page-by-page. It may be incomplete, inaccurate, or biased. Do not submit
+        sensitive personal data you do not want processed by us or our AI providers.
       </p>
 
       <h2>3. Information we collect</h2>
+      <p>Depending on how you use Rabbit Hole, we may collect the following categories of information.</p>
+
+      <h3>3.1 Account information (optional)</h3>
+      <p>Sign-in is optional. If you authenticate with Google, GitHub, Facebook, or similar providers via Firebase, we may receive:</p>
+      <ul>
+        <li>Display name or username supplied by the provider;</li>
+        <li>Email address (when the provider shares it);</li>
+        <li>Firebase user identifier and session tokens;</li>
+        <li>Preferences stored on your device (for example theme or preload settings), not a separate server profile today.</li>
+      </ul>
+      <p>We do not currently offer a dedicated “account privacy settings” screen; most preferences live in your browser. Contact us to exercise rights relating to account-linked server data.</p>
+
+      <h3>3.2 Research and usage information</h3>
       <ul>
         <li>
-          <strong>Usage and queries:</strong> Topics you explore, API interactions necessary to run the graph, and
-          related technical metadata (e.g. timestamps).
+          <strong>Search queries and topics</strong> you submit (home search bar, suggested chips, explorations, expansions,
+          follow-up questions, and related AI prompts and responses needed to run the Service);
         </li>
         <li>
-          <strong>Device and network:</strong> IP address, browser type, and similar data used for security, rate
-          limiting, and abuse prevention (e.g. Cloudflare Turnstile).
+          <strong>Search start log (server-side, operator-visible):</strong> When you begin an exploration from the home
+          search bar or a topic chip, we store the <strong>exact query text</strong>, how you started (typed vs. chip), and
+          a timestamp. If you are <strong>signed in</strong>, we also store your Firebase user id and, when available, your
+          <strong>email and/or display name</strong> from your sign-in provider. These records are kept in our backend (for
+          example Google Cloud Firestore). <strong>Authorised operators can read this log.</strong> Guests are logged by query
+          without account identifiers.
         </li>
         <li>
-          <strong>Analytics:</strong> Aggregated usage via Google Analytics / Firebase Analytics (if enabled), such as
-          page views and feature use.
+          <strong>Research history on your device:</strong> Saved sessions, recent searches, and graph state in browser
+          local storage. Clearing site data removes this; it does not automatically delete server logs already written.
         </li>
         <li>
-          <strong>Local storage:</strong> Saved sessions and preferences in your browser (localStorage) so you can return
-          to explorations on the same device.
+          <strong>Shared graphs:</strong> If you create a share link, a snapshot may be stored on our servers so others can
+          open it.
         </li>
+        <li>Interactions with features (for example mode, explain depth) may be reflected in analytics or operational metrics.</li>
+      </ul>
+      <p>
+        <strong>We do not currently support uploading documents or files</strong> for analysis through the Service. If that
+        changes, we will update this Policy before enabling it.
+      </p>
+
+      <h3>3.3 Technical and security information</h3>
+      <ul>
+        <li>IP address and derived network signals (for security, rate limiting, and abuse prevention);</li>
+        <li>Device, browser, and operating environment information;</li>
+        <li>Bot-verification signals (for example Cloudflare Turnstile);</li>
+        <li>Rate-limit counters, endpoint usage metrics, misuse or safety-related records, and error or diagnostic logs
+          when enabled in production;</li>
+        <li>Aggregated or pseudonymous analytics (for example page views and feature use via Google Analytics / Firebase
+          Analytics when enabled).</li>
+      </ul>
+
+      <h2>4. How we use your information</h2>
+      <p>We process information for the following purposes:</p>
+
+      <h3>4.1 Providing the Service</h3>
+      <ul>
+        <li>Running AI-powered research, graphs, explanations, quizzes, and follow-ups;</li>
+        <li>Recognising signed-in sessions and applying usage limits for guests;</li>
+        <li>Storing share links and serving shared explorations;</li>
+        <li>Showing saved sessions and recent searches on your device.</li>
+      </ul>
+
+      <h3>4.2 Platform analytics and product improvement</h3>
+      <ul>
+        <li>Understanding aggregate traffic, popular topics, and feature use;</li>
+        <li>Evaluating reliability and quality of AI outputs in general terms;</li>
+        <li>Improving research functionality and fixing bugs;</li>
         <li>
-          <strong>Server logs:</strong> We may log search starts, endpoint usage, and misuse signals to Firestore or
-          similar storage when those features are enabled in production, for reliability and abuse detection.
-        </li>
-        <li>
-          <strong>Shared graphs:</strong> If you create a share link, a snapshot of the graph may be stored on our servers
-          so others can open it.
+          Reviewing <strong>stored search queries and related logs</strong> (including identifiable fields when you are
+          signed in) for troubleshooting and product decisions—not only automated summaries.
         </li>
       </ul>
 
-      <h2>4. Cookies and similar technologies</h2>
+      <h3>4.3 Security and abuse prevention</h3>
+      <ul>
+        <li>Enforcing rate limits and guest quotas;</li>
+        <li>Investigating misuse, prohibited content, and service disruptions;</li>
+        <li>Protecting the Service, users, and infrastructure.</li>
+      </ul>
+
+      <h3>4.4 Monetisation (when enabled)</h3>
+      <ul>
+        <li>Display advertising and measuring ad performance;</li>
+        <li>Showing affiliate or commercial links related to topics you read (see Sections 8–9).</li>
+      </ul>
+
+      <h3>4.5 Aggregated commercial insights</h3>
+      <p>
+        We may analyse <strong>aggregated and de-identified</strong> trends (for example broad topic popularity) to
+        understand interests and improve the product. We do <strong>not sell</strong> your identifiable individual research
+        history. We do not use identifiable research content for separate commercial profiling beyond operating and
+        improving the Service as described here.
+      </p>
+
+      <h3>4.6 AI model training</h3>
+      <p>
+        We use third-party AI providers to process your prompts <strong>to deliver the Service you request</strong>. We do
+        <strong>not</strong> use your identifiable search history or prompts to train or fine-tune <strong>our own</strong>
+        models. Third-party providers process data under their own terms and privacy policies; we choose providers with
+        suitable confidentiality and security expectations and do not authorise them to use your content for their
+        independent model training unless that is disclosed in their policy and permitted by law and our agreement with
+        them. Check our processor list in Section 10 and each provider’s documentation for current practices.
+      </p>
+
+      <h3>4.7 Legal compliance</h3>
+      <p>We may process and retain information where required to comply with law, respond to lawful requests, or establish or defend legal claims.</p>
+
+      <h2>5. Administrator access to research data</h2>
+      <p>
+        Rabbit Hole may allow <strong>authorised administrators</strong> (including the Service operator) to access user
+        information stored on our systems for <strong>legitimate operational purposes</strong>, including:
+      </p>
+      <ul>
+        <li>Troubleshooting technical issues and supporting users who contact us;</li>
+        <li>Investigating security incidents and abuse;</li>
+        <li>Preventing misuse of the platform;</li>
+        <li>Operating, securing, and improving the Service within the scope of this Policy.</li>
+      </ul>
+      <p>
+        This includes the ability to view <strong>server-side search logs</strong> (query text and, for signed-in users,
+        account identifiers and email or name when held). Access is limited to what is reasonably necessary; we do not
+        authorise browsing individual histories for personal curiosity or purposes unrelated to operating the Service.
+        Access to cloud consoles and databases is protected by authentication and provider security controls.
+      </p>
+
+      <h2>6. Legal bases for processing (EEA, UK, and similar jurisdictions)</h2>
+      <p>Where the GDPR or similar laws apply, we rely on one or more of the following legal bases:</p>
+      <ul>
+        <li><strong>Performance of a contract / steps at your request:</strong> providing the Service you use;</li>
+        <li><strong>Legitimate interests:</strong> security, abuse prevention, product improvement, and limited operational
+          review of logs, balanced against your rights;</li>
+        <li><strong>Consent:</strong> where required for non-essential cookies, personalized advertising, or other optional
+          processing;</li>
+        <li><strong>Legal obligation:</strong> where we must retain or disclose information by law.</li>
+      </ul>
+      <p>
+        You may object to certain processing based on legitimate interests where applicable, and withdraw consent without
+        affecting lawfulness of processing before withdrawal.
+      </p>
+
+      <h2>7. India: notice under the DPDP Act</h2>
+      <p>
+        If the DPDP Act applies to our processing of your personal data in India, we act as a <strong>Data Fiduciary</strong>
+        for the personal data described in this Policy. We process personal data for the purposes stated above and implement
+        reasonable security safeguards. You have rights including access, correction, erasure, and grievance redressal as
+        described in Section 13 and Section 15. For <strong>children</strong> (under 18 years), see Section 14. Cross-border
+        transfers may occur when our cloud and AI providers process data outside India; we take steps consistent with
+        applicable transfer requirements.
+      </p>
+
+      <h2>8. Cookies and similar technologies</h2>
       <p>We and our partners use cookies and similar technologies to:</p>
       <ul>
-        <li>Keep the Service secure (e.g. bot verification via Cloudflare Turnstile);</li>
+        <li>Keep the Service secure (for example bot verification via Cloudflare Turnstile);</li>
         <li>Measure traffic and improve the product (analytics);</li>
-        <li>
-          Show and measure advertising and affiliate offers when enabled (see Sections 5 and 6).
-        </li>
+        <li>Show and measure advertising and affiliate offers when enabled (Section 9).</li>
       </ul>
       <p>
-        You can control cookies through your browser settings. Blocking some cookies may limit parts of the Service
-        (e.g. AI features that require verification).
+        You can control cookies through your browser settings. Blocking some cookies may limit parts of the Service (for
+        example AI features that require verification). Where required (including many EEA/UK visitors), we aim to obtain
+        consent before non-essential cookies and personalized ads.
       </p>
 
-      <h2>5. Display advertising (Google AdSense / Ad Manager)</h2>
+      <h2>9. Display advertising and affiliate links</h2>
+
+      <h3>9.1 Display advertising (Google AdSense / Ad Manager)</h3>
       <p>
-        We may show display ads from <strong>Google</strong> and similar ad networks. Google, as a third-party vendor,
-        may use cookies to serve ads on our site. Google’s use of advertising cookies enables it and its partners to serve
-        ads based on your visit to this and/or other sites on the Internet.
+        We may show display ads from <strong>Google</strong> and similar networks. Google may use cookies to serve ads.
+        Learn more at
+        <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer" target="_blank"
+          >Google’s partner sites policy</a
+        >. You may opt out of personalized advertising via
+        <a href="https://adssettings.google.com" rel="noopener noreferrer" target="_blank">Google Ads Settings</a> or
+        <a href="https://optout.aboutads.info/" rel="noopener noreferrer" target="_blank">aboutads.info</a> where available.
       </p>
+
+      <h3>9.2 Affiliate and commercial links</h3>
+      <p>
+        When enabled, the Service may show automated search links to third-party stores or platforms (for example
+        <strong>Amazon</strong>, <strong>Flipkart</strong>, <strong>Udemy</strong>, or <strong>MakeMyTrip</strong>) based on
+        topics you read and general region. They are not personal recommendations. Some links are
+        <strong>affiliate links</strong>; we may earn a commission at no extra cost to you. Partner sites process data under
+        their own policies when you visit them.
+      </p>
+      <p>
+        <strong>Amazon:</strong> <em>As an Amazon Associate, we earn from qualifying purchases.</em> Amazon and the Amazon
+        logo are trademarks of Amazon.com, Inc. or its affiliates.
+      </p>
+
+      <h2>10. Third-party service providers</h2>
+      <p>We use processors that handle data on our behalf, including:</p>
       <ul>
+        <li><strong>AI inference</strong> (for example DeepSeek and related APIs) — prompts and context to generate outputs;</li>
+        <li><strong>Google</strong> — Firebase Authentication, Analytics, advertising, and cloud services as configured;</li>
+        <li><strong>Cloudflare</strong> — CDN, security, Turnstile, and edge analytics;</li>
+        <li><strong>Firebase / Google Cloud</strong> — hosting, Firestore databases (including search logs), and metrics;</li>
         <li>
-          Learn how Google uses data:
-          <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer" target="_blank"
-            >Google partner sites policy</a
-          >.
+          <strong>Affiliate and merchant partners</strong> — when you choose to visit their sites; they act as independent
+          controllers on their domains;
         </li>
-        <li>
-          Opt out of personalized advertising:
-          <a href="https://adssettings.google.com" rel="noopener noreferrer" target="_blank">Google Ads Settings</a>
-          or
-          <a href="https://optout.aboutads.info/" rel="noopener noreferrer" target="_blank">aboutads.info</a>
-          (where available).
-        </li>
-        <li>
-          For users in the EEA/UK, we aim to use consent mechanisms where required before non-essential cookies and
-          personalized ads.
-        </li>
+        <li><strong>Wikipedia</strong> — optional public article lookups (we do not send your identity for that lookup).</li>
       </ul>
       <p>
-        Ad impressions may use contextual signals (e.g. page or topic) and general geography; see Google’s documentation
-        for details on ad personalization.
+        We use contractual and technical measures appropriate to the risk. Their processing is also governed by their
+        privacy policies. <strong>We do not sell personal information</strong> in the sense commonly used in privacy laws
+        (including India’s DPDP Act and U.S. state privacy laws).
       </p>
 
-      <h2>6. Affiliate and commercial links</h2>
-      <p>
-        When affiliate features are enabled, the Service may show <strong>“Explore &amp; shop”</strong> (or similar)
-        links under topic explanations. These are <strong>automated search links</strong> to third-party stores or course
-        platforms (for example <strong>Amazon</strong>, <strong>Flipkart</strong>, <strong>Udemy</strong>, or
-        <strong>MakeMyTrip</strong> when configured). They are generated from the topic you are reading, parent context,
-        and general region (e.g. country inferred from network headers). They are <strong>not</strong> personal product
-        recommendations, price quotes, or endorsements of specific items.
-      </p>
-      <p>
-        <strong>Disclosure:</strong> Some links are affiliate links. If you click them and make a qualifying purchase or
-        sign-up on the partner site, we may earn a <strong>commission or referral fee at no extra cost to you</strong>.
-        Partner programs and availability vary by country and over time.
-      </p>
+      <h2>11. Data storage, security, and international transfers</h2>
+      <p>We implement reasonable technical and organisational measures, including:</p>
       <ul>
-        <li>
-          <strong>Amazon:</strong> The Rabbit Hole participates in the Amazon Associates Program (and similar regional
-          programs where applicable). <em>As an Amazon Associate, we earn from qualifying purchases.</em> Amazon and the
-          Amazon logo are trademarks of Amazon.com, Inc. or its affiliates. Prices and availability on Amazon change;
-          always confirm on Amazon before buying.
-        </li>
-        <li>
-          <strong>Udemy:</strong> Course search links may include our Udemy affiliate referral code when the program is
-          active. Udemy’s terms and privacy policy apply on their site.
-        </li>
-        <li>
-          <strong>Flipkart / MakeMyTrip:</strong> Search links may include affiliate parameters where we are enrolled in
-          those programs.
-        </li>
+        <li>Access restrictions and administrator authentication on cloud systems;</li>
+        <li>Encryption in transit (HTTPS) and encryption at rest where our providers support it;</li>
+        <li>Rate limiting, monitoring, and abuse detection;</li>
+        <li>Periodic review of security practices as the Service evolves.</li>
       </ul>
       <p>
-        When you follow an affiliate link, you leave our site. The partner may collect data under their own policy (for
-        example cookies, account login, and purchase history on their platform). We do not receive your full payment card
-        details from those merchants.
-      </p>
-      <p>
-        You are under no obligation to use these links. We label affiliate offers in the product UI (e.g. “affiliate” in
-        the link description). For questions about a specific partner’s use of your data, see that partner’s privacy
-        policy.
+        No online service can guarantee absolute security. Data may be processed in countries where we or our providers
+        operate (including the United States and other regions). By using the Service, you understand that information may be
+        transferred internationally subject to applicable safeguards.
       </p>
 
-      <h2>7. How we use information</h2>
+      <h2>12. Data retention and deletion</h2>
+      <p>
+        We retain personal information only as long as reasonably necessary for the purposes in this Policy or as required
+        by law (for example rate-limit records with expiry, share snapshots while links remain valid, search and security
+        logs for operational needs).
+      </p>
+      <p>
+        You may request deletion of account-linked information and server-side search records where we can identify them.
+        Email us with sufficient detail (for example approximate dates, query text, and the email used to sign in). We will
+        take reasonable steps to delete from active systems and to instruct relevant processors where applicable, subject to
+        legal retention obligations. Backup copies may persist for a limited period before routine backup rotation.
+      </p>
+      <p>Data in your browser remains until you clear it or we change how the app stores data.</p>
+
+      <h2>13. Your privacy rights</h2>
+      <p>Depending on your location and applicable law, you may have the right to:</p>
       <ul>
-        <li>Provide, operate, and improve the Service;</li>
-        <li>Prevent abuse, enforce limits, and protect security;</li>
-        <li>Understand aggregate usage;</li>
-        <li>Display advertising, show affiliate links, and measure monetization when enabled;</li>
-        <li>Comply with law and respond to lawful requests.</li>
+        <li>Confirm whether we process your personal data and receive a copy or summary;</li>
+        <li>Request correction of inaccurate personal data;</li>
+        <li>Request erasure or restriction of certain processing;</li>
+        <li>Object to processing based on legitimate interests (where applicable);</li>
+        <li>Withdraw consent where processing is consent-based;</li>
+        <li>Data portability (where applicable and technically feasible);</li>
+        <li>Lodge a complaint with a supervisory authority (for example your EU member state authority or India’s Data
+          Protection Board when operational under the DPDP Act);</li>
+        <li>Nominate another individual to exercise applicable rights on your behalf under the DPDP Act, where permitted.</li>
       </ul>
+      <p>
+        To exercise rights, contact us at
+        <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a>. We will respond within timelines required by
+        applicable law (including reasonable periods under the DPDP Act grievance framework).
+      </p>
 
-      <h2>8. Third-party service providers</h2>
-      <p>We use providers that process data on our behalf, including:</p>
+      <h2>14. Children’s privacy</h2>
+      <p>
+        The Service is intended for a <strong>general audience</strong> and is <strong>not directed at children under 18</strong>
+        without appropriate parental or guardian involvement where required. Under India’s DPDP Act, processing a child’s
+        personal data may require verifiable parental consent. We do not knowingly collect children’s personal data in
+        violation of applicable law. If you believe a child has provided personal information without proper authority,
+        contact us and we will take reasonable steps to delete it.
+      </p>
+      <p>
+        For users in the United States, we also do not knowingly collect personal information from children under 13
+        consistent with COPPA-style expectations.
+      </p>
+
+      <h2>15. Contact and grievance redressal</h2>
+      <p>For privacy questions, rights requests, consent withdrawal, or complaints:</p>
       <ul>
-        <li><strong>AI inference</strong> (e.g. DeepSeek and related APIs) — your prompts and context;</li>
-        <li><strong>Google</strong> — Analytics, advertising, and cloud services as configured;</li>
-        <li><strong>Cloudflare</strong> — CDN, security, Turnstile, and web analytics at the edge;</li>
-        <li><strong>Firebase / Google Cloud</strong> — hosting, Firestore, and metrics when enabled;</li>
-        <li>
-          <strong>Affiliate and merchant partners</strong> (e.g. Amazon, Udemy, Flipkart, MakeMyTrip) — when you choose to
-          visit their sites via our links; they process data on their domains under their policies;
-        </li>
-        <li><strong>Wikipedia</strong> — optional article links (we query their public API; we do not send your identity to them for that lookup).</li>
+        <li><strong>The Rabbit Hole — Privacy / Grievance contact</strong></li>
+        <li>Email: <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a></li>
+        <li>Website: <a href="https://rabbitholeorg.org/">https://rabbitholeorg.org/</a></li>
       </ul>
       <p>
-        Their processing is governed by their own privacy policies. We do not sell your personal information as the term
-        is commonly defined in applicable privacy laws.
+        We will acknowledge and address grievances in good faith and in line with applicable legal requirements. If you are
+        not satisfied with our response, you may have the right to escalate to a regulator in your jurisdiction.
       </p>
 
-      <h2>9. Data retention</h2>
+      <h2>16. Changes to this Policy</h2>
       <p>
-        We retain information only as long as needed for the purposes above (e.g. rate-limit records with expiry,
-        share snapshots while the link is valid, logs for security). Local data in your browser remains until you clear
-        it or we update the app.
-      </p>
-
-      <h2>10. Children</h2>
-      <p>
-        The Service is intended for a general audience and is <strong>not directed at children under 13</strong>. If you
-        believe a child has provided personal information, contact us and we will take reasonable steps to delete it.
-      </p>
-
-      <h2>11. International users</h2>
-      <p>
-        The Service may be accessed from multiple countries. Data may be processed in jurisdictions where we or our
-        providers operate. By using the Service, you understand your information may be transferred internationally.
-      </p>
-
-      <h2>12. Your rights</h2>
-      <p>
-        Depending on where you live, you may have rights to access, correct, delete, or object to certain processing.
-        Contact us at <a href="mailto:rabbithole.srk@gmail.com">rabbithole.srk@gmail.com</a>. We will respond within a
-        reasonable time.
-      </p>
-
-      <h2>13. Changes</h2>
-      <p>
-        We may update this Policy. The “Last updated” date will change. Continued use after changes means you accept the
-        updated Policy.
+        We may update this Privacy Policy as Rabbit Hole evolves. The “Last updated” date will change. Material changes may
+        be communicated through the Service or other appropriate channels. Continued use after the effective date of an
+        update constitutes acknowledgement of the revised Policy where permitted by law.
       </p>
 
       <nav class="legal-nav" aria-label="Legal pages">
